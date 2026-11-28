@@ -101,17 +101,31 @@ def cell(x, y): return f'{int(y * G)}_{int(x * G)}'
 
 def build_grid():
     # 시군구 임시 파일을 모아 칸 파일로 → 내용이 바뀐 칸만 덮어씀
-    cells = {}
+    cells = {}; med = medical()
     for f in glob.glob(os.path.join(TMP, '*.json')):
         for r in json.load(open(f, encoding='utf-8')):
+            if med and r[1] in MEDK: continue          # 약국·병의원은 심평원 자료로 (전화번호 있음)
             cells.setdefault(cell(r[2], r[3]), []).append(r)
+    for r in med or []: cells.setdefault(cell(r[2], r[3]), []).append(r)
     for rows in cells.values(): rows.sort(key=lambda r: (r[1], r[0]))
     changed = write_cells(cells, SDIR)
-    json.dump({'updated': datetime.date.today().isoformat(), 'cells': len(cells), 'count': sum(len(v) for v in cells.values())},
+    json.dump({'updated': datetime.date.today().isoformat(), 'cells': len(cells), 'count': sum(len(v) for v in cells.values()), 'medical': med_hash()},
               open(os.path.join(OUT, 'store_index.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     return len(cells), changed
 
 SRCD = os.path.join(OUT, 'src')   # 파일로 시작할 때 올리는 곳 : stores.json.gz · bus.json.gz
+MEDF = os.path.join(SRCD, 'medical.json.gz')   # 건강보험심사평가원 병의원·약국 (scripts/make_medical.py 로 만듦)
+MEDK = {'pharm', 'clinic', 'hosp'}
+def med_hash():
+    import hashlib
+    return hashlib.md5(open(MEDF, 'rb').read()).hexdigest() if os.path.exists(MEDF) else ''
+def medical():
+    import gzip
+    return json.load(gzip.open(MEDF, 'rt', encoding='utf-8')) if os.path.exists(MEDF) else None
+def med_changed():
+    ix = os.path.join(OUT, 'store_index.json')
+    old = json.load(open(ix, encoding='utf-8')).get('medical', '') if os.path.exists(ix) else ''
+    return med_hash() != old
 
 def write_cells(cells, d):
     os.makedirs(d, exist_ok=True); changed = 0
@@ -132,7 +146,7 @@ def from_file():
         for f in glob.glob(os.path.join(TMP, '*.json')): os.remove(f)
         os.makedirs(TMP, exist_ok=True)
         json.dump(rows, open(os.path.join(TMP, 'file.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        cells, changed = build_grid(); print(f'생활 시설 {len(rows):,}곳 → 칸 {cells}개 (바뀐 칸 {changed}개)')
+        cells, changed = build_grid(); print(f'생활 시설 {len(rows):,}곳 (약국·병의원은 심평원 {len(medical() or []):,}곳으로) → 칸 {cells}개 (바뀐 칸 {changed}개)')
         import shutil; shutil.rmtree(TMP, ignore_errors=True)   # 임시 파일은 저장소에 남기지 않음
     bu = os.path.join(SRCD, 'bus.json.gz')
     if os.path.exists(bu):
@@ -141,7 +155,7 @@ def from_file():
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')
 
 def main():
-    if ARG == 'file' or (ARG == 'auto' and os.path.isdir(SRCD) and not os.path.isdir(SDIR)):
+    if ARG == 'file' or (ARG == 'auto' and os.path.isdir(SRCD) and (not os.path.isdir(SDIR) or med_changed())):
         return from_file()
     if not KEY: raise SystemExit('DATA_GO_KR_KEY 가 없어요')
     os.makedirs(TMP, exist_ok=True)

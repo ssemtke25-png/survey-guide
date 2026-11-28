@@ -44,7 +44,7 @@ h3{font-size:15px;margin:18px 0 6px;display:flex;justify-content:space-between;a
 .kd.zero{opacity:.45}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;white-space:nowrap;color:var(--mut)}
-.lst tr{cursor:pointer}.lst tr:hover td{background:var(--panel)}
+.lst tr{cursor:pointer}.lst a.tel{font-size:12px;color:var(--mut);text-decoration:none}.lst a.tel:hover{text-decoration:underline}.lst tr:hover td{background:var(--panel)}
 .pop .big{font-size:24px;font-weight:900}.pop .sx{color:var(--mut);font-size:13px}
 .bars{margin-top:8px}.bar{display:grid;grid-template-columns:96px 1fr 72px;align-items:center;gap:8px;font-size:12.5px;margin:3px 0}.bar>span:first-child{white-space:nowrap}
 .bar i{display:block;height:12px;border-radius:0 3px 3px 0;background:#1b64be}.bar span{color:var(--mut)}.bar b{text-align:right;font-weight:700}
@@ -92,7 +92,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
   <aside>
     <p class="where" id="where">지도를 눌러 주세요<small>누른 자리 반경 안의 생활 시설과 동네 인구를 보여 드려요</small></p>
     <div id="out"></div>
-    <div class="foot">생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장 : 국토교통부 · 지하철 : 국가철도공단 역사정보 · 우체국 : 우정사업본부 · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
+    <div class="foot">약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장 : 국토교통부 · 지하철 : 국가철도공단 역사정보 · 우체국 : 우정사업본부 · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
   </aside>
 </main>
 <script src="config.js"></script>
@@ -129,9 +129,9 @@ async function run(la,lo){S.at=[la,lo];circ.setLatLng(S.at).setRadius(S.r).addTo
   SUB=SUB||await get('data/life/subway.json')||[];POST=POST||((await get('data/life/post.json'))||{}).rows||[];POP=POP||await get('data/life/pop.json');
   const res={};KD.forEach(k=>res[k[0]]=[]);
   // 같은 이름이 30m 안에 겹치면 하나로 (자료에 중복 등록된 가게)
-  const sd=new Set();for(const r of st){const d=dist(la,lo,r[3],r[2]);if(d>S.r||!res[r[1]])continue;const k=r[1]+r[0]+Math.round(r[2]*3000)+'_'+Math.round(r[3]*3000);if(sd.has(k))continue;sd.add(k);res[r[1]].push({n:r[0],x:r[2],y:r[3],d})}
+  const sd=new Set();for(const r of st){const d=dist(la,lo,r[3],r[2]);if(d>S.r||!res[r[1]])continue;const k=r[1]+r[0]+Math.round(r[2]*3000)+'_'+Math.round(r[3]*3000);if(sd.has(k))continue;sd.add(k);res[r[1]].push({n:r[0],x:r[2],y:r[3],d,t:r[4]||'',s:r[5]||''})}
   const bs=new Set();for(const r of bu){const d=dist(la,lo,r[2],r[1]);if(d<=S.r){const k=r[0]+Math.round(d/30);if(bs.has(k))continue;bs.add(k);res.bus.push({n:r[0],x:r[1],y:r[2],d})}}
-  for(const r of POST){const d=dist(la,lo,r[3],r[2]);if(d<=Math.max(S.r,3000))res.post.push({n:r[0],s:r[1],x:r[2],y:r[3],d,far:d>S.r})}
+  for(const r of POST){const d=dist(la,lo,r[3],r[2]);if(d<=Math.max(S.r,3000))res.post.push({n:r[0],t:r[1],x:r[2],y:r[3],d,far:d>S.r})}
   // 지하철 : 반경 밖이어도 3km까지는 보여 줌 · 같은 이름 역(환승역)은 하나로 합치고 노선을 모음
   const sm={};for(const r of SUB){const d=dist(la,lo,r[3],r[2]);if(d>Math.max(S.r,3000))continue;const k=r[0];
     if(!sm[k])sm[k]={n:r[0]+'역',ls:[],x:r[2],y:r[3],d};const o=sm[k];r[1].split(' · ').forEach(l=>{if(!o.ls.includes(l))o.ls.push(l)});if(d<o.d){o.d=d;o.x=r[2];o.y=r[3]}}
@@ -147,11 +147,11 @@ function draw(){const res=S.res;if(!res)return;
   const kinds=KD.map(([k,e,lab])=>{const L2=res[k].filter(x=>!x.far),n=L2.length,near=res[k][0];
     return `<button type="button" class="kd${n?'':' zero'}" data-k="${k}" aria-pressed="${S.kind===k}"><span class="e">${e}</span><span><b>${lab}</b><small>${near?'가장 가까운 곳 '+dk(near.d):'없음'}</small></span><span class="n">${n}</span></button>`}).join('');
   let list='';if(S.kind){const [k,e,lab]=KM[S.kind],L2=res[S.kind].slice(0,40);
-    list=`<h3>${e} ${lab} <small>가까운 순 ${L2.length}곳${res[S.kind].length>40?' / '+res[S.kind].length:''}${S.kind==='subway'||S.kind==='post'?' · 3km까지':''}</small></h3><table class="lst"><tbody>${L2.map((r,i)=>`<tr data-i="${i}"><td>${esc(r.n)}${r.s?` <small style="color:var(--mut)">${esc(r.s)}</small>`:''}</td><td class="r">${dk(r.d)}</td></tr>`).join('')||'<tr><td>반경 안에 없어요</td></tr>'}</tbody></table>`}
+    list=`<h3>${e} ${lab} <small>가까운 순 ${L2.length}곳${res[S.kind].length>40?' / '+res[S.kind].length:''}${S.kind==='subway'||S.kind==='post'?' · 3km까지':''}</small></h3><table class="lst"><tbody>${L2.map((r,i)=>`<tr data-i="${i}"><td>${esc(r.n)}${r.s?` <small style="color:var(--mut)">${esc(r.s)}</small>`:''}${r.t?`<br><a class="tel" href="tel:${esc(r.t)}">${esc(r.t)}</a>`:''}</td><td class="r">${dk(r.d)}</td></tr>`).join('')||'<tr><td>반경 안에 없어요</td></tr>'}</tbody></table>`}
   $('out').innerHTML=`<h3>생활 시설 <small>누르면 지도에 표시</small></h3><div class="kinds">${kinds}</div>${list}${popHTML()}`;
   ML.clearLayers();if(S.kind){const col=KM[S.kind][3];res[S.kind].slice(0,200).forEach(r=>L.circleMarker([r.y,r.x],{radius:6,weight:2,color:'#fff',fillColor:col,fillOpacity:1}).bindTooltip(`${esc(r.n)} · ${dk(r.d)}`).addTo(ML))}}
 $('out').addEventListener('click',e=>{const b=e.target.closest('.kd');if(b){S.kind=S.kind===b.dataset.k?null:b.dataset.k;window.__T&&S.kind&&__T('생활 종류',{종류:KM[S.kind][2]});draw();return}
-  const tr=e.target.closest('.lst tr[data-i]');if(tr&&S.kind){const r=S.res[S.kind][+tr.dataset.i];map.setView([r.y,r.x],Math.max(map.getZoom(),17));L.popup().setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b><br>${dk(r.d)} · <a href="https://map.kakao.com/link/to/${encodeURIComponent(r.n)},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a>`).openOn(map)}});
+  if(e.target.closest('a.tel'))return;const tr=e.target.closest('.lst tr[data-i]');if(tr&&S.kind){const r=S.res[S.kind][+tr.dataset.i];map.setView([r.y,r.x],Math.max(map.getZoom(),17));L.popup().setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?' <small>'+esc(r.s)+'</small>':''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${dk(r.d)} · <a href="https://map.kakao.com/link/to/${encodeURIComponent(r.n)},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a>`).openOn(map)}});
 $('fR').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('fR').children].forEach(x=>x.setAttribute('aria-pressed',x===b));S.r=+b.dataset.v;if(S.at){run(...S.at);map.fitBounds(circ.getBounds(),{padding:[20,20]})}};
 map.on('click',e=>run(e.latlng.lat,e.latlng.lng));
 document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank');if(w){try{w.opener=null}catch(_){}}else location.href=a.href},true);
