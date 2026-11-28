@@ -29,6 +29,9 @@ jobs:
         run: python scripts/store_fetch.py ${{ github.event.inputs.mode || 'auto' }}
       - name: 우체국 좌표 (파일이 바뀌었을 때만)
         if: always()
+        timeout-minutes: 60
+        env:
+          PYTHONUNBUFFERED: '1'
         run: python scripts/post_geocode.py
       - name: 저장
         if: always()
