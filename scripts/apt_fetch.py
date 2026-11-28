@@ -218,10 +218,27 @@ def write_summary():
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'sgg': out},
               open(os.path.join(OUT, 'summary.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
+def write_names():
+    # 단지 찾기용 목록 : [단지명, 시군구, 읍면동코드, 읍면동, 지번, 건축년도, 거래 수, 최근 계약일, 최근 금액] (해제 거래 제외)
+    cx = {}
+    for d in sorted(glob.glob(os.path.join(OUT, '[0-9]' * 5))):
+        sgg = os.path.basename(d)
+        for f in glob.glob(os.path.join(d, '*.json')):
+            for r in json.load(open(f, encoding='utf-8')).get('rows', []):
+                if r.get('c') or not r.get('n'): continue
+                k = (sgg, r.get('umdCd', ''), r.get('jb', ''), r['n'])
+                v = cx.get(k)
+                if not v: cx[k] = v = [r['n'], sgg, r.get('umdCd', ''), r.get('umd', ''), r.get('jb', ''), r.get('by', ''), 0, '', 0]
+                v[6] += 1
+                if r.get('d', '') > v[7]: v[7], v[8] = r.get('d', ''), r.get('p', 0)
+    rows = sorted(cx.values(), key=lambda v: -v[6])
+    json.dump({'updated': datetime.date.today().isoformat(), 'rows': rows},
+              open(os.path.join(OUT, 'names.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
 def main():
     if not KEY and ARG != 'summary': raise SystemExit('DATA_GO_KR_KEY 가 없어요')
     os.makedirs(OUT, exist_ok=True)
-    if ARG == 'summary': write_summary(); print('요약만 다시 만들었어요'); return
+    if ARG == 'summary': write_summary(); write_names(); print('요약·단지 목록만 다시 만들었어요'); return
     prog = json.load(open(PROG, encoding='utf-8')) if os.path.exists(PROG) else None
     if ARG == 'auto':
         if not prog:
@@ -251,13 +268,13 @@ def main():
     except ServerDown as e:
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
         print('국토부 서버가 응답을 못 하고 있어요(HTTP_ERROR 04). 받은 데까지 저장하고, 내일 새벽에 이어서 받아요.', str(e)[:120])
-        write_index(); write_summary(); return
+        write_index(); write_summary(); write_names(); return
     except OutOfBudget:
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
         print(f'이번엔 여기까지 (호출 {calls}번). 끝낸 시군구 {len(prog["done"])}곳. 다음 실행에서 이어서 받아요.')
-        write_index(); write_summary(); return
+        write_index(); write_summary(); write_names(); return
     os.remove(PROG) if os.path.exists(PROG) else None
-    cnt = write_index(); write_summary()
+    cnt = write_index(); write_summary(); write_names()
     print('다 받았어요. 시군구', len(cnt), '곳 · 거래', sum(cnt.values()), '건 · 호출', calls, '번')
     if not sum(cnt.values()): raise SystemExit('받은 거래가 0건이에요. 위의 첫 응답 예시를 확인해 주세요.')
 
