@@ -393,7 +393,7 @@ function tourHTML(T){const dk=d=>d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km';
   return `<div class="hist tour"><div class="hh2"><b>근처 가볼 만한 곳</b><a href="#" class="tmore" data-go="">더보기 →</a></div>`+T.map(r=>{const km=`https://map.kakao.com/link/map/${encodeURIComponent(r.t)},${r.y},${r.x}`,go=`${r.y.toFixed(5)},${r.x.toFixed(5)},${esc(r.id)}`;
     return `<div class="tr"><a href="#" class="tgo" data-go="${go}" title="가볼 만한 곳 지도에서 보기">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni'}))">`:'<span class="ni"></span>'}</a><span class="tt"><a href="#" class="tgo tn" data-go="${go}"><b>${esc(r.t)}</b></a> <small>${esc(TOUR_TY[r.ty]||'')} · ${dk(r.d)}</small>${r.o?`<span class="to">${esc(r.o)}</span>`:''}<span class="tl">${r.hp?`<a href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}<a href="${km}" target="_blank" rel="noopener">카카오맵 →</a></span></span></div>`}).join('')+
     `<div class="hint" style="margin-top:4px">거리는 이 땅에서 잰 직선거리예요 · 사진을 누르면 가볼 만한 곳 지도로 가요 · 한국관광공사 관광정보</div></div>`}
-document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank','noopener');if(!w)location.href=a.href},true);
+document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank');if(w){try{w.opener=null}catch(_){}}else location.href=a.href},true);
 // 근처 가볼 만한 곳 → 가볼 만한 곳 탭(PC는 창 탭, 휴대폰은 페이지 이동). 더보기는 이 땅 위치, 사진·이름은 그곳 설명창까지 열기
 document.addEventListener('click',e=>{const a=e.target.closest('.tour [data-go]');if(!a)return;e.preventDefault();
   const p=S.parcel,at=a.dataset.go||(p&&p.center?`${p.center[0].toFixed(5)},${p.center[1].toFixed(5)}`:'');
@@ -1171,7 +1171,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='75';
+const PAGEV='77';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
