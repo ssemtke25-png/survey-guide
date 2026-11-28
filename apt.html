@@ -66,8 +66,7 @@ td .s{display:block;color:var(--mut);font-size:12px}
 .leaflet-container{font:inherit}
 .leaflet-interactive:focus{outline:none}
 .sgl{pointer-events:none}.sgl span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#17203a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
-@media (max-width:860px){
-  body{display:block;height:auto}html{height:auto}main{display:block!important;overflow:visible!important}.mapbox{height:52vh;min-height:0!important}
+@media (max-width:860px) and (orientation:portrait){
   main{grid-template-columns:1fr;grid-template-rows:52vh auto;overflow-y:auto}
   aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
   .mapbox{min-height:52vh}
@@ -76,6 +75,21 @@ td .s{display:block;color:var(--mut);font-size:12px}
   .legend{font-size:11px;padding:5px 7px;left:8px;bottom:8px}.legend b{font-size:11px}.legend .row{line-height:1.45}.legend i{width:12px;height:9px}
 }
 html.embed header{display:none}html.embed .filters{padding-right:450px}
+
+/* 휴대폰(세로) : 위 제목줄 대신 아래 고정 탭 막대, 지도는 위에 고정하고 목록만 스크롤 */
+.mtabs{display:none}
+@media (max-width:860px) and (orientation:portrait){
+  html,body{height:100%;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh}
+  header{display:none}
+  main{display:flex!important;flex-direction:column;flex:1;min-height:0;overflow:hidden!important}
+  .mapbox{flex:none;height:46dvh!important;min-height:0!important}
+  aside{flex:1;min-height:0;overflow-y:auto!important;border-top:1px solid var(--line);padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1300;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+  .mtabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;font-size:20px;line-height:1;text-decoration:none;color:var(--mut)}
+  .mtabs a span{font-size:11.5px;font-weight:700}
+  .mtabs a[aria-current=page]{color:var(--ink)}.mtabs a[aria-current=page] span{color:var(--red)}
+}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -92,6 +106,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   <span><label>지도 색</label><span class="seg" id="fMet"><button data-v="c" aria-pressed="true">거래량</button><button data-v="m">평당 가격</button></span></span>
 </div>
 <div class="sample" id="sampleBar" hidden>예시 데이터로 만든 화면이에요. 실제 거래 자료가 다 모이면 자동으로 바뀌어요.</div>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html" aria-current="page">🏢<span>아파트 거래</span></a><a href="tour.html">🧭<span>가볼 만한 곳</span></a></nav>
 <main>
   <div class="mapbox"><div id="map" role="img" aria-label="시군구별 아파트 거래 지도"></div><div class="legend" id="legend"></div><div class="hover" id="hover"></div></div>
   <aside>

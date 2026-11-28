@@ -49,14 +49,28 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .bm{display:flex;box-shadow:0 2px 8px rgba(0,0,0,.2);border-radius:8px;overflow:hidden}.bm button{border:0;background:#fff;padding:7px 14px;font-weight:700;cursor:pointer;color:var(--mut)}.bm button+button{border-left:1px solid var(--line)}.bm button[aria-pressed=true]{background:var(--ink);color:#fff}
 .leaflet-container .leaflet-marker-pane .ph img{width:46px!important;height:46px!important}.ph img{width:46px;height:46px;object-fit:cover;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);background:#fff;display:block;transition:transform .12s}.ph:hover img{transform:scale(1.5)}.ph.nf img{visibility:hidden}.ph span{position:absolute;left:50%;top:48px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#17203a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 .leaflet-container{font:inherit}
-@media (max-width:860px){
-  body{display:block;height:auto}html{height:auto}main{display:block!important;overflow:visible!important}.mapbox{height:55vh;min-height:0!important}
+@media (max-width:860px) and (orientation:portrait){
   main{grid-template-columns:1fr;grid-template-rows:55vh auto;overflow-y:auto}
   aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
   .mapbox{min-height:55vh}
   header{padding:8px 12px}.filters{padding:8px 12px;gap:8px}
 }
 html.embed header{display:none}html.embed .filters{padding-right:450px}
+
+/* 휴대폰(세로) : 위 제목줄 대신 아래 고정 탭 막대, 지도는 위에 고정하고 목록만 스크롤 */
+.mtabs{display:none}
+@media (max-width:860px) and (orientation:portrait){
+  html,body{height:100%;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh}
+  header{display:none}
+  main{display:flex!important;flex-direction:column;flex:1;min-height:0;overflow:hidden!important}
+  .mapbox{flex:none;height:50dvh!important;min-height:0!important}
+  aside{flex:1;min-height:0;overflow-y:auto!important;border-top:1px solid var(--line);padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1300;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+  .mtabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 6px;font-size:20px;line-height:1;text-decoration:none;color:var(--mut)}
+  .mtabs a span{font-size:11.5px;font-weight:700}
+  .mtabs a[aria-current=page]{color:var(--ink)}.mtabs a[aria-current=page] span{color:var(--red)}
+}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -71,6 +85,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   <span><label for="fSido">지역</label><select id="fSido"></select> <select id="fSgg"><option value="">시군구 고르기</option></select></span>
   <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span>
 </div>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트 거래</span></a><a href="tour.html" aria-current="page">🧭<span>가볼 만한 곳</span></a></nav>
 <main>
   <div class="mapbox"><div id="map" role="application" aria-label="관광지 지도"></div><div class="note" id="note" hidden></div></div>
   <aside>
