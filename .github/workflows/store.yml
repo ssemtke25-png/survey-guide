@@ -21,6 +21,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 버스 번호 받기 (정류장별 노선)
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          ROUTE_BUDGET: '9000'
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/bus_route_fetch.py ${{ github.event.inputs.mode == 'new' && 'new' || 'auto' }}
       - name: 생활 시설 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
