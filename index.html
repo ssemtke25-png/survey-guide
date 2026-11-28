@@ -892,6 +892,8 @@ $('bJibun').onclick=()=>{if(!JIBUN)return tip('지번 보기는 브이월드 키
   jbOn=on;if(on){JIBUN.addTo(map);tip('지번을 보여 줘요');if(map.getZoom()<18)map.setZoom(18);else loadJibun()}else{jbSeq++;JIBUN.clearLayers();map.removeLayer(JIBUN)}
   $('bJibun').setAttribute('aria-pressed',on)};
 $('bLayer').onclick=()=>{if(!layers.sat)return tip('위성 사진은 브이월드 키가 있어야 보여요');map.removeLayer(layers[cur]);cur=cur==='base'?'sat':'base';layers[cur].addTo(map).bringToBack();$('bLayer').textContent=cur==='base'?'위성':'일반';syncNames()};
+// 첫 화면은 위성 사진 (안 오면 위 감시가 일반 지도로 되돌림)
+if(layers.sat){map.removeLayer(layers.base);cur='sat';layers.sat.addTo(map).bringToBack();$('bLayer').textContent='일반';syncNames()}
 const hl=L.layerGroup().addTo(map);window.__hl=hl;
 // 브이월드 API는 JSONP(스크립트 태그)로 부름
 async function geocode(road){if(road in GEO)return GEO[road];GEO[road]=null;
@@ -1171,7 +1173,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='80';
+const PAGEV='81';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)

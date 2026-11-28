@@ -27,7 +27,9 @@ header .home{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--blue)
 .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .chip[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .chip[aria-pressed=false] i{opacity:.3}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0}
+main{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:900;right:0;top:50%;transform:translateY(-50%);width:26px;height:64px;border:1.5px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:#fff;color:var(--ink);font-size:22px;font-weight:900;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.12)}body.sideoff main{grid-template-columns:minmax(0,1fr) 0!important}body.sideoff aside{visibility:hidden;padding:0!important;border:0!important}@media (max-width:860px) and (orientation:portrait){.sidetog{display:none}}@media (orientation:landscape) and (max-width:1000px){main{grid-template-columns:minmax(0,1fr) 360px!important}}
+
 .mapbox{position:relative;min-height:0}
 #map{position:absolute;inset:0;background:#eef1f6}
 .note{position:absolute;z-index:500;left:50%;top:14px;transform:translateX(-50%);background:rgba(23,32,58,.92);color:#fff;font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:999px;white-space:nowrap}
@@ -84,7 +86,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   .filters select,.seg button,.chip{font-size:12.5px;padding:3px 8px}
   .filters>span{white-space:nowrap;flex:none}
   .sample{padding:2px 8px;font-size:11px}
-  main{grid-template-columns:minmax(0,1fr) 300px!important}
+  main{grid-template-columns:minmax(0,1fr) 360px!important}
   aside{padding:8px 12px 20px}
   .stats b{font-size:16px}.stats small,.stats span{font-size:11px}
   .where h2{font-size:17px}
@@ -110,7 +112,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 </div>
 <nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
-  <div class="mapbox"><div id="map" role="application" aria-label="관광지 지도"></div><div class="note" id="note" hidden></div></div>
+  <div class="mapbox"><button type="button" class="sidetog" id="bSide" aria-label="오른쪽 칸 접기" title="오른쪽 칸 접기/펴기">›</button><div id="map" role="application" aria-label="관광지 지도"></div><div class="note" id="note" hidden></div></div>
   <aside>
     <div id="det" class="det" hidden></div>
     <div id="lst"><p class="cnt" id="cnt"></p>
@@ -125,11 +127,11 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY=(window.VWORLD_KEY||'').trim(),TY={'12':'관광지','14':'문화시설','28':'레포츠','39':'맛집'},COL={'12':'#257de0','14':'#f47230','28':'#00b894','39':'#f2a600'};
 const MINZ=10,on=new Set(['12','14','28','39']);
-const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxZoom:18}).setView([36.5759,128.5056],11);
+const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxZoom:18}).setView([36.5759,128.5056],11);window.__lmap=map;
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
-const BASE=KEY?L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,TO).addTo(map):null;
-const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,TO),L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Hybrid/{z}/{y}/{x}.png`,TO)]):null;
-{const c=L.control({position:'topright'});c.onAdd=()=>{const d=L.DomUtil.create('div','bm');d.innerHTML='<button type="button" data-m="b" aria-pressed="true">일반</button><button type="button" data-m="s" aria-pressed="false">위성</button>';
+const BASE=KEY?L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,TO):null;
+const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,TO),L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Hybrid/{z}/{y}/{x}.png`,TO)]).addTo(map):null;
+{const c=L.control({position:'topright'});c.onAdd=()=>{const d=L.DomUtil.create('div','bm');d.innerHTML='<button type="button" data-m="b" aria-pressed="false">일반</button><button type="button" data-m="s" aria-pressed="true">위성</button>';
   L.DomEvent.disableClickPropagation(d);d.onclick=e=>{const b=e.target.closest('button');if(!b||!KEY)return;const sat=b.dataset.m==='s';
     if(sat){map.removeLayer(BASE);SAT.addTo(map)}else{map.removeLayer(SAT);BASE.addTo(map)}[...d.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};return d};c.addTo(map)}
 window.__tourMap=map;map.attributionControl.setPrefix(false);map.attributionControl.addAttribution('관광정보 한국관광공사');
@@ -195,6 +197,9 @@ const goHash=()=>{const p=decodeURIComponent(location.hash.slice(1)).split(','),
   want=p[2]||null;map.setView(h,want?Math.max(map.getZoom(),15):13);clearTimeout(tm);tm=setTimeout(load,250)};goHash();addEventListener('hashchange',goHash);
 load();
 })();
+
+// 오른쪽 칸 접기·펴기 (내 땅 탭과 같은 방식)
+{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
 </script>
 </body>
 </html>

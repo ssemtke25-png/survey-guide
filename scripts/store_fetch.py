@@ -154,7 +154,26 @@ def from_file():
         for r in rows: cells.setdefault(cell(r[1], r[2]), []).append(r)
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')
 
+def unpack_zone():
+    # 초등학교 통학구역(학구도) : src/zone.json.gz 가 바뀌었을 때만 칸 파일로 풀어 둠
+    import gzip, hashlib
+    zf = os.path.join(SRCD, 'zone.json.gz'); zd = os.path.join(OUT, 'zone'); mk = os.path.join(zd, '_src.txt')
+    if not os.path.exists(zf): return
+    h = hashlib.md5(open(zf, 'rb').read()).hexdigest()
+    if os.path.exists(mk) and open(mk).read().strip() == h: return
+    cells = json.load(gzip.open(zf, 'rt', encoding='utf-8'))
+    os.makedirs(zd, exist_ok=True)
+    for p in glob.glob(os.path.join(zd, '*.json')):
+        if os.path.basename(p)[:-5] not in cells: os.remove(p)
+    ch = 0
+    for k, rows in cells.items():
+        body = json.dumps(rows, ensure_ascii=False, separators=(',', ':')); p = os.path.join(zd, f'{k}.json')
+        if os.path.exists(p) and open(p, encoding='utf-8').read() == body: continue
+        open(p, 'w', encoding='utf-8').write(body); ch += 1
+    open(mk, 'w').write(h); print(f'통학구역 칸 {len(cells)}개 (바뀐 칸 {ch}개)')
+
 def main():
+    unpack_zone()
     if ARG == 'file' or (ARG == 'auto' and os.path.isdir(SRCD) and (not os.path.isdir(SDIR) or med_changed())):
         return from_file()
     if not KEY: raise SystemExit('DATA_GO_KR_KEY 가 없어요')

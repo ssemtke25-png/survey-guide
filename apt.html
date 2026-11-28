@@ -28,7 +28,9 @@ header h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0}header h
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .sample{background:#fff4f4;color:var(--red);font-weight:700;font-size:13px;padding:6px 18px;border-bottom:1px solid #f3caca}
-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 470px;min-height:0}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0}
+main{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:900;right:0;top:50%;transform:translateY(-50%);width:26px;height:64px;border:1.5px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:#fff;color:var(--ink);font-size:22px;font-weight:900;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.12)}body.sideoff main{grid-template-columns:minmax(0,1fr) 0!important}body.sideoff aside{visibility:hidden;padding:0!important;border:0!important}@media (max-width:860px) and (orientation:portrait){.sidetog{display:none}}@media (orientation:landscape) and (max-width:1000px){main{grid-template-columns:minmax(0,1fr) 360px!important}}
+
 .mapbox{position:relative;min-height:0}
 #map{position:absolute;inset:0;background:#f7f8fb}
 .legend{position:absolute;z-index:500;left:14px;bottom:14px;background:rgba(255,255,255,.95);padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px}
@@ -103,7 +105,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   .filters select,.seg button,.chip{font-size:12.5px;padding:3px 8px}
   .filters>span{white-space:nowrap;flex:none}
   .sample{padding:2px 8px;font-size:11px}
-  main{grid-template-columns:minmax(0,1fr) 300px!important}
+  main{grid-template-columns:minmax(0,1fr) 360px!important}
   aside{padding:8px 12px 20px}
   .stats b{font-size:16px}.stats small,.stats span{font-size:11px}
   .where h2{font-size:17px}
@@ -147,7 +149,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <div class="sample" id="sampleBar" hidden>예시 데이터로 만든 화면이에요. 실제 거래 자료가 다 모이면 자동으로 바뀌어요.</div>
 <nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html" aria-current="page">🏢<span>아파트</span></a><a href="tour.html">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
-  <div class="mapbox"><div id="map" role="img" aria-label="시군구별 아파트 거래 지도"></div><div class="legend" id="legend"></div><div class="hover" id="hover"></div></div>
+  <div class="mapbox"><button type="button" class="sidetog" id="bSide" aria-label="오른쪽 칸 접기" title="오른쪽 칸 접기/펴기">›</button><div id="map" role="img" aria-label="시군구별 아파트 거래 지도"></div><div class="legend" id="legend"></div><div class="hover" id="hover"></div></div>
   <aside>
     <div id="cx" hidden></div>
     <div class="where"><h2 id="wName">전국</h2><button id="wBack" hidden>← 전체로</button></div>
@@ -196,7 +198,7 @@ function agg(codes,per){const keys=codes.flatMap(c=>keysOf[c]||[]),c=new Array(N
 const nameOf={};feats.forEach(f=>nameOf[f.properties.c]=f.properties.s+' '+f.properties.n);
 const kName=k=>{const f=feats.find(f=>(keysOf[f.properties.c]||[]).includes(k));return f?f.properties.n:k};
 // 지도
-const map=L.map('map',{zoomControl:true,attributionControl:false,zoomSnap:.25,minZoom:6,maxZoom:11}).setView([36.2,127.8],7);
+const map=L.map('map',{zoomControl:true,attributionControl:false,zoomSnap:.25,minZoom:6,maxZoom:11}).setView([36.2,127.8],7);window.__lmap=map;
 let val={},breaks=[];
 const colorOf=v=>{if(!v)return 'var(--q0)';let i=0;while(i<breaks.length&&v>breaks[i])i++;return `var(--q${i+1})`};
 const layer=L.geoJSON(G,{style:()=>({weight:.6,color:'#fff',fillOpacity:1}),onEachFeature:(f,l)=>{
@@ -324,6 +326,9 @@ function cxChart(rows){const q={};rows.forEach(x=>{const y=x.d.slice(0,4),m=+x.d
 
 if(!goHash()){draw();fit()}
 })();
+
+// 오른쪽 칸 접기·펴기 (내 땅 탭과 같은 방식)
+{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
 </script>
 </body>
 </html>
