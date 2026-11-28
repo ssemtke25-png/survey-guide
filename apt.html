@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>아파트 거래 - 내땅 보이소</title>
+<title>아파트 - 내땅 보이소</title>
 <meta name="description" content="전국 시군구별 아파트 매매 거래량과 가격을 지도로 봐요. 국토교통부 실거래가 공개 자료.">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -136,7 +136,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script>if(window.self!==window.top)document.documentElement.classList.add('embed')</script>
 <header>
   <h1><a href="./" title="내땅 보이소 처음 화면으로">내땅 보이소</a></h1>
-  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html" aria-current="page">아파트 거래</a><a href="tour.html">가볼 만한 곳</a></nav>
+  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html" aria-current="page">아파트</a><a href="tour.html">관광</a><a href="life.html">생활</a></nav>
 </header>
 <div class="filters">
   <span class="cxs"><input id="cxQ" type="search" placeholder="🔍 아파트 이름으로 찾기" autocomplete="off" aria-label="아파트 이름으로 찾기"><div class="cxl" id="cxL" hidden></div></span>
@@ -145,7 +145,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   <span><label>지도 색</label><span class="seg" id="fMet"><button data-v="c" aria-pressed="true">거래량</button><button data-v="m">평당 가격</button></span></span>
 </div>
 <div class="sample" id="sampleBar" hidden>예시 데이터로 만든 화면이에요. 실제 거래 자료가 다 모이면 자동으로 바뀌어요.</div>
-<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html" aria-current="page">🏢<span>아파트 거래</span></a><a href="tour.html">🧭<span>가볼 만한 곳</span></a></nav>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html" aria-current="page">🏢<span>아파트</span></a><a href="tour.html">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
   <div class="mapbox"><div id="map" role="img" aria-label="시군구별 아파트 거래 지도"></div><div class="legend" id="legend"></div><div class="hover" id="hover"></div></div>
   <aside>

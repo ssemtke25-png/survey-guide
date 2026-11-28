@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>가볼 만한 곳 - 내땅 보이소</title>
+<title>관광 - 내땅 보이소</title>
 <meta name="description" content="지도에서 관광지·문화시설·레포츠를 찾아봐요. 한국관광공사 관광정보.">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -102,13 +102,13 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script>if(window.self!==window.top)document.documentElement.classList.add('embed')</script>
 <header>
   <h1><a href="./" title="내땅 보이소 처음 화면으로">내땅 보이소</a></h1>
-  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html">아파트 거래</a><a href="tour.html" aria-current="page">가볼 만한 곳</a></nav>
+  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html">아파트</a><a href="tour.html" aria-current="page">관광</a><a href="life.html">생활</a></nav>
 </header>
 <div class="filters">
   <span><label for="fSido">지역</label><select id="fSido"></select> <select id="fSgg"><option value="">시군구 고르기</option></select></span>
   <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span>
 </div>
-<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트 거래</span></a><a href="tour.html" aria-current="page">🧭<span>가볼 만한 곳</span></a></nav>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
   <div class="mapbox"><div id="map" role="application" aria-label="관광지 지도"></div><div class="note" id="note" hidden></div></div>
   <aside>

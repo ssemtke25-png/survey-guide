@@ -174,7 +174,7 @@ tr.sum td{font-weight:900}
 .wtabs{display:none}
 @media(min-width:861px),(orientation:landscape){
   .wtabs{display:flex;gap:2px;align-items:flex-end;position:fixed;z-index:1200;top:0;right:0;width:440px;height:42px;padding:0 8px;background:#dfe5f1;border-bottom:1px solid #c9d1e3;border-left:1px solid #c9d1e3}
-  .wtabs button{position:relative;flex:1;border:0;background:transparent;color:#47506b;font-weight:700;font-size:13.5px;padding:0 6px;height:34px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
+  .wtabs button{position:relative;flex:1;min-width:0;border:0;background:transparent;color:#47506b;font-weight:700;font-size:13.5px;padding:0 6px;height:34px;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
   .wtabs button:hover{background:#ecf0f8}
   .wtabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 -1px 0 #c9d1e3,1px 0 0 #c9d1e3,-1px 0 0 #c9d1e3;height:35px;margin-bottom:-1px}
   .wtabs button[aria-selected=false]+button[aria-selected=false]::before{content:"";position:absolute;left:-2px;top:9px;bottom:9px;width:1px;background:#aeb7cc}
@@ -212,9 +212,9 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 <script>window.__MOB=()=>matchMedia('(max-width:860px) and (orientation:portrait)').matches;window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
 </head>
 <body>
-<nav class="mtabs" aria-label="화면 고르기"><a href="./" aria-current="page">🗺️<span>내 땅</span></a><a href="apt.html" id="mtApt">🏢<span>아파트 거래</span></a><a href="tour.html" id="mtTour">🧭<span>가볼 만한 곳</span></a></nav>
-<div class="wtabs" role="tablist" aria-label="화면 고르기"><button type="button" role="tab" data-v="land" aria-selected="true">🗺️ 내 땅</button><button type="button" role="tab" data-v="apt" aria-selected="false">🏢 아파트 거래</button><button type="button" role="tab" data-v="tour" aria-selected="false">🧭 가볼 만한 곳</button></div>
-<iframe class="wview" id="vApt" title="아파트 거래" hidden></iframe><iframe class="wview" id="vTour" title="가볼 만한 곳" hidden></iframe>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./" aria-current="page">🗺️<span>내 땅</span></a><a href="apt.html" id="mtApt">🏢<span>아파트</span></a><a href="tour.html" id="mtTour">🧭<span>관광</span></a><a href="life.html" id="mtLife">🏘️<span>생활</span></a></nav>
+<div class="wtabs" role="tablist" aria-label="화면 고르기"><button type="button" role="tab" data-v="land" aria-selected="true">🗺️ 내 땅</button><button type="button" role="tab" data-v="apt" aria-selected="false">🏢 아파트</button><button type="button" role="tab" data-v="tour" aria-selected="false">🧭 관광</button><button type="button" role="tab" data-v="life" aria-selected="false">🏘️ 생활</button></div>
+<iframe class="wview" id="vApt" title="아파트 거래" hidden></iframe><iframe class="wview" id="vTour" title="관광" hidden></iframe><iframe class="wview" id="vLife" title="생활" hidden></iframe>
 <div class="sticky" id="stk"><span id="stkK">경계복원측량</span><b id="stkV">-</b></div>
 <div class="app">
   <div class="mapwrap">
@@ -242,7 +242,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
   <div class="side" id="side">
     <div class="sheethd" id="sheetHd"><div class="grab"></div><div class="shrow"><b id="shTitle">지도에서 내 땅을 콕 눌러 보세요</b><span id="shFee"></span></div></div>
     <div class="toprow"><h1>내땅 보이소</h1><div class="tbtn"><button type="button" id="bBig" aria-pressed="false">가<b>가</b> 큰 글씨</button><button type="button" id="bInst" hidden>📲 홈 화면에 추가</button><button type="button" id="bQR" title="휴대폰으로 이어 보기">📱 휴대폰으로</button></div></div>
-    <nav class="tabs" aria-label="화면 고르기"><a href="./" aria-current="page">내 땅</a><a href="apt.html">아파트 거래</a><a id="tlTour" href="tour.html">가볼 만한 곳</a></nav>
+    <nav class="tabs" aria-label="화면 고르기"><a href="./" aria-current="page">내 땅</a><a href="apt.html">아파트</a><a id="tlTour" href="tour.html">관광</a></nav>
     <div class="qrpop" id="qrPop" hidden><div id="qrImg"></div><b id="qrT">휴대폰 카메라로 찍어 보세요</b><span id="qrS"></span><button type="button" id="qrX" aria-label="닫기">✕</button></div>
     <p class="sub">지도에서 내 땅을 콕 누르면 공시지가·용도지역부터 측량 수수료, 신청하는 곳까지 알려 드려요.</p>
     <div class="warn"><b>지도의 선은 참고용이에요 <button type="button" class="qm" data-g="cad" aria-label="연속지적도 설명">?</button></b>지도에 보이는 선은 연속지적도로, 법적 효력이 있는 지적도가 아니에요. 실제 경계는 지적측량을 해야 정확히 알 수 있어요.</div>
@@ -995,7 +995,7 @@ async function pick(lat,lon,pnuQ){window.__picked=1;
     window.__geom=g;S.parcel.center=[lat,lon];if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__split)window.__split.clear();
     hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=(lat&&lon)?L.latLng(lat,lon):gj.getBounds().getCenter();S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)]}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});const c=gj.getBounds().getCenter();lat=c.lat;lon=c.lng;S.parcel.center=[lat,lon]}
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);render();{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
-    window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{})}
+    window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);
   }catch(e){tip(e.message)}
 }
@@ -1171,14 +1171,14 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='72';
-(()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour')};
+const PAGEV='74';
+(()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
   const here=()=>{try{if(last==='tour'&&F.tour.contentWindow.__tourMap){const c=F.tour.contentWindow.__tourMap.getCenter();return `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`}}catch(e){}
     const p=window.S_parcel&&window.S_parcel();if(p&&p.center)return `${p.center[0].toFixed(5)},${p.center[1].toFixed(5)}`;
     if(window.__map){const c=window.__map.getCenter();return `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`}return ''};
-  const show=v=>{if(v==='apt'){const at=here();if(at){if(!F.apt.src)F.apt.src=`apt.html?v=${PAGEV}#${at}`;else if(F.apt.dataset.at!==at){try{F.apt.contentWindow.location.hash=at}catch(e){}}F.apt.dataset.at=at}}
+  const show=v=>{if(v==='apt'||v==='life'){const at=here(),f=F[v];if(at){if(!f.src)f.src=`${v}.html?v=${PAGEV}#${at}`;else if(f.dataset.at!==at){try{f.contentWindow.location.hash=at}catch(e){}}f.dataset.at=at}}
     if(v==='tour'&&last!=='tour'&&!window.__tourAt&&window.__map){const c=window.__map.getCenter();if(window.__map.getZoom()>=12)window.__tourAt=`${c.lat.toFixed(5)},${c.lng.toFixed(5)}`}
     last=v;[...bar.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
     for(const k in F){const f=F[k];if(k===v){if(!f.src){f.src=k==='tour'&&window.__tourAt?`tour.html?v=${PAGEV}#${window.__tourAt}`:`${k}.html?v=${PAGEV}`;f.dataset.at=window.__tourAt||''}
