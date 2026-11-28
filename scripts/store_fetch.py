@@ -109,7 +109,7 @@ def build_grid():
     for r in med or []: cells.setdefault(cell(r[2], r[3]), []).append(r)
     for rows in cells.values(): rows.sort(key=lambda r: (r[1], r[0]))
     changed = write_cells(cells, SDIR)
-    json.dump({'updated': datetime.date.today().isoformat(), 'cells': len(cells), 'count': sum(len(v) for v in cells.values()), 'medical': med_hash()},
+    json.dump({'updated': datetime.date.today().isoformat(), 'cells': len(cells), 'count': sum(len(v) for v in cells.values()), 'medical': med_hash(), 'routes': route_hash()},
               open(os.path.join(OUT, 'store_index.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     return len(cells), changed
 
@@ -122,10 +122,14 @@ def med_hash():
 def medical():
     import gzip
     return json.load(gzip.open(MEDF, 'rt', encoding='utf-8')) if os.path.exists(MEDF) else None
+def route_hash():
+    import hashlib
+    f = os.path.join(SRCD, 'busroutes.json.gz')
+    return hashlib.md5(open(f, 'rb').read()).hexdigest() if os.path.exists(f) else ''
 def med_changed():
     ix = os.path.join(OUT, 'store_index.json')
-    old = json.load(open(ix, encoding='utf-8')).get('medical', '') if os.path.exists(ix) else ''
-    return med_hash() != old
+    old = json.load(open(ix, encoding='utf-8')) if os.path.exists(ix) else {}
+    return med_hash() != old.get('medical', '') or route_hash() != old.get('routes', '')
 
 def write_cells(cells, d):
     os.makedirs(d, exist_ok=True); changed = 0
@@ -151,7 +155,19 @@ def from_file():
     bu = os.path.join(SRCD, 'bus.json.gz')
     if os.path.exists(bu):
         rows = json.load(gzip.open(bu, 'rt', encoding='utf-8')); cells = {}
-        for r in rows: cells.setdefault(cell(r[1], r[2]), []).append(r)
+        rf = os.path.join(SRCD, 'busroutes.json.gz')   # 정류장별 버스 번호 (scripts/bus_route_fetch.py)
+        RT = json.load(gzip.open(rf, 'rt', encoding='utf-8')) if os.path.exists(rf) else {}
+        withr = 0
+        for r in rows:
+            o = [r[0], r[1], r[2]]
+            if len(r) > 3 and RT:
+                ns = []
+                for i in str(r[3]).split('|'):
+                    for n in (RT.get(i) or '').split(' · '):
+                        if n and n not in ns: ns.append(n)
+                if ns: o.append(' · '.join(ns)); withr += 1
+            cells.setdefault(cell(r[1], r[2]), []).append(o)
+        if RT: print(f'버스 번호가 붙은 정류장 {withr:,}곳')
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')
 
 def unpack_zone():
