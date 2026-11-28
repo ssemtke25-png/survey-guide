@@ -244,8 +244,8 @@ def main():
         if not prog:
             have = glob.glob(os.path.join(OUT, '[0-9]' * 5))
             if not have: prog = {'months': months(KEEP), 'done': []}   # 아직 하나도 못 모았으면 처음부터
-            elif datetime.date.today().day != 5: print('이어 받을 것도 없고 갱신일(5일)도 아니에요. 끝.'); return
-            else: prog = {'months': months(3), 'done': []}
+            # 매일 : 이번 달·지난달만 다시 받음 (신고가 계약 후 30일 안에 들어오므로) · 매달 5일 : 최근 3개월
+            else: prog = {'months': months(3 if datetime.date.today().day == 5 else 2), 'done': []}
     else:
         prog = {'months': months(int(ARG)), 'done': []}   # 새로 시작
     yms = prog['months']
