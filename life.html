@@ -119,9 +119,11 @@ const G=20,R0=6371000,rad=Math.PI/180;
 const dist=(la,lo,y,x)=>{const dy=(y-la)*rad,dx=(x-lo)*rad*Math.cos(la*rad);return R0*Math.sqrt(dx*dx+dy*dy)};
 const dk=m=>m<1000?Math.round(m)+'m':(m/1000).toFixed(1)+'km';
 const S={r:1000,at:null,kind:null,res:null};
-const circ=L.circle([0,0],{radius:1000,color:'#d7262b',weight:2,fillOpacity:.04,interactive:false}),cen=L.circleMarker([0,0],{radius:6,color:'#fff',weight:2,fillColor:'#d7262b',fillOpacity:1,interactive:false});
+const circ=L.circle([0,0],{radius:1000,color:'#c81e25',weight:3,opacity:.95,fillColor:'url(#lifeRG)',fillOpacity:1,interactive:false}),cen=L.circleMarker([0,0],{radius:6,color:'#fff',weight:2,fillColor:'#d7262b',fillOpacity:1,interactive:false});
 const ML=L.layerGroup().addTo(map);
-async function run(la,lo){S.at=[la,lo];circ.setLatLng(S.at).setRadius(S.r).addTo(map);cen.setLatLng(S.at).addTo(map);
+function rg(){const sv=circ._path&&circ._path.ownerSVGElement;if(!sv||sv.querySelector('#lifeRG'))return;const N='http://www.w3.org/2000/svg',d=document.createElementNS(N,'defs'),g=document.createElementNS(N,'radialGradient');g.id='lifeRG';
+  [[0,.02],[.7,.08],[1,.24]].forEach(([o,a])=>{const st=document.createElementNS(N,'stop');st.setAttribute('offset',o);st.setAttribute('stop-color','#e02a31');st.setAttribute('stop-opacity',a);g.appendChild(st)});d.appendChild(g);sv.insertBefore(d,sv.firstChild)}
+async function run(la,lo){S.at=[la,lo];circ.setLatLng(S.at).setRadius(S.r).addTo(map);rg();cen.setLatLng(S.at).addTo(map);
   $('out').innerHTML='<p class="empty">세는 중…</p>';
   const dLat=S.r/111000,dLon=S.r/(111000*Math.cos(la*rad)),ks=[];
   for(let i=Math.floor((la-dLat)*G);i<=Math.floor((la+dLat)*G);i++)for(let j=Math.floor((lo-dLon)*G);j<=Math.floor((lo+dLon)*G);j++)ks.push(i+'_'+j);
