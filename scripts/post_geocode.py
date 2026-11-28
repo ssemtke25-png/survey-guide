@@ -16,19 +16,22 @@ def geo(addr):
     for typ, q in (('road', a), ('road', re.sub(r'(\d+(-\d+)?)\s.*$', r'\1', a))):
         u = 'https://api.vworld.kr/req/address?' + urllib.parse.urlencode({'service': 'address', 'request': 'getcoord', 'version': '2.0', 'crs': 'epsg:4326', 'address': q, 'refine': 'true', 'simple': 'true', 'format': 'json', 'type': typ, 'key': KEY, 'domain': DOMAIN})
         try:
-            d = json.load(urllib.request.urlopen(u, timeout=20))['response']
+            d = json.load(urllib.request.urlopen(u, timeout=8))['response']
             if d.get('status') == 'OK': p = d['result']['point']; return round(float(p['x']), 5), round(float(p['y']), 5)
             if d.get('status') == 'ERROR': print('  브이월드 오류', d.get('error')); return None
-        except Exception as e: print('  재시도', e); time.sleep(2)
+        except Exception as e: print('  재시도', e, flush=True); time.sleep(1)
     return None
-rows, miss = [], []
+rows, miss = [], []; bad = n = 0
 with open(SRC, encoding='utf-8-sig', newline='') as f:
     rd = csv.reader(f); hd = [c.strip() for c in next(rd)]; iN, iA, iT = hd.index('우체국명'), hd.index('주소(도로명)'), hd.index('전화번호')
     for r in rd:
         if len(r) <= iA or not r[iA].strip(): continue
         p = geo(r[iA].strip())
-        if p: rows.append([r[iN].strip(), r[iT].strip(), p[0], p[1]])
-        else: miss.append(r[iN].strip())
+        if p: rows.append([r[iN].strip(), r[iT].strip(), p[0], p[1]]); bad = 0
+        else: miss.append(r[iN].strip()); bad += 1
+        n += 1
+        if n % 200 == 0: print(f'  {n}곳 진행 · 찾음 {len(rows)}', flush=True)
+        if bad >= 30: raise SystemExit(f'연속 30곳 실패 : 브이월드가 깃허브 서버 요청을 막는 것 같아요 (찾음 {len(rows)}곳). 저장 안 하고 멈춰요.')
         time.sleep(0.05)
 json.dump({'src': h, 'rows': rows}, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(f'우체국 {len(rows)}곳 좌표 찾음 · 못 찾음 {len(miss)}곳', miss[:20])
