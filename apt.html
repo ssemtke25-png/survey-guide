@@ -94,7 +94,9 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 
 /* 휴대폰 가로(낮은 화면) : 고르는 줄을 한 줄로 납작하게, 오른쪽 목록은 좁게 → 지도를 최대한 크게 */
 @media (orientation:landscape) and (max-height:520px){
-  header{display:none}
+  /* 혼자 열렸을 때(탭 안이 아닐 때)는 위 제목줄을 얇게 남겨 다른 화면으로 갈 수 있게 */
+  header{padding:2px 10px;gap:10px;flex-wrap:nowrap}header h1{font-size:15px}.tabs a{padding:4px 10px;font-size:13px;border-bottom-width:2px}
+  html.embed header{display:none}
   .filters{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:4px 8px;min-height:42px;align-items:center;scrollbar-width:none}
   html.embed .filters{padding-right:368px}
   .filters label{display:none}
@@ -109,7 +111,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   .it img,.it .ni{width:64px;height:48px}.it .tt{font-size:12.5px}
   .note{font-size:12px;top:6px}
   .bm button{padding:4px 10px;font-size:12px}
-  .cxs{flex:0 0 190px}.cxs input{padding:3px 8px;font-size:12.5px}.cxl{position:fixed;left:8px;top:44px;width:320px;right:auto}
+  .cxs{flex:0 0 190px!important}.cxs input{padding:3px 8px!important;font-size:12.5px!important}.cxl{position:fixed!important;left:8px!important;top:70px!important;width:320px!important;right:auto!important}
 }
 
 .cxs{position:relative;flex:1 1 220px;max-width:320px}

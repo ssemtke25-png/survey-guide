@@ -41,11 +41,12 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .it small{color:var(--mut);font-size:12px;display:block}
 .it .o{color:var(--mut);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .it .hp{font-size:12.5px;font-weight:700;color:var(--blue);text-decoration:none}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
-.pop{width:280px;font:13.5px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink)}
+.pop{width:auto;font:13.5px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink)}
 .pop img{width:100%;height:140px;object-fit:cover;border-radius:6px;margin-bottom:6px;display:block}
 .pop b{font-size:15px}.pop small{color:var(--mut);display:block}.pop p{margin:6px 0;color:#333;max-height:190px;overflow:auto;white-space:pre-line}.pop .use{width:100%;border-collapse:collapse;margin:6px 0 2px;font-size:12.5px}.pop .use th{white-space:nowrap;text-align:left;color:var(--mut);font-weight:700;padding:3px 8px 3px 0;vertical-align:top;width:58px}.pop .use td{padding:3px 0;border-bottom:1px dashed var(--line)}.pop .use a{font-weight:700}.it .uline{display:block;font-size:12px;color:#0e7a4a}.pop .nop{color:var(--mut);font-size:12.5px}
 .pop a{color:var(--blue);font-weight:700;text-decoration:none}.pop .lk{display:flex;gap:14px;flex-wrap:wrap}
 .foot{color:var(--mut);font-size:12px;margin-top:16px;line-height:1.6}
+.det .back{border:0;background:var(--panel);border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;margin-bottom:10px}.det .pop img{height:auto;max-height:260px;aspect-ratio:4/3}.det .pop p{max-height:none}.det .pop b{font-size:19px}
 .bm{display:flex;box-shadow:0 2px 8px rgba(0,0,0,.2);border-radius:8px;overflow:hidden}.bm button{border:0;background:#fff;padding:7px 14px;font-weight:700;cursor:pointer;color:var(--mut)}.bm button+button{border-left:1px solid var(--line)}.bm button[aria-pressed=true]{background:var(--ink);color:#fff}
 .leaflet-container .leaflet-marker-pane .ph img{width:46px!important;height:46px!important}.ph img{width:46px;height:46px;object-fit:cover;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);background:#fff;display:block;transition:transform .12s}.ph:hover img{transform:scale(1.5)}.ph.nf img{visibility:hidden}.ph span{position:absolute;left:50%;top:48px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:700;color:#17203a;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 .leaflet-container{font:inherit}
@@ -74,7 +75,9 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 
 /* 휴대폰 가로(낮은 화면) : 고르는 줄을 한 줄로 납작하게, 오른쪽 목록은 좁게 → 지도를 최대한 크게 */
 @media (orientation:landscape) and (max-height:520px){
-  header{display:none}
+  /* 혼자 열렸을 때(탭 안이 아닐 때)는 위 제목줄을 얇게 남겨 다른 화면으로 갈 수 있게 */
+  header{padding:2px 10px;gap:10px;flex-wrap:nowrap}header h1{font-size:15px}.tabs a{padding:4px 10px;font-size:13px;border-bottom-width:2px}
+  html.embed header{display:none}
   .filters{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:4px 8px;min-height:42px;align-items:center;scrollbar-width:none}
   html.embed .filters{padding-right:368px}
   .filters label{display:none}
@@ -89,6 +92,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   .it img,.it .ni{width:64px;height:48px}.it .tt{font-size:12.5px}
   .note{font-size:12px;top:6px}
   .bm button{padding:4px 10px;font-size:12px}
+  .det .pop img{max-height:130px!important}.det .back{padding:3px 10px;margin-bottom:6px}
 }
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
@@ -108,8 +112,9 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <main>
   <div class="mapbox"><div id="map" role="application" aria-label="관광지 지도"></div><div class="note" id="note" hidden></div></div>
   <aside>
-    <p class="cnt" id="cnt"></p>
-    <div id="list"></div>
+    <div id="det" class="det" hidden></div>
+    <div id="lst"><p class="cnt" id="cnt"></p>
+    <div id="list"></div></div>
     <div class="foot">한국관광공사 국문 관광정보(공공누리) · 위치·소개는 관광공사 자료 기준이에요 · 맛집은 관광공사가 소개한 음식점이며 영업 여부는 바뀔 수 있어요 · 누르면 지도에서 보여 주고, 카카오맵으로 길찾기를 할 수 있어요</div>
   </aside>
 </main>
@@ -144,8 +149,14 @@ $('fSgg').onchange=e=>{const b=BB[e.target.value];if(b)map.fitBounds(b,{maxZoom:
 const C={},get=k=>C[k]||(C[k]=fetch(`data/tour/g/${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]));
 const layer=L.layerGroup().addTo(map),mk={};let items=[],seq=0,want=null;
 // 설명창은 점·사진과 따로 지도에 띄움 → 지도를 옮기거나 확대해도 그대로 있고, 다른 곳을 누르거나 X를 눌러야 바뀜/닫힘
-const POP=L.popup({maxWidth:300,minWidth:280,closeOnClick:false,autoClose:false});
-function openPop(r,photo){if(!r)return;window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});POP.options.offset=photo?[0,-20]:[0,-4];POP.setLatLng([r.y,r.x]).setContent(popHTML(r));if(!map.hasLayer(POP))POP.openOn(map);else POP.update()}
+// 관광지를 누르면 : 지도는 그대로 두고 오른쪽 칸에 자세한 설명 · ✕(또는 ← 목록)를 누르면 원래 목록으로
+const SEL=L.circleMarker([0,0],{radius:30,weight:4,color:'#d7262b',fill:false,interactive:false});let selId=null;
+function openPop(r,photo){if(!r)return;window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;
+  SEL.setLatLng([r.y,r.x]).setRadius(photo?30:12);if(!map.hasLayer(SEL))SEL.addTo(map);
+  if(!map.getBounds().pad(-.1).contains([r.y,r.x]))map.panTo([r.y,r.x]);
+  $('det').innerHTML=`<button type="button" class="back" id="detX">← 목록으로</button>${popHTML(r)}`;$('det').hidden=false;$('lst').hidden=true;
+  document.querySelector('aside').scrollTop=0;$('detX').onclick=closeDet}
+function closeDet(){selId=null;$('det').hidden=true;$('lst').hidden=false;if(map.hasLayer(SEL))map.removeLayer(SEL)}
 // 이용 안내 : 시간·쉬는 날·요금·대표 메뉴·주차·문의 (관광공사 자료에 있는 것만)
 function useHTML(r){const u=r.u||{},tel=(u.i||r.tel||'').trim(),num=(tel.match(/0\d{1,2}[-\s)]?\d{3,4}[-\s]?\d{4}/)||[''])[0].replace(/[^\d]/g,'');
   const rows=[['이용시간',u.t],['쉬는 날',u.r],[r.ty==='39'?'대표 메뉴':'요금',r.ty==='39'?u.m:u.f],['주차',u.p]].filter(x=>x[1]);
