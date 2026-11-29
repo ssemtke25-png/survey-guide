@@ -26,7 +26,10 @@ def page(no):
                 with urllib.request.urlopen(f'{u}?{q}', timeout=60) as r:
                     raw = r.read().decode('utf-8', 'replace')
                 d = json.loads(raw)
+                hd = d.get('response', {}).get('header', {}) or d.get('header', {})
+                if no == 1 and hd: print('  응답 머리:', hd)
                 body = d.get('response', {}).get('body', {})
+                if no == 1 and not body: print('  응답 앞부분:', raw[:300])
                 items = body.get('items', [])
                 if isinstance(items, dict): items = items.get('item', [])
                 if isinstance(items, dict): items = [items]
