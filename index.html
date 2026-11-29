@@ -77,7 +77,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .rvb{display:inline-block;vertical-align:middle;font-size:12.5px;font-weight:700;color:var(--blue);border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:4px;text-decoration:none;white-space:nowrap}.rvb:hover{border-color:var(--blue)}
 .bl{padding:4px 0;border-top:1px dashed var(--line)}.bl:first-of-type{border-top:0}.bl span{color:var(--mut);font-size:13px}
 .mv summary{cursor:pointer;list-style:none}.mv summary::-webkit-details-marker{display:none}.mv table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.mv th{color:var(--mut);font-weight:400;text-align:left;border-bottom:1px solid var(--line);padding:3px 2px}.mv td{padding:3px 2px;border-bottom:1px dashed var(--line);vertical-align:top}.mv td:not(:nth-child(2)),.mv th{white-space:nowrap}.mv td:nth-child(2){padding:3px 6px}
-.cost{padding:2px 0 14px}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
+.cost{padding:2px 0 14px}.sh .mock{color:var(--red);font-weight:800;font-size:13px}.dealk{font-size:13.5px;color:var(--mut);margin:4px 0 0}.dealk b{color:var(--ink)}.cost .dealin em{flex-basis:100%;font-style:normal;font-size:12.5px;color:#b7791f;font-weight:700}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
 .cost .dealin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;font-size:13.5px;color:var(--mut)}.cost .dealin input{flex:1;min-width:120px;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;font-weight:700;text-align:right;color:var(--ink)}.cost .dealin small{flex-basis:100%;font-size:12px}
 .crow{display:grid;grid-template-columns:104px 1fr;column-gap:8px;padding:6px 0;border-top:1px dashed var(--line);align-items:baseline}.crow span{color:var(--mut);font-size:13.5px}.crow b{font-size:17px}.crow small{grid-column:2;color:var(--mut);font-size:12px;line-height:1.5}
 .hist{margin-top:0;border:0;border-top:1px dashed var(--line);border-radius:0;padding:10px 0}.hh2{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px}.hh2>b{font-size:14px}
@@ -502,21 +502,31 @@ function brokerFee(v,house){if(!house)return {fee:Math.round(v*.009),how:'0.9% �
   return {fee:f,how:`주택 요율 ${(t[1]*100).toFixed(1)}%${t[2]?` · 한도 ${won(t[2])}`:''}`}}
 function acqTax(v,farm,house){if(house){const r=v<=6e8?1:v<=9e8?(v*2/3e8-3):3,R=Math.round(r*100)/100;return {tax:Math.round(v*R/100*1.1),how:`1주택 기준 ${(R*1.1).toFixed(2)}% (취득세 ${R}%+지방교육세) · 전용 85㎡ 넘으면 농특세 0.2% 더`}}
   return farm?{tax:Math.round(v*.034),how:'농지 3.4% (취득세 3%·농특세 0.2%·지방교육세 0.2%) · 2년 이상 자경 농민은 1.6%'}:{tax:Math.round(v*.046),how:'4.6% (취득세 4%·농특세 0.2%·지방교육세 0.4%)'}}
-function costRows(p,v){if(!v)return '<p class="hint" style="margin:6px 0 0">거래 금액을 넣으면 중개보수와 취득세가 나와요.</p>';
-  const house=/^대/.test(p.jimok||'')&&(p.bld||[]).some(x=>/주택|아파트|다세대|연립|다가구|다중/.test(x.use||'')),farm=FARM.test(p.jimok||''),B=brokerFee(v,house),A=acqTax(v,farm,house);
-  return `<div class="crow"><span>중개보수</span><b>최대 ${won(B.fee)}</b><small>${B.how} · 부가세 별도</small></div>
-  <div class="crow"><span>취득세</span><b>${won(A.tax)}</b><small>${A.how}</small></div>`}
-function costHTML(p){const house=/^대/.test(p.jimok||'')&&(p.bld||[]).some(x=>/주택|아파트|다세대|연립|다가구|다중/.test(x.use||'')),farm=FARM.test(p.jimok||'');
-  const v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0;
-  return `<div class="sh c" id="secCost"><h2>중개보수 계산</h2><span>사고팔 때 · ${house?'주택':farm?'농지':'토지'} 기준</span></div>
-  <div class="cost"><label class="dealin">거래 금액<input id="dealV" type="text" inputmode="numeric" placeholder="예) 150,000,000" value="${v?v.toLocaleString():''}"><span>원</span></label>
+// 찍은 땅이 무엇인지 : 아파트·주택(땅 포함 한 덩어리)·오피스텔·그 밖의 건물·농지·토지
+function dealKind(p){const bu=(p.bld||[]).map(x=>(x.use||'')+' '+(x.name||'')).join(' '),hm=bu.match(/아파트|공동주택|다세대|연립|다가구|다중주택|단독주택/);
+  if(p.apt)return {k:'house',lab:'아파트'};
+  if(/오피스텔/.test(bu))return {k:'ofs',lab:'오피스텔'};
+  if(hm)return {k:'house',lab:hm[0]==='공동주택'?'공동주택':hm[0],mix:/근린생활|판매|업무/.test(bu)};
+  if((p.bld||[]).length)return {k:'bldg',lab:((p.bld[0].use||'건물').replace(/제[12]종/,''))};
+  if(FARM.test(p.jimok||''))return {k:'farm',lab:`농지(${p.jimok})`};
+  return {k:'land',lab:p.jimok?`토지(${p.jimok})`:'토지'}}
+function rateTag(K){return K.k==='house'?'주택 요율 0.4~0.7% (금액별) · 땅 포함 금액':K.k==='ofs'?'0.5% 이내 (전용 85㎡ 이하·부엌·화장실 갖춘 경우, 아니면 0.9%)':'0.9% 이내 협의'}
+function costRows(p,v){const K=dealKind(p);if(!v)return '';
+  let B;if(K.k==='house')B=brokerFee(v,true);else if(K.k==='ofs')B={fee:Math.round(v*.005),how:'0.5% 이내 (요건을 못 갖추면 0.9%)'};else B=brokerFee(v,false);
+  const A=K.k==='house'?acqTax(v,false,true):acqTax(v,K.k==='farm',false);
+  return `<div class="crow"><span>중개보수</span><b>최대 ${won(B.fee)}</b><small>${B.how} · 부가세 별도 · 파는 사람·사는 사람 각각</small></div>
+  <div class="crow"><span>취득세</span><b>${won(A.tax)}</b><small>${A.how}${K.k==='ofs'?' · 오피스텔은 주택 외 세율':''}</small></div>`}
+function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0;
+  return `<div class="sh c" id="secCost"><h2>중개보수 및 취득세</h2><span class="mock">모의계산</span></div>
+  <div class="cost"><div class="dealk">이 땅 : <b>${esc(K.lab)}</b>${K.k==='house'?' · 집과 땅을 한 덩어리로 계산해요':''}</div>
+  <label class="dealin">거래 금액<input id="dealV" type="text" inputmode="numeric" placeholder="예) 150,000,000" value="${v?v.toLocaleString():''}"><span>원</span><em>* ${rateTag(K)}</em></label>
   <div id="costRows">${costRows(p,v)}</div>
+  ${K.mix?'<p class="hint">상가주택이면 주택 면적이 더 클 때 주택 요율, 상가 면적이 더 클 때 0.9% 이내예요.</p>':''}
   <ul class="cnote">
-   <li>* 토지·상가 등 주택 외 : 거래 금액의 0.9% 이내에서 협의 (공인중개사법 시행규칙)</li>
-   <li>* 주택 매매 : 5천만 원 미만 0.6%(한도 25만 원) · 2억 미만 0.5%(한도 80만 원) · 9억 미만 0.4% · 12억 미만 0.5% · 15억 미만 0.6% · 15억 이상 0.7% (시·도 조례)</li>
-   <li>* 중개보수는 상한이라 협의해서 낮출 수 있고, 부가세는 별도이며 파는 사람·사는 사람이 각각 내요</li>
-   <li>* 취득세 : 토지 4.6% · 농지 3.4% (2년 이상 자경 농민 1.6%) · 주택 1~3%와 지방교육세 (지방세법) · 감면·주택 수에 따라 달라져요</li>
-   <li>* 예상 금액이에요. 정확한 세금은 <a href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 ↗</a>나 시·군·구 세무과에서 확인하세요</li>
+   <li>* 중개보수는 시·도 조례·공인중개사법 시행규칙의 상한이라 협의해서 낮출 수 있어요</li>
+   <li>* 주택 매매 : 5천만 원 미만 0.6%(한도 25만 원) · 2억 미만 0.5%(한도 80만 원) · 9억 미만 0.4% · 12억 미만 0.5% · 15억 미만 0.6% · 15억 이상 0.7%</li>
+   <li>* 취득세 : 토지·건물 4.6% · 농지 3.4% (2년 이상 자경 농민 1.6%) · 주택 1~3%와 지방교육세 · 감면·주택 수에 따라 달라져요</li>
+   <li>* 정확한 세금은 <a href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 ↗</a>나 시·군·구 세무과에서 확인하세요</li>
   </ul></div>`}
 function infoHTML(){
   const p=S.parcel;
@@ -1211,7 +1221,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='101';
+const PAGEV='102';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
