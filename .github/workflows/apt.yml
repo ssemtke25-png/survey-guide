@@ -1,7 +1,10 @@
 name: 아파트 실거래가 모으기
 on:
   schedule:
-    - cron: '17 18 * * *'
+    # 하루 두 번 (한국시간) : 이어 받을 게 있으면 이어서, 없으면 최근 2개월(5일은 3개월) 갱신
+    #   새벽은 공공데이터포털 점검과 겹치기 쉬워서 아침으로 옮김 · 두 번째 실행은 하루 한도에 닿으면 스스로 멈춤
+    - cron: '37 22 * * *'   # 아침 7시 37분
+    - cron: '7 0 * * *'     # 아침 9시 7분
   workflow_dispatch:
     inputs:
       months:
@@ -25,7 +28,6 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           APT_BUDGET: '6500'
-          PYTHONUNBUFFERED: '1'
         run: python scripts/apt_fetch.py ${{ github.event.inputs.months || 'auto' }}
       - name: 저장
         if: always()
