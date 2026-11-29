@@ -3,6 +3,8 @@ on:
   push:
     paths: ['data/tour_courses.json']
   workflow_dispatch:
+  schedule:
+    - cron: '20 20 5 * *'   # 매달 6일 새벽 5:20 (관광 자료 최신으로 맞추기)
 permissions:
   contents: write
 concurrency:
