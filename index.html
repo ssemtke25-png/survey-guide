@@ -80,6 +80,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .cost{padding:2px 0 14px}.sh .mock{color:var(--red);font-weight:800;font-size:13px}.dealk{font-size:13.5px;color:var(--mut);margin:4px 0 0}.dealk b{color:var(--ink)}.cost .dealin em{flex-basis:100%;font-style:normal;font-size:12.5px;color:#b7791f;font-weight:700}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
 .cost .dealin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;font-size:13.5px;color:var(--mut)}.cost .dealin input{flex:1;min-width:120px;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;font-weight:700;text-align:right;color:var(--ink)}.cost .dealin small{flex-basis:100%;font-size:12px}
 .crow{display:grid;grid-template-columns:104px 1fr;column-gap:8px;padding:6px 0;border-top:1px dashed var(--line);align-items:baseline}.crow span{color:var(--mut);font-size:13.5px}.crow b{font-size:17px}.crow small{grid-column:2;color:var(--mut);font-size:12px;line-height:1.5}
+#wxNote{overflow:hidden}#wxNote .wxm{float:right;width:54px;margin:-4px 0 0 8px}#wxNote .wxm .msc{width:54px;height:auto}
 .mscbox{text-align:center;padding:14px 12px 16px}.mscs{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin-bottom:4px}.msc{width:92px;height:auto}.mscs .msc:last-child{width:76px}
 .msct{display:block;font-size:17px;color:var(--ink);margin:2px 0 8px}.msct span{color:var(--red)}.mscl{text-align:left;display:inline-block;margin:0 0 8px;padding-left:20px;font-size:13.5px;line-height:1.7;color:var(--ink)}.mscbox small{display:block;color:var(--mut);font-size:12px}
 .msc .wave{transform-origin:82px 104px;animation:mscw 1.6s ease-in-out infinite}@keyframes mscw{0%,60%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(8deg)}}
@@ -308,6 +309,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 </div>
 
 <div id="sumModal" hidden><div class="sumIn"><div id="sumBody"></div><div class="sumBtns"><button type="button" id="sumPrint">인쇄하기</button><button type="button" id="sumClose">닫기</button></div></div></div>
+<script src="mascot.js"></script>
 <script src="config.js"></script>
 <script src="contacts.js"></script>
 <script src="lx.js"></script>
@@ -535,9 +537,9 @@ function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0
    <li>* 정확한 세금은 <a href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 ↗</a>나 시·군·구 세무과에서 확인하세요</li>
   </ul></div>`}
 // ───────── 마스코트 : 말뚝이(경계점표지) · 땅이(두더지) ─────────
-const MALTTUK=`<svg class="msc" viewBox="0 0 120 150" aria-hidden="true"><ellipse cx="60" cy="142" rx="38" ry="6" fill="#d9cdb4"/><path d="M38 52h44l-4 86H42z" fill="#fbf6ea" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/><rect x="32" y="26" width="56" height="30" rx="8" fill="#e5484d" stroke="#1b2340" stroke-width="3"/><path d="M53 34h14M60 28v16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="80" r="4" fill="#1b2340"/><circle cx="69" cy="80" r="4" fill="#1b2340"/><circle cx="52.5" cy="78.5" r="1.3" fill="#fff"/><circle cx="70.5" cy="78.5" r="1.3" fill="#fff"/><ellipse cx="44" cy="91" rx="6" ry="4" fill="#f5a3a3"/><ellipse cx="76" cy="91" rx="6" ry="4" fill="#f5a3a3"/><path d="M54 90q6 6 12 0" fill="none" stroke="#1b2340" stroke-width="3" stroke-linecap="round"/><path d="M38 104l-16-10" stroke="#1b2340" stroke-width="3" stroke-linecap="round"/><g class="wave"><path d="M82 104l16-18" stroke="#1b2340" stroke-width="3" stroke-linecap="round"/><circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="#1b2340" stroke-width="2.5"/></g></svg>`;
-const DDANGI=`<svg class="msc" viewBox="0 0 120 150" aria-hidden="true"><ellipse cx="60" cy="140" rx="44" ry="8" fill="#9b7b52"/><path d="M24 136q-3-70 36-76q39 6 36 76z" fill="#c9a06a" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/><path d="M36 66q6-18 14-4M84 66q-6-18-14-4" fill="#c9a06a" stroke="#1b2340" stroke-width="3"/><circle cx="50" cy="94" r="4" fill="#1b2340"/><circle cx="70" cy="94" r="4" fill="#1b2340"/><circle cx="51.5" cy="92.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="92.5" r="1.3" fill="#fff"/><ellipse cx="60" cy="105" rx="6" ry="4.5" fill="#e58a8a" stroke="#1b2340" stroke-width="2"/><ellipse cx="40" cy="108" rx="6" ry="4" fill="#f5a3a3"/><ellipse cx="80" cy="108" rx="6" ry="4" fill="#f5a3a3"/></svg>`;
-function emptyHTML(){return `<div class="empty mscbox"><div class="mscs">${MALTTUK}${DDANGI}</div><b class="msct">지도에서 내 땅을 <span>콕!</span> 눌러 보세요</b>
+// 그림은 mascot.js (날씨에 따라 옷을 갈아입음 : 'wx' 이벤트로 받은 날씨)
+let WXK='';addEventListener('wx',e=>{const k=window.MASCOT?MASCOT.kind(e.detail.current.weather_code):'';if(k===WXK)return;WXK=k;if(!S.parcel&&$('landInfo'))$('landInfo').innerHTML=infoHTML()});
+function emptyHTML(){const M=window.MASCOT;return `<div class="empty mscbox"><div class="mscs">${M?M.malttuk(WXK)+M.ddangi(WXK):''}</div><b class="msct">지도에서 내 땅을 <span>콕!</span> 눌러 보세요</b>
   <ol class="mscl"><li>위 칸에 <b>지번·도로명·장소</b>를 넣어 찾거나</li><li>지도를 <b>확대</b>해서 땅을 바로 누르면</li><li>공시지가·용도지역·측량비·중개보수가 한 번에 나와요</li></ol>
   <small>같은 땅을 한 번 더 누르면 처음 화면으로 돌아와요</small></div>`}
 function infoHTML(){
@@ -1238,7 +1240,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='108';
+const PAGEV='109';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
@@ -1289,7 +1291,7 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 // 날씨 : 지도 칩 + 비·눈 그림 · 측량 칸에 비·눈 소식 안내
 if(window.WX&&window.__map){WX.attach(window.__map,{top:'calc(118px + env(safe-area-inset-top))',left:'12px'});
   addEventListener('wx',e=>{const w=WX.wet(e.detail),b=document.getElementById('wxNote');if(!b)return;
-    b.innerHTML=w.length?`<b>${w[0].snow?'🌨️':'☔'} ${w.map(x=>x.day+' '+(x.snow?'눈':'비')).join(' · ')} 소식이 있어요</b>비나 눈이 오면 측량 일정이 미뤄질 수 있어요. 신청할 때 날짜를 한 번 더 확인하세요.`:'';b.hidden=!w.length})}
+    b.innerHTML=w.length?`${window.MASCOT?`<span class="wxm">${MASCOT.malttuk(w[0].snow?'snow':'rain')}</span>`:''}<b>${w[0].snow?'🌨️':'☔'} ${w.map(x=>x.day+' '+(x.snow?'눈':'비')).join(' · ')} 소식이 있어요</b>비나 눈이 오면 측량 일정이 미뤄질 수 있어요. 신청할 때 날짜를 한 번 더 확인하세요.`:'';b.hidden=!w.length})}
 </script>
 </body>
 </html>

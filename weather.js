@@ -33,7 +33,8 @@
       st.textContent = '.wxchip{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:10px;padding:5px 10px;font:600 13px/1.45 inherit;color:#1b2340;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;user-select:none}'
         + '.wxchip b{font-size:14px}.wxchip small{font-weight:400;color:#555}.wxchip .wd{display:none;margin-top:4px;border-top:1px dashed #bbb;padding-top:4px;font-weight:500}.wxchip.open .wd{display:block}'
         + '.wxchip .wxx{border:0;background:none;color:#666;font-size:15px;line-height:1;padding:0 0 0 8px;cursor:pointer;vertical-align:-1px}.wxmini{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);padding:0}'
-        + '.wxchip .wd div{display:flex;gap:8px;justify-content:space-between}.wxchip .wx0{border:0;background:none;color:#666;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline}';
+        + '.wxchip .wd .wxmsc{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin:2px 0 4px}.wxchip .wd .wxmsc .msc{width:64px;height:auto}.wxchip .wd .wxmsc .msc:last-child{width:52px}'
+        + '.wxchip .wd div:not(.wxmsc){display:flex;gap:8px;justify-content:space-between}.wxchip .wx0{border:0;background:none;color:#666;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline}';
       document.head.appendChild(st); }
     L.DomEvent && (L.DomEvent.disableClickPropagation(chip), L.DomEvent.disableClickPropagation(mini));
     let fx = '', amt = 0, parts = [], raf = 0, seq = 0;
@@ -55,7 +56,7 @@
     function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, [ic, nm] = CODE(c.weather_code);
       const days = D.time.map((t, i) => { const dt = new Date(t + 'T00:00:00'), [e, w] = CODE(D.weather_code[i]), rn = D.precipitation_sum[i], sn = D.snowfall_sum[i];
         return `<div><span>${i ? DAY[dt.getDay()] + '요일' : '오늘'} ${e} ${w}</span><span>${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°${sn > .2 ? ` · 눈 ${sn.toFixed(1)}cm` : rn >= 1 ? ` · 비 ${Math.round(rn)}mm` : ''}</span></div>` }).join('');
-      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
+      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code))}${MASCOT.ddangi(MASCOT.kind(c.weather_code))}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
       chip.hidden = HIDE; mini.hidden = !HIDE; mini.textContent = ic || '🌤️' }
     async function upd() { const c = map.getCenter(), my = ++seq; if (map.getZoom() < 8) return;
       const d = await get(c.lat, c.lng); if (my !== seq || !d || !d.current) return; last = d;
