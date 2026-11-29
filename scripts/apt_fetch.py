@@ -99,7 +99,10 @@ def call(sgg, ym, page, rows=1000, probe=False):
     if probe:
         if 'LIMITED' in txt or 'EXCEEDS' in txt or code == '22': raise OutOfBudget()
         return root if code in ('00', '000') else None
-    if not code and '<returnReasonCode>04<' in txt and not probe:
+    if not code and ('<returnReasonCode>04<' in txt or 'HTTP_ERROR' in txt) and not probe:
+        # 첫 호출부터 04면 상세판 쪽 문제일 수 있어서 일반판으로 바꿔 한 번 더 해 봄
+        if call.first and URL != URLS[-1]:
+            print('상세판이 04(HTTP_ERROR) → 일반판으로 바꿔서 다시 받아요'); URL = URLS[URLS.index(URL) + 1]; return call(sgg, ym, page, rows)
         call.down = getattr(call, 'down', 0) + 1
         if call.down >= 3: raise ServerDown(txt[:200])
         time.sleep(20); return call(sgg, ym, page, rows, probe)
