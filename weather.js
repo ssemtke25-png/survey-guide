@@ -53,10 +53,10 @@
       tick();
     }
     let last = null;
-    function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, [ic, nm] = CODE(c.weather_code);
+    function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, h = new Date().getHours(), [ic0, nm] = CODE(c.weather_code), ic = (h >= 18 || h < 6) && c.weather_code <= 2 ? '🌙' : ic0;
       const days = D.time.map((t, i) => { const dt = new Date(t + 'T00:00:00'), [e, w] = CODE(D.weather_code[i]), rn = D.precipitation_sum[i], sn = D.snowfall_sum[i];
         return `<div><span>${i ? DAY[dt.getDay()] + '요일' : '오늘'} ${e} ${w}</span><span>${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°${sn > .2 ? ` · 눈 ${sn.toFixed(1)}cm` : rn >= 1 ? ` · 비 ${Math.round(rn)}mm` : ''}</span></div>` }).join('');
-      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code))}${MASCOT.ddangi(MASCOT.kind(c.weather_code))}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
+      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}${MASCOT.ddangi(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
       chip.hidden = HIDE; mini.hidden = !HIDE; mini.textContent = ic || '🌤️' }
     async function upd() { const c = map.getCenter(), my = ++seq; if (map.getZoom() < 8) return;
       const d = await get(c.lat, c.lng); if (my !== seq || !d || !d.current) return; last = d;
