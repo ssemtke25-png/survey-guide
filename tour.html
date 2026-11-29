@@ -352,5 +352,13 @@ load();
 <script>if(window.WX&&window.__lmap)WX.attach(window.__lmap,{top:'10px',left:'54px'})</script>
 <script src="market.js"></script>
 <script>if(window.MARKET&&window.__lmap)window.__mkt=MARKET.layer(window.__lmap,document.getElementById('bMkt'),{on:true})</script>
+<script>
+// 켜고 끈 것 기억 : 관광지·문화시설·레포츠·맛집·전통시장 칩
+(()=>{const K='sg_tourtog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  const chips=()=>[...document.querySelectorAll('#fTy .chip[data-t]'),document.getElementById('bMkt')].filter(Boolean),key=b=>b.dataset.t||b.id,on=b=>b.getAttribute('aria-pressed')==='true';
+  setTimeout(()=>chips().forEach(b=>{const k=key(b);if(k in T&&T[k]!==on(b))b.click()}),500);
+  const save=()=>{const o={};chips().forEach(b=>o[key(b)]=on(b));try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+  chips().forEach(b=>b.addEventListener('click',()=>setTimeout(save,0)))})();
+</script>
 </body>
 </html>

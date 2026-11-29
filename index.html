@@ -1259,18 +1259,25 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='117';
+const PAGEV='119';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
-  // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
-  const here=()=>{try{if(last==='tour'&&F.tour.contentWindow.__tourMap){const c=F.tour.contentWindow.__tourMap.getCenter();return `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`}}catch(e){}
-    const p=window.S_parcel&&window.S_parcel();if(p&&p.center)return `${p.center[0].toFixed(5)},${p.center[1].toFixed(5)}`;
-    if(window.__map){const c=window.__map.getCenter();return `${c.lat.toFixed(5)},${c.lng.toFixed(5)}`}return ''};
-  const show=v=>{if(v==='apt'||v==='life'){const at=here(),f=F[v];if(at){if(!f.src)f.src=`${v}.html?v=${PAGEV}#${at}`;else if(f.dataset.at!==at){try{f.contentWindow.location.hash=at}catch(e){}}f.dataset.at=at}}
-    if(v==='tour'&&last!=='tour'&&!window.__tourAt&&window.__map){const c=window.__map.getCenter();if(window.__map.getZoom()>=12)window.__tourAt=`${c.lat.toFixed(5)},${c.lng.toFixed(5)}`}
+  // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
+  const fmt=(la,lo)=>`${(+la).toFixed(5)},${(+lo).toFixed(5)}`;
+  const subMap=k=>{try{return F[k]&&F[k].src&&F[k].contentWindow.__lmap}catch(e){return null}};
+  const here=()=>{if(last!=='land'){const m=subMap(last);if(m){const c=m.getCenter();return fmt(c.lat,c.lng)}}
+    const p=window.S_parcel&&window.S_parcel();if(p&&p.center)return fmt(p.center[0],p.center[1]);
+    if(window.__map){const c=window.__map.getCenter();return fmt(c.lat,c.lng)}return ''};
+  // 보낸 자리로 옮겨 간 뒤의 지도 가운데를 적어 둠 → 그 탭에서 지도를 안 움직였으면 돌아올 때 내 땅도 그대로
+  const go=(k,at)=>{const f=F[k];if(!at)return;if(!f.src){f.src=`${k}.html?v=${PAGEV}#${at}`}else if(f.dataset.at!==at){try{f.contentWindow.location.hash=at}catch(e){}}f.dataset.at=at;
+    f._c0=null;clearTimeout(f._t);f._t=setTimeout(()=>{const m=subMap(k);if(m)f._c0=m.getCenter()},2500)};
+  const show=v=>{if(v===last){return}
+    if(v==='land'){const m=subMap(last),f=F[last];if(m&&window.__map&&!(f._c0&&m.getCenter().distanceTo(f._c0)<50)){const c=m.getCenter(),lm=window.__map,z=last==='apt'?Math.max(lm.getZoom(),13):Math.max(m.getZoom(),11);
+        if(lm.getCenter().distanceTo(c)>30||Math.abs(lm.getZoom()-z)>1)setTimeout(()=>{lm.invalidateSize();lm.setView(c,z)},0)}}
+    else{// 가볼 만한 곳 바로가기(사진·이름·더보기)로 왔으면 그 자리, 아니면 떠나는 탭 자리
+      const at=v==='tour'&&last==='land'&&window.__tourAt?window.__tourAt:here();window.__tourAt=null;go(v,at)}
     last=v;[...bar.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
-    for(const k in F){const f=F[k];if(k===v){if(!f.src){f.src=k==='tour'&&window.__tourAt?`tour.html?v=${PAGEV}#${window.__tourAt}`:`${k}.html?v=${PAGEV}`;f.dataset.at=window.__tourAt||''}
-      else if(k==='tour'&&window.__tourAt&&f.dataset.at!==window.__tourAt){try{f.contentWindow.location.hash=window.__tourAt}catch(e){}f.dataset.at=window.__tourAt}f.hidden=false}else f.hidden=true}
+    for(const k in F)F[k].hidden=k!==v;
     if(v==='land'&&window.__map)setTimeout(()=>window.__map.invalidateSize(),0)};
   bar.onclick=e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)};window.__showTab=show})();
 </script>
@@ -1308,6 +1315,15 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 <script src="market.js"></script>
 <script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
 <script>if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:true,tip:t=>{try{tip(t)}catch(e){}}})}</script>
+<script>
+// 켜고 끈 것 기억 : 지도 버튼(용도지역·도시계획·지번·전통시장·CCTV)과 위성/일반을 이 브라우저에 적어 두고 다음에 그대로
+(()=>{const ID=['bUse','bPlan','bJibun','bMkt','bCctv'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  const $b=id=>document.getElementById(id),on=id=>$b(id)&&$b(id).getAttribute('aria-pressed')==='true',sat=()=>$b('bLayer')&&$b('bLayer').textContent.trim()==='일반';
+  const save=()=>{const o={};ID.forEach(id=>{if($b(id)&&!$b(id).hidden)o[id]=on(id)});if($b('bLayer'))o.sat=sat();T=o;try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+  let restoring=true;
+  setTimeout(()=>{ID.forEach(id=>{const b=$b(id);if(b&&!b.hidden&&id in T&&T[id]!==on(id))b.click()});if('sat' in T&&T.sat!==sat()&&$b('bLayer'))$b('bLayer').click();restoring=false},600);
+  [...ID,'bLayer'].forEach(id=>{const b=$b(id);if(b)b.addEventListener('click',()=>{if(!restoring)setTimeout(save,0)})})})();
+</script>
 <script>
 // 날씨 : 지도 칩 + 비·눈 그림 · 측량 칸에 비·눈 소식 안내
 if(window.WX&&window.__map){WX.attach(window.__map,{top:'calc(118px + env(safe-area-inset-top))',left:'12px'});
