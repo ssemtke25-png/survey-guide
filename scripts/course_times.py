@@ -19,7 +19,17 @@ def drive(a, b):
             d = json.load(urllib.request.urlopen(req, timeout=20))
             r = d['routes'][0]
             if r.get('result_code') != 0: print('  길을 못 찾음', a[1], '→', b[1], r.get('result_msg')); return None
-            s = r['summary']; return max(1, round(s['duration'] / 60)), round(s['distance'] / 1000, 1)
+            s = r['summary']
+            # 실제 도로 모양 : 60m 간격으로 솎아서 저장 (지도에 길 따라 선을 그림)
+            pts, last = [], None
+            for sec in r.get('sections', []):
+                for rd in sec.get('roads', []):
+                    v = rd.get('vertexes', [])
+                    for i in range(0, len(v) - 1, 2):
+                        p = [round(v[i], 5), round(v[i + 1], 5)]
+                        if last is None or math.hypot((p[1] - last[1]) * 111000, (p[0] - last[0]) * 89000) >= 60: pts.append(p); last = p
+            if pts and (v := r['sections'][-1]['roads'][-1]['vertexes']): pts.append([round(v[-2], 5), round(v[-1], 5)])
+            return max(1, round(s['duration'] / 60)), round(s['distance'] / 1000, 1), pts
         except Exception as e:
             if '401' in str(e) or '403' in str(e): raise SystemExit('카카오 키가 맞지 않아요 : ' + str(e))
             print('  재시도', e); time.sleep(2)
@@ -62,7 +72,7 @@ def main():
     old = {}
     for c in D['c']:
         for i, l in enumerate(c.get('legs') or []):
-            if i + 1 < len(c['s']): old[(c['s'][i][0], c['s'][i + 1][0])] = l
+            if i + 1 < len(c['s']) and (l[0] == 'walk' or (len(l) > 3 and l[3])): old[(c['s'][i][0], c['s'][i + 1][0])] = l   # 차 구간은 도로 모양까지 있는 것만 다시 씀
     calls = changed = 0
     for c in D['c']:
         legs = []
@@ -73,7 +83,7 @@ def main():
             if m <= 300: l = ['walk', max(1, round(m * 1.2 / 70)), round(m / 1000, 1)]
             else:
                 r = drive(a, b); calls += 1; time.sleep(0.15)
-                l = ['car', r[0], r[1]] if r else ['car', None, None]
+                l = ['car', r[0], r[1], r[2]] if r else ['car', None, None]
             legs.append(l); changed += 1
         c['legs'] = legs
     if changed or json.dumps(D, ensure_ascii=False, sort_keys=True) != before:
