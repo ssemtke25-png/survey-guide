@@ -57,6 +57,7 @@ function jsonp(url,params,ms=9000){return new Promise((res,rej)=>{const cb='__v'
 async function ned(op,params){const url='https://api.vworld.kr/ned/data/'+op,q=Object.assign({numOfRows:'100',pageNo:'1'},params);let e0;
   for(const w of [0,1500]){if(w)await nap(w);try{return await jsonp(url,q,7000)}catch(e){e0=e}
     try{const r=await fetch(url+'?'+new URLSearchParams(Object.assign({key:KEY,domain:DOMAIN,format:'json'},q)));if(r.ok)return await r.json()}catch(e){e0=e}}throw new Error(op+' '+(e0&&e0.message||'실패'))}
+const firstArr=o=>{if(Array.isArray(o))return o.length&&typeof o[0]==='object'?o:null;if(o&&typeof o==='object')for(const k in o){const r=firstArr(o[k]);if(r)return r}return null};
 const deep=(o,k,out=[])=>{if(o&&typeof o==='object'){if(!Array.isArray(o)&&k in o)out.push(o);for(const v of Object.values(o))deep(v,k,out)}return out};
 async function pnuOf(addr){const d=await jsonp('https://api.vworld.kr/req/search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'10',page:'1',query:addr,type:'address',category:'parcel'});
   const its=(d&&d.response&&d.response.result&&d.response.result.items)||[],jb=addr.split(' ').pop();
@@ -68,18 +69,20 @@ async function observe(pnu){const o={pnu};
   const L=deep(await ned('getIndvdLandPriceAttr',{pnu}),'pblntfPclnd').filter(x=>+x.pblntfPclnd>0),by={};for(const x of L)by[String(x.stdrYear)]=+x.pblntfPclnd;
   o.price=by['2026']||null;
   o.use=[...new Set(deep(await ned('getLandUseAttr',{pnu}),'prposAreaDstrcCodeNm').map(x=>String(x.prposAreaDstrcCodeNm||'').trim()).filter(Boolean))].sort();
-  try{const B=deep(await ned('getBuildingUse',{pnu}),'buldDongNm');o.bld=B.length?new Set(B.map(b=>[b.buldDongNm,b.buldNm,b.mainPrposCodeNm,b.agbldgSn].join('|'))).size:0}catch(e){o.bld=null}
+  // 건물 수는 사이트와 똑같이 셈 (건물 목록 줄 수)
+  try{const B=firstArr(await ned('getBuildingUse',{pnu}));o.bld=B?B.length:0}catch(e){o.bld=null}
   const M=deep(await ned('getLandMoveAttr',{pnu}),'ladMvmnDe').sort((x,y)=>(String(x.ladMvmnDe)+String(x.ladMvmnHistSn||'').padStart(5,'0')).localeCompare(String(y.ladMvmnDe)+String(y.ladMvmnHistSn||'').padStart(5,'0')));
   if(M.length){const d=String(M[M.length-1].ladMvmnDe||'').replace(/\D/g,'');o.mvDate=d.length>=8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`:d;o.mvWhy=String(M[M.length-1].ladMvmnPrvonshCodeNm||'').trim()}else{o.mvDate=o.mvWhy=null}
   return o}
-// 정답지와 비교 : 건물 동수는 대장 집계 방식 차이가 있어 '참고'로만
-function compare(e,o){const bad=[],warn=[];
+// 정답지와 비교
+function compare(e,o,prev){const bad=[],warn=[];
   if(e.jimok&&e.jimok!==o.jimok)bad.push(`지목 ${e.jimok} → ${o.jimok}`);
   if(e.area&&Math.abs(+e.area-o.area)>0.15)bad.push(`면적 ${(+e.area).toLocaleString()} → ${o.area.toLocaleString()}㎡`);
   if(e.price&&+e.price!==(o.price||0))bad.push(`공시지가 ${(+e.price).toLocaleString()} → ${o.price?o.price.toLocaleString():'없음'}`);
   if(e.use&&!o.use.some(u=>u.includes(e.use)||e.use.includes(u)))bad.push(`용도지역 ${e.use} → ${o.use.slice(0,3).join('·')||'없음'}`);
   if(e.mvDate&&e.mvDate!==o.mvDate)bad.push(`최근 토지이동 ${e.mvDate} → ${o.mvDate||'없음'}`);
-  if(e.bld&&o.bld!=null&&+e.bld!==o.bld)warn.push(`건물 ${e.bld}동 → ${o.bld}동 (집계 방식 확인)`);
+  // 건물 수는 대장 보는 방식(표제부·총괄표제부)에 따라 달라서 정답지와 비교하지 않고, 지난 점검보다 바뀌었을 때만 알림
+  if(prev&&prev.bld!=null&&o.bld!=null&&prev.bld!==o.bld)warn.push(`건물 목록 ${prev.bld}건 → ${o.bld}건 (지난 점검보다 바뀜)`);
   return {bad,warn}}
 const KS=['jimok','area','price','use','mvDate','mvWhy'];
 const changed=(p,o)=>p&&p.jimok!==undefined?KS.filter(k=>JSON.stringify(p[k])!==JSON.stringify(o[k])).map(k=>`${k} ${JSON.stringify(p[k])} → ${JSON.stringify(o[k])}`):[];
@@ -94,7 +97,7 @@ $('go').onclick=async()=>{const go=$('go');go.disabled=true;go.textContent='점�
     const res=[],cur={};let fails=0,errs=0;
     for(let i=0;i<base.length;i++){const b=base[i],tr=$('r'+i);tr.cells[0].textContent='…';
       try{const prev=last[b.addr]||{},pnu=prev.pnu||await pnuOf(b.addr),o=await observe(pnu);cur[b.addr]=o;
-        const {bad,warn}=compare(b,o),chg=(b.area||b.price)?[]:changed(prev,o),why=[...bad,...chg];
+        const {bad,warn}=compare(b,o,prev.jimok!==undefined?prev:null),chg=(b.area||b.price)?[]:changed(prev,o),why=[...bad,...chg];
         const st=why.length?'diff':'ok';if(st!=='ok')fails++;res.push({sg:b.sg,st,why:[...why,...warn]});
         tr.cells[0].textContent=st==='ok'?(warn.length?'△':'✓'):'✗';tr.cells[0].className='s '+(st==='ok'?(warn.length?'wa':'ok'):'no');
         tr.cells[1].innerHTML+=`<small>${esc(o.jimok)} · ${o.area.toLocaleString()}㎡ · ${o.price?o.price.toLocaleString()+'원/㎡':'2026 공시지가 없음'} · ${esc(o.use.filter(u=>/지역$/.test(u)).slice(-1)[0]||o.use[0]||'')}${o.mvDate?' · 이동 '+o.mvDate:''}</small>`+(why.length||warn.length?`<small style="color:${why.length?'var(--no)':'var(--warn)'}">${esc([...why,...warn].join(' / '))}</small>`:'')}
