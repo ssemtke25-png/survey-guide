@@ -259,6 +259,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 
     <div id="costBox"></div>
     <div class="sh s" id="secSurvey"><h2>측량</h2><span>필요한 측량·예상 수수료·신청하는 곳</span></div>
+    <div class="warn" id="wxNote" hidden></div>
     <h2 class="sub2">무슨 일인지 골라 주세요</h2>
     <div class="kinds" id="kinds"></div>
     <div id="pBox"></div>
@@ -1221,7 +1222,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='104';
+const PAGEV='105';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
@@ -1264,6 +1265,13 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 (()=>{if(!window.__MOB||!__MOB())return;try{if(sessionStorage.getItem('sg_rot'))return;sessionStorage.setItem('sg_rot','1')}catch(e){}
   const d=document.createElement('div');d.className='rot';d.innerHTML='📱↻ 휴대폰을 가로로 돌리면 더 넓게 볼 수 있어요<button type="button" aria-label="닫기">✕</button>';
   document.body.appendChild(d);const x=()=>d.remove();d.querySelector('button').onclick=x;setTimeout(x,7000);addEventListener('orientationchange',x,{once:true})})();
+</script>
+<script src="weather.js"></script>
+<script>
+// 날씨 : 지도 칩 + 비·눈 그림 · 측량 칸에 비·눈 소식 안내
+if(window.WX&&window.__map){WX.attach(window.__map,{top:'calc(118px + env(safe-area-inset-top))',left:'12px'});
+  addEventListener('wx',e=>{const w=WX.wet(e.detail),b=document.getElementById('wxNote');if(!b)return;
+    b.innerHTML=w.length?`<b>${w[0].snow?'🌨️':'☔'} ${w.map(x=>x.day+' '+(x.snow?'눈':'비')).join(' · ')} 소식이 있어요</b>비나 눈이 오면 측량 일정이 미뤄질 수 있어요. 신청할 때 날짜를 한 번 더 확인하세요.`:'';b.hidden=!w.length})}
 </script>
 </body>
 </html>

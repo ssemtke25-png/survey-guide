@@ -1,0 +1,70 @@
+// 날씨 : 기상청 예보 모델(KMA)을 Open-Meteo로 받음 · 키 없음 · 보는 자리 한 곳만 물어봄 (0.1도 칸마다 30분 기억)
+//   지도 위 날씨 칩 + 비·눈이 오면 지도에 빗줄기·눈송이 그림 (끄기 가능 · '움직임 줄이기' 설정이면 안 그림)
+//   쓰는 법 : WX.attach(map, {top:'150px', left:'12px'})  · 결과는 window 이벤트 'wx' (e.detail = 날씨) 로도 알려 줌
+(function () {
+  const CODE = c => c == null ? ['', '날씨'] : c === 0 ? ['☀️', '맑음'] : c <= 2 ? ['🌤️', '구름 조금'] : c === 3 ? ['☁️', '흐림'] : c <= 48 ? ['🌫️', '안개']
+    : c <= 57 ? ['🌦️', '이슬비'] : c <= 67 ? ['🌧️', '비'] : c <= 77 ? ['🌨️', '눈'] : c <= 82 ? ['🌧️', '소나기'] : c <= 86 ? ['🌨️', '눈'] : ['⛈️', '뇌우'];
+  const kind = c => c == null ? '' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 ? 'rain' : '';
+  const C = {}, DAY = ['일', '월', '화', '수', '목', '금', '토'];
+  let OFF = false; try { OFF = localStorage.getItem('sg_wxoff') === '1' } catch (e) {}
+  const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function get(la, lo) {
+    const k = la.toFixed(1) + ',' + lo.toFixed(1), now = Date.now();
+    if (C[k] && now - C[k].t < 18e5) return C[k].p;
+    const q = `latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&timezone=Asia%2FSeoul&forecast_days=3`
+      + '&current=weather_code,temperature_2m,precipitation,snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum';
+    const one = m => fetch('https://api.open-meteo.com/v1/forecast?' + q + (m ? '&models=' + m : '')).then(r => r.ok ? r.json() : null).catch(() => null);
+    // 기상청 모델 먼저 · 비어 있으면 기본 모델로
+    const p = one('kma_seamless').then(d => d && d.current && d.current.weather_code != null ? Object.assign(d, { src: 'kma' }) : one('').then(x => x && Object.assign(x, { src: 'om' })));
+    C[k] = { t: now, p }; return p;
+  }
+  function attach(map, opt) {
+    opt = opt || {}; const box = map.getContainer();
+    const cv = document.createElement('canvas'); cv.className = 'wxfx'; cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450';
+    const chip = document.createElement('div'); chip.className = 'wxchip'; chip.hidden = true;
+    chip.style.cssText = `position:absolute;z-index:800;${opt.top ? 'top:' + opt.top + ';' : ''}${opt.bottom ? 'bottom:' + opt.bottom + ';' : ''}left:${opt.left || '12px'};max-width:calc(100% - 100px)`;
+    box.appendChild(cv); box.appendChild(chip);
+    if (!document.getElementById('wxcss')) { const st = document.createElement('style'); st.id = 'wxcss';
+      st.textContent = '.wxchip{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:10px;padding:5px 10px;font:600 13px/1.45 inherit;color:#1b2340;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;user-select:none}'
+        + '.wxchip b{font-size:14px}.wxchip small{font-weight:400;color:#555}.wxchip .wd{display:none;margin-top:4px;border-top:1px dashed #bbb;padding-top:4px;font-weight:500}.wxchip.open .wd{display:block}'
+        + '.wxchip .wd div{display:flex;gap:8px;justify-content:space-between}.wxchip .wx0{border:0;background:none;color:#666;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline}';
+      document.head.appendChild(st); }
+    L.DomEvent && L.DomEvent.disableClickPropagation(chip);
+    let fx = '', amt = 0, parts = [], raf = 0, seq = 0;
+    chip.onclick = e => { if (e.target.closest('.wx0')) { OFF = !OFF; try { localStorage.setItem('sg_wxoff', OFF ? '1' : '') } catch (_) {} start(); show(); return } chip.classList.toggle('open') };
+    function start() {
+      cancelAnimationFrame(raf); const ctx = cv.getContext('2d');
+      if (!fx || OFF || RM) { ctx.clearRect(0, 0, cv.width, cv.height); return }
+      const W = cv.width = box.clientWidth, H = cv.height = box.clientHeight, n = Math.round(Math.min(1, .35 + amt / 6) * (fx === 'snow' ? 140 : 220) * W * H / 1.2e6);
+      parts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, v: fx === 'snow' ? .6 + Math.random() * 1.2 : 9 + Math.random() * 7, r: 1 + Math.random() * 2.2, d: Math.random() * 6.28 }));
+      const tick = () => { ctx.clearRect(0, 0, W, H);
+        if (fx === 'rain') { ctx.strokeStyle = 'rgba(170,200,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath();
+          for (const p of parts) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 12); p.y += p.v; p.x -= 1.2; if (p.y > H) { p.y = -14; p.x = Math.random() * (W + 40) } } ctx.stroke() }
+        else { ctx.fillStyle = 'rgba(255,255,255,.9)';
+          for (const p of parts) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); p.d += .02; p.y += p.v; p.x += Math.sin(p.d) * .6; if (p.y > H) { p.y = -4; p.x = Math.random() * W } } }
+        raf = requestAnimationFrame(tick) };
+      tick();
+    }
+    let last = null;
+    function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, [ic, nm] = CODE(c.weather_code);
+      const days = D.time.map((t, i) => { const dt = new Date(t + 'T00:00:00'), [e, w] = CODE(D.weather_code[i]), rn = D.precipitation_sum[i], sn = D.snowfall_sum[i];
+        return `<div><span>${i ? DAY[dt.getDay()] + '요일' : '오늘'} ${e} ${w}</span><span>${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°${sn > .2 ? ` · 눈 ${sn.toFixed(1)}cm` : rn >= 1 ? ` · 비 ${Math.round(rn)}mm` : ''}</span></div>` }).join('');
+      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><div class="wd">${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
+      chip.hidden = false }
+    async function upd() { const c = map.getCenter(), my = ++seq; if (map.getZoom() < 8) return;
+      const d = await get(c.lat, c.lng); if (my !== seq || !d || !d.current) return; last = d;
+      const k = kind(d.current.weather_code), a = (d.current.precipitation || 0) + (d.current.snowfall || 0) * 3;
+      if (k !== fx || Math.abs(a - amt) > .5) { fx = k; amt = a; start() } show();
+      window.dispatchEvent(new CustomEvent('wx', { detail: d })) }
+    let tm = 0; map.on('moveend', () => { clearTimeout(tm); tm = setTimeout(upd, 400) }); map.on('resize', () => start());
+    document.addEventListener('visibilitychange', () => document.hidden ? cancelAnimationFrame(raf) : start());
+    setTimeout(upd, 600);
+    return { refresh: upd };
+  }
+  // 3일 안에 비·눈 소식 : [{요일, 종류, 양}] (측량 안내 등에 씀)
+  function wet(d) { if (!d || !d.daily) return []; const D = d.daily;
+    return D.time.map((t, i) => ({ i, day: i ? DAY[new Date(t + 'T00:00:00').getDay()] + '요일' : '오늘', snow: D.snowfall_sum[i] > .2, mm: D.precipitation_sum[i] }))
+      .filter(x => x.snow || x.mm >= 1) }
+  window.WX = { attach, wet };
+})();
