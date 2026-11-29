@@ -237,6 +237,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
       <button class="fab alt ov" id="bUse" type="button" aria-pressed="false">용도지역</button>
       <button class="fab alt ov" id="bPlan" type="button" aria-pressed="false">도시계획</button>
       <button class="fab alt ov" id="bJibun" type="button" aria-pressed="false">지번</button>
+      <button class="fab alt ov" id="bCctv" type="button" aria-pressed="false">CCTV</button>
       <button class="fab alt ov" id="bMeas" type="button" aria-pressed="false">재기</button>
       <button class="fab alt" id="bLayer" type="button">위성</button>
       <button class="fab" id="bMe" type="button">내 위치</button>
@@ -1222,7 +1223,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='105';
+const PAGEV='107';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
@@ -1267,6 +1268,8 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
   document.body.appendChild(d);const x=()=>d.remove();d.querySelector('button').onclick=x;setTimeout(x,7000);addEventListener('orientationchange',x,{once:true})})();
 </script>
 <script src="weather.js"></script>
+<script src="cctv.js"></script>
+<script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
 <script>
 // 날씨 : 지도 칩 + 비·눈 그림 · 측량 칸에 비·눈 소식 안내
 if(window.WX&&window.__map){WX.attach(window.__map,{top:'calc(118px + env(safe-area-inset-top))',left:'12px'});

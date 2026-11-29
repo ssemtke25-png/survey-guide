@@ -6,7 +6,7 @@
     : c <= 57 ? ['🌦️', '이슬비'] : c <= 67 ? ['🌧️', '비'] : c <= 77 ? ['🌨️', '눈'] : c <= 82 ? ['🌧️', '소나기'] : c <= 86 ? ['🌨️', '눈'] : ['⛈️', '뇌우'];
   const kind = c => c == null ? '' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 ? 'rain' : '';
   const C = {}, DAY = ['일', '월', '화', '수', '목', '금', '토'];
-  let OFF = false; try { OFF = localStorage.getItem('sg_wxoff') === '1' } catch (e) {}
+  let OFF = false, HIDE = false; try { OFF = localStorage.getItem('sg_wxoff') === '1'; HIDE = localStorage.getItem('sg_wxhide') === '1' } catch (e) {}
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function get(la, lo) {
     const k = la.toFixed(1) + ',' + lo.toFixed(1), now = Date.now();
@@ -24,18 +24,23 @@
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450';
     const chip = document.createElement('div'); chip.className = 'wxchip'; chip.hidden = true;
     chip.style.cssText = `position:absolute;z-index:800;${opt.top ? 'top:' + opt.top + ';' : ''}${opt.bottom ? 'bottom:' + opt.bottom + ';' : ''}left:${opt.left || '12px'};max-width:calc(100% - 100px)`;
-    box.appendChild(cv); box.appendChild(chip);
+    const mini = document.createElement('button'); mini.type = 'button'; mini.className = 'wxmini'; mini.hidden = true; mini.title = '날씨 다시 보기'; mini.setAttribute('aria-label', '날씨 다시 보기');
+    mini.style.cssText = chip.style.cssText.replace(/max-width:[^;]*/, '');
+    box.appendChild(cv); box.appendChild(chip); box.appendChild(mini);
+    const setHide = h => { HIDE = h; try { localStorage.setItem('sg_wxhide', h ? '1' : '') } catch (_) {} chip.classList.remove('open'); chip.hidden = h || !last; mini.hidden = !h || !last; start() };
+    mini.onclick = e => { e.stopPropagation(); setHide(false) };
     if (!document.getElementById('wxcss')) { const st = document.createElement('style'); st.id = 'wxcss';
       st.textContent = '.wxchip{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:10px;padding:5px 10px;font:600 13px/1.45 inherit;color:#1b2340;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;user-select:none}'
         + '.wxchip b{font-size:14px}.wxchip small{font-weight:400;color:#555}.wxchip .wd{display:none;margin-top:4px;border-top:1px dashed #bbb;padding-top:4px;font-weight:500}.wxchip.open .wd{display:block}'
+        + '.wxchip .wxx{border:0;background:none;color:#666;font-size:15px;line-height:1;padding:0 0 0 8px;cursor:pointer;vertical-align:-1px}.wxmini{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);padding:0}'
         + '.wxchip .wd div{display:flex;gap:8px;justify-content:space-between}.wxchip .wx0{border:0;background:none;color:#666;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline}';
       document.head.appendChild(st); }
-    L.DomEvent && L.DomEvent.disableClickPropagation(chip);
+    L.DomEvent && (L.DomEvent.disableClickPropagation(chip), L.DomEvent.disableClickPropagation(mini));
     let fx = '', amt = 0, parts = [], raf = 0, seq = 0;
-    chip.onclick = e => { if (e.target.closest('.wx0')) { OFF = !OFF; try { localStorage.setItem('sg_wxoff', OFF ? '1' : '') } catch (_) {} start(); show(); return } chip.classList.toggle('open') };
+    chip.onclick = e => { if (e.target.closest('.wxx')) { e.stopPropagation(); setHide(true); return } if (e.target.closest('.wx0')) { OFF = !OFF; try { localStorage.setItem('sg_wxoff', OFF ? '1' : '') } catch (_) {} start(); show(); return } chip.classList.toggle('open') };
     function start() {
       cancelAnimationFrame(raf); const ctx = cv.getContext('2d');
-      if (!fx || OFF || RM) { ctx.clearRect(0, 0, cv.width, cv.height); return }
+      if (!fx || OFF || RM || HIDE) { ctx.clearRect(0, 0, cv.width, cv.height); return }
       const W = cv.width = box.clientWidth, H = cv.height = box.clientHeight, n = Math.round(Math.min(1, .35 + amt / 6) * (fx === 'snow' ? 140 : 220) * W * H / 1.2e6);
       parts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, v: fx === 'snow' ? .6 + Math.random() * 1.2 : 9 + Math.random() * 7, r: 1 + Math.random() * 2.2, d: Math.random() * 6.28 }));
       const tick = () => { ctx.clearRect(0, 0, W, H);
@@ -50,8 +55,8 @@
     function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, [ic, nm] = CODE(c.weather_code);
       const days = D.time.map((t, i) => { const dt = new Date(t + 'T00:00:00'), [e, w] = CODE(D.weather_code[i]), rn = D.precipitation_sum[i], sn = D.snowfall_sum[i];
         return `<div><span>${i ? DAY[dt.getDay()] + '요일' : '오늘'} ${e} ${w}</span><span>${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°${sn > .2 ? ` · 눈 ${sn.toFixed(1)}cm` : rn >= 1 ? ` · 비 ${Math.round(rn)}mm` : ''}</span></div>` }).join('');
-      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><div class="wd">${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
-      chip.hidden = false }
+      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small><button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button></div></div>`;
+      chip.hidden = HIDE; mini.hidden = !HIDE; mini.textContent = ic || '🌤️' }
     async function upd() { const c = map.getCenter(), my = ++seq; if (map.getZoom() < 8) return;
       const d = await get(c.lat, c.lng); if (my !== seq || !d || !d.current) return; last = d;
       const k = kind(d.current.weather_code), a = (d.current.precipitation || 0) + (d.current.snowfall || 0) * 3;
