@@ -1032,7 +1032,11 @@ function centroid(r){let a=0,cx=0,cy=0;for(let i=0,j=r.length-1;i<r.length;j=i++
 function band(A,B,w){const dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy);if(l<1e-6)return null;const ux=dx/l,uy=dy/l,nx=-uy*w/2,ny=ux*w/2,a=[A[0]-ux*w,A[1]-uy*w],b=[B[0]+ux*w,B[1]+uy*w];
   return [[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny],[a[0]+nx,a[1]+ny]]]}
 function pieces(lines,pj){const land=pj.P.map(poly=>poly.map(r=>r.map(c=>pj.f(c[0],c[1]))));
-  const cuts=[];for(const ln of lines)for(let i=1;i<ln.length;i++){const b=band(pj.f(ln[i-1].lng,ln[i-1].lat),pj.f(ln[i].lng,ln[i].lat),.01);if(b)cuts.push(b)}
+  // 선 양 끝을 조금 늘림 : 끝점을 경계에 딱 맞추거나 경계 바로 안쪽에서 멈춰도 땅을 끝까지 가로지르게 (땅 크기의 4%, 최소 2m)
+  let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;for(const poly of land)for(const p of poly[0]){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  const ext=Math.max(2,Math.hypot(x1-x0,y1-y0)*.04),stretch=(A,B)=>{const dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1;return [B[0]+dx/l*ext,B[1]+dy/l*ext]};
+  const cuts=[];for(const ln of lines){const P=ln.map(c=>pj.f(c.lng,c.lat));if(P.length>=2){P[0]=stretch(P[1],P[0]);P[P.length-1]=stretch(P[P.length-2],P[P.length-1])}
+    for(let i=1;i<P.length;i++){const b=band(P[i-1],P[i],.01);if(b)cuts.push(b)}}
   if(!cuts.length||!window.polygonClipping)return land;
   let out;try{out=polygonClipping.difference(land,...cuts)}catch(e){return land}
   out=out.filter(pc=>pieceA(pc)>.05);
@@ -1061,9 +1065,9 @@ function btn(id,show,txt){const b=$(id);b.hidden=!show;if(txt)b.textContent=txt}
 function updBar(n){const b=$('spbar');if(!b)return;const multi=S.kind==='split'||(S.kind==='stat'&&S.st==='area');b.hidden=!multi||SP.hid||(!SP.on&&!SP.lines.length);
   $('spmsg').textContent=SP.locked?`저장했어요 · ${n}필지 면적이 오른쪽 칸에 들어갔어요 (참고용 · 허가 대상인지 시·군·구에 문의하세요)`
     :SP.on?(SP.cur.length?`점을 이어 찍어 주세요 · 끝내려면 더블클릭 또는 '선 끝내기'${n>=2?` (지금 ${n}조각)`:''}`:'선의 시작점을 찍어 주세요 · 땅 바깥이나 모서리에서 시작해요')
-    :n>=2?`${n}조각으로 나눴어요 · 점을 끌어 옮길 수 있어요 · 참고용이에요. 건축허가·토지분할 허가 대상인지 시·군·구에 문의하세요`:'선이 땅을 가로지르지 않았어요. 지우고 다시 그어 주세요';
+    :n>=2?`${n}조각으로 나눴어요 · 점을 끌어 옮길 수 있어요 · 참고용이에요. 건축허가·토지분할 허가 대상인지 시·군·구에 문의하세요`:'선이 땅을 끝에서 끝까지 가로지르지 않았어요. 선 양 끝을 땅 경계 밖까지 끌어 주거나, 지우고 다시 그어 주세요';
   btn('spEnd',SP.on,'선 끝내기');btn('spUndo',SP.on&&SP.cur.length>0,'한 점 취소');
-  btn('spAdd',!SP.on&&!SP.locked,'선 더 긋기');btn('spSave',!SP.on&&SP.lines.length>0,SP.locked?'수정하기':'저장');btn('spClr',!SP.on||SP.lines.length>0,SP.on&&!SP.lines.length?'취소':'지우기')}
+  btn('spAdd',!SP.on&&!SP.locked,'선 더 긋기');btn('spSave',!SP.on&&SP.lines.length>0&&(n>=2||SP.locked),SP.locked?'수정하기':'저장');btn('spClr',!SP.on||SP.lines.length>0,SP.on&&!SP.lines.length?'취소':'지우기')}
 function finish(){if(SP.cur.length>=2)SP.lines.push(SP.cur.slice());SP.cur=[];SP.hover=null;SP.on=false;map.doubleClickZoom.enable();redraw()}
 SP.tap=ll=>{ll=snap(ll);const last=SP.cur[SP.cur.length-1];if(last&&map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(ll))<4)return;SP.cur.push(ll);redraw()};
 map.on('mousemove',e=>{if(SP.on&&SP.cur.length){SP.hover=snap(e.latlng);redrawSoon()}});
@@ -1174,7 +1178,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='98';
+const PAGEV='99';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
