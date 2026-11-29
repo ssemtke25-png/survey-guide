@@ -1,8 +1,9 @@
 # 추천 코스 구간마다 진짜 이동 시간 (카카오모빌리티 자동차 길찾기)
 #   data/tour_courses.json 의 코스마다 legs = [[방법, 분, km], ...] 를 채움
+#   매달 6일 : 관광공사 최신 자료로 코스 속 사진·설명을 맞추고, 없어진 곳은 빼고, 점심집이 없어지면 근처 다른 맛집으로
 #   300m 안은 걸어서(분당 70m) · 이미 계산한 구간(같은 두 곳)은 다시 안 부름
 #   키 : 깃허브 Secrets 의 KAKAO_REST_KEY (카카오 디벨로퍼스 REST API 키)
-import os, json, math, time, urllib.request, urllib.parse
+import os, re, glob, json, math, time, urllib.request, urllib.parse
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 F = os.path.join(ROOT, 'data/tour_courses.json')
 KEY = os.environ.get('KAKAO_REST_KEY', '')
@@ -24,9 +25,40 @@ def drive(a, b):
             print('  재시도', e); time.sleep(2)
     return None
 
+NOCAFE = re.compile(r'카페|커피|베이커리|빵|디저트|제과|cafe|coffee|찻집|다방|티하우스|브런치', re.I)
+
+def refresh(D):
+    # 관광공사 최신 자료로 코스 속 곳들을 맞춤 : 사진·설명 갱신, 없어진 곳(폐업 등)은 빼고, 점심이 없어지면 근처 다른 맛집으로
+    G = os.path.join(ROOT, 'data/tour/g')
+    if not os.path.isdir(G): print('관광 자료가 없어서 최신 맞추기는 건너뜀'); return
+    rows = [r for f in glob.glob(os.path.join(G, '*.json')) for r in json.load(open(f, encoding='utf-8'))]
+    if len(rows) < 10000: print(f'관광 자료가 {len(rows)}곳뿐이라 (덜 모임) 최신 맞추기는 건너뜀'); return
+    by = {r[0]: r for r in rows}; gone = []
+    for c in D['c']:
+        S = []
+        for x in c['s']:
+            r = by.get(x[0])
+            if r: S.append([*r[:12], x[12]])
+            elif not x[12]: gone.append(f"{c['sgg']} {c['t']} : {x[1]}")
+        if not any(x[12] for x in S) and any(x[12] for x in c['s']):   # 점심집이 없어짐 → 가운데 곳 근처 다른 맛집
+            places = [x for x in S if not x[12]]
+            if places:
+                mid = places[(len(places) - 1) // 2]
+                eats = [r for r in rows if r[2] == '39' and c['sgg'] in r[6] and not NOCAFE.search(r[1]) and dist(mid, r) < 4000]
+                if eats:
+                    best = min(eats, key=lambda r: dist(mid, r) - (600 if r[5] else 0))
+                    S.insert(S.index(mid) + 1, [*best[:12], 1]); print(f"  점심 바꿈 : {c['sgg']} {c['t']} → {best[1]}")
+        c['s'] = S
+    if gone: print('관광공사 자료에서 없어진 곳 (코스에서 뺌) :', gone)
+
 def main():
-    if not KEY: print('KAKAO_REST_KEY 가 없어서 건너뛰어요'); return
     D = json.load(open(F, encoding='utf-8'))
+    before = json.dumps(D, ensure_ascii=False, sort_keys=True)
+    refresh(D)
+    if not KEY:
+        print('KAKAO_REST_KEY 가 없어서 시간 계산은 건너뛰어요')
+        if json.dumps(D, ensure_ascii=False, sort_keys=True) != before: json.dump(D, open(F, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        return
     old = {}
     for c in D['c']:
         for i, l in enumerate(c.get('legs') or []):
@@ -44,7 +76,7 @@ def main():
                 l = ['car', r[0], r[1]] if r else ['car', None, None]
             legs.append(l); changed += 1
         c['legs'] = legs
-    if changed:
+    if changed or json.dumps(D, ensure_ascii=False, sort_keys=True) != before:
         json.dump(D, open(F, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(f'코스 {len(D["c"])}개 · 새로 계산한 구간 {changed}개 · 카카오 호출 {calls}번')
 
