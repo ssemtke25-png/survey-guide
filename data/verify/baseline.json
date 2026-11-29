@@ -168,7 +168,8 @@
    "bld": null,
    "bldUse": "업무시설(공공업무시설)",
    "mvDate": null,
-   "mvWhy": null
+   "mvWhy": null,
+   "skip": "지번 확인 필요 (브이월드에서 필지를 못 찾음)"
   },
   {
    "sg": "영양군",

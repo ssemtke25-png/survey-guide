@@ -80,7 +80,9 @@ function compare(e,o,prev){const bad=[],warn=[];
   if(e.area&&Math.abs(+e.area-o.area)>0.15)bad.push(`면적 ${(+e.area).toLocaleString()} → ${o.area.toLocaleString()}㎡`);
   if(e.price&&+e.price!==(o.price||0))bad.push(`공시지가 ${(+e.price).toLocaleString()} → ${o.price?o.price.toLocaleString():'없음'}`);
   if(e.use&&!o.use.some(u=>u.includes(e.use)||e.use.includes(u)))bad.push(`용도지역 ${e.use} → ${o.use.slice(0,3).join('·')||'없음'}`);
-  if(e.mvDate&&e.mvDate!==o.mvDate)bad.push(`최근 토지이동 ${e.mvDate} → ${o.mvDate||'없음'}`);
+  // 연혁이 통째로 비어 오면 브이월드 응답 문제일 때가 많아서 참고(△)로, 날짜가 다르면 불일치(✗)
+  if(e.mvDate&&o.mvDate&&e.mvDate!==o.mvDate)bad.push(`최근 토지이동 ${e.mvDate} → ${o.mvDate}`);
+  if(e.mvDate&&!o.mvDate)warn.push(`토지이동연혁이 비어 왔어요 (다음 점검에서 다시 확인)`);
   // 건물 수는 대장 보는 방식(표제부·총괄표제부)에 따라 달라서 정답지와 비교하지 않고, 지난 점검보다 바뀌었을 때만 알림
   if(prev&&prev.bld!=null&&o.bld!=null&&prev.bld!==o.bld)warn.push(`건물 목록 ${prev.bld}건 → ${o.bld}건 (지난 점검보다 바뀜)`);
   return {bad,warn}}
