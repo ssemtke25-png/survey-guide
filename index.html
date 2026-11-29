@@ -507,18 +507,18 @@ function dealKind(p){const bu=(p.bld||[]).map(x=>(x.use||'')+' '+(x.name||'')).j
   if(p.apt)return {k:'house',lab:'아파트'};
   if(/오피스텔/.test(bu))return {k:'ofs',lab:'오피스텔'};
   if(hm)return {k:'house',lab:hm[0]==='공동주택'?'공동주택':hm[0],mix:/근린생활|판매|업무/.test(bu)};
+  if(FARM.test(p.jimok||''))return {k:'farm',lab:`농지(${p.jimok})`,shed:(p.bld||[]).length>0};   // 농지 위 창고 등은 땅이 주인 → 농지 세율, 건물값만 4.6%
   if((p.bld||[]).length)return {k:'bldg',lab:((p.bld[0].use||'건물').replace(/제[12]종/,''))};
-  if(FARM.test(p.jimok||''))return {k:'farm',lab:`농지(${p.jimok})`};
   return {k:'land',lab:p.jimok?`토지(${p.jimok})`:'토지'}}
 function rateTag(K){return K.k==='house'?'주택 요율 0.4~0.7% (금액별) · 땅 포함 금액':K.k==='ofs'?'0.5% 이내 (전용 85㎡ 이하·부엌·화장실 갖춘 경우, 아니면 0.9%)':'0.9% 이내 협의'}
 function costRows(p,v){const K=dealKind(p);if(!v)return '';
   let B;if(K.k==='house')B=brokerFee(v,true);else if(K.k==='ofs')B={fee:Math.round(v*.005),how:'0.5% 이내 (요건을 못 갖추면 0.9%)'};else B=brokerFee(v,false);
   const A=K.k==='house'?acqTax(v,false,true):acqTax(v,K.k==='farm',false);
   return `<div class="crow"><span>중개보수</span><b>최대 ${won(B.fee)}</b><small>${B.how} · 부가세 별도 · 파는 사람·사는 사람 각각</small></div>
-  <div class="crow"><span>취득세</span><b>${won(A.tax)}</b><small>${A.how}${K.k==='ofs'?' · 오피스텔은 주택 외 세율':''}</small></div>`}
+  <div class="crow"><span>취득세</span><b>${won(A.tax)}</b><small>${A.how}${K.k==='ofs'?' · 오피스텔은 주택 외 세율':''}${K.shed?' · 땅 위 건물(창고 등) 값은 4.6%로 따로 계산돼요':''}</small></div>`}
 function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0;
   return `<div class="sh c" id="secCost"><h2>중개보수 및 취득세</h2><span class="mock">모의계산</span></div>
-  <div class="cost"><div class="dealk">이 땅 : <b>${esc(K.lab)}</b>${K.k==='house'?' · 집과 땅을 한 덩어리로 계산해요':''}</div>
+  <div class="cost"><div class="dealk">이 땅 : <b>${esc(K.lab)}</b> · 사고팔 때(매매) 기준${K.k==='house'?' · 집과 땅을 한 덩어리로 계산해요':''}</div>
   <label class="dealin">거래 금액<input id="dealV" type="text" inputmode="numeric" placeholder="예) 150,000,000" value="${v?v.toLocaleString():''}"><span>원</span><em>* ${rateTag(K)}</em></label>
   <div id="costRows">${costRows(p,v)}</div>
   ${K.mix?'<p class="hint">상가주택이면 주택 면적이 더 클 때 주택 요율, 상가 면적이 더 클 때 0.9% 이내예요.</p>':''}
@@ -1221,7 +1221,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='102';
+const PAGEV='103';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
