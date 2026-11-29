@@ -51,6 +51,16 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .cbtn.pri{background:#d7262b;border-color:#d7262b;color:#fff}
 .ce{display:flex;gap:4px;margin-top:4px}.ce button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 8px;font-size:12px;cursor:pointer}.ce button:disabled{opacity:.35;cursor:default}
 .cg .osm{font-style:normal;font-size:11px;color:#e0663a;border:1px solid #f3c2ad;border-radius:4px;padding:0 4px}
+#sumModal{position:fixed;inset:0;z-index:3000;background:rgba(10,15,30,.6);overflow:auto;padding:16px}.sumIn{max-width:720px;margin:0 auto;background:#fff;border-radius:14px;padding:22px 24px;color:#111}
+.sumIn h2{margin:0;font-size:22px}.sumIn .sd{color:#666;font-size:13px;margin:2px 0 10px}
+.smap{width:100%;height:auto;border:1px solid #ddd;border-radius:8px;background:#f6f7f9;display:block}
+.srow{display:grid;grid-template-columns:30px 92px 1fr;gap:10px;padding:9px 0;border-top:1px solid #e5e5e5;break-inside:avoid}.srow img{width:92px;height:69px;object-fit:cover;border-radius:6px}.srow .no{margin-top:2px}
+.srow .no{width:26px;height:26px;border-radius:50%;background:#d7262b;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}.srow .no.l{background:#f2a600}.srow b{font-size:15px}.srow small{display:block;color:#555;font-size:12.5px;line-height:1.55}
+.sleg{padding:3px 0 3px 40px;color:#444;font-size:12.5px;border-left:2px dashed #d7262b;margin-left:13px}
+.snote{border-top:2px solid #111;margin-top:12px;padding-top:8px;font-size:13px;line-height:1.6}.snote b{color:#d7262b}
+.sfoot{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:12.5px;color:#555}.sfoot svg{width:92px;height:92px;flex:none}
+.sumBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.sumBtns button{border:1.5px solid #111;background:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}.sumBtns #sumPrint{background:#111;color:#fff}
+@media print{@page{size:A4;margin:12mm}body>*:not(#sumModal){display:none!important}#sumModal{position:static;background:none;padding:0;overflow:visible}.sumIn{max-width:none;padding:0;border-radius:0}.sumBtns{display:none}}
 .cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
 .cn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#d7262b;color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}.cn.l{background:#f2a600;font-size:15px}
 .it:first-of-type{border-top:0}
@@ -138,6 +148,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
     <div class="foot">한국관광공사 국문 관광정보(공공누리) · 위치·소개는 관광공사 자료 기준이에요 · 맛집은 관광공사가 소개한 음식점이며 영업 여부는 바뀔 수 있어요 · 누르면 지도에서 보여 주고, 카카오맵으로 길찾기를 할 수 있어요</div>
   </aside>
 </main>
+<div id="sumModal" hidden><div class="sumIn"><div id="sumBody"></div><div class="sumBtns"><button type="button" id="sumPrint">인쇄하기 · PDF로 저장</button><button type="button" id="sumClose">닫기</button></div></div></div>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -261,14 +272,14 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
   const how=[...src].map(s=>s==='kakao'?'카카오 길찾기':s==='osm'?'오픈스트리트맵':'직선 어림').join('·');
   const title=c.kind==='rec'?`${esc(c.sgg)} · ${esc(c.t)}`:esc(c.t);
   const bar=E?`<div class="ebar">✏️ 고치는 중 · 지도에서 관광지·맛집을 누르면 <b>＋ 코스에 넣기</b>가 나와요<div><button type="button" class="cbtn pri" id="cSave">저장하기</button><button type="button" class="cbtn" id="cCancel">그만두기</button></div></div>`
-    :`<div><button type="button" class="cbtn" id="cEdit">✏️ 고치기</button>${c.kind!=='rec'?`<button type="button" class="cbtn" id="cShare">🔗 공유 링크</button>`:''}${c.kind==='my'?`<button type="button" class="cbtn" id="cDel">🗑 지우기</button>`:''}${c.kind==='shared'?`<button type="button" class="cbtn" id="cKeep">★ 내 코스로 저장</button>`:''}</div>`;
+    :`<div><button type="button" class="cbtn" id="cEdit">✏️ 고치기</button>${c.kind!=='rec'?`<button type="button" class="cbtn" id="cShare">🔗 공유 링크</button>`:''}<button type="button" class="cbtn" id="cSum">🖨 한 장 요약</button>${c.kind==='my'?`<button type="button" class="cbtn" id="cDel">🗑 지우기</button>`:''}${c.kind==='shared'?`<button type="button" class="cbtn" id="cKeep">★ 내 코스로 저장</button>`:''}</div>`;
   $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동만 약 ${tot}분${how?` (${how} 기준)`:''}${wait?' · 길 찾는 중':''}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
 // 고치기 : 넣기(덜 돌아가는 자리에)·빼기·순서
 function addStop(r){if(!crsEdit||crsEdit.some(x=>x[0]===r.id))return;const row=toRow({...r,lunch:r.ty==='39'?1:0}),R=crsEdit.map(toR);let best=R.length,bc=1e18;
   for(let p=0;p<=R.length;p++){const a=R[p-1],b=R[p],add=(a?dm(a,r):0)+(b?dm(r,b):0)-(a&&b?dm(a,b):0);if(add<bc){bc=add;best=p}}
   crsEdit.splice(best,0,row);window.__T&&__T('코스 고치기',{한일:'넣기'});closeDet();crsRender(false)}
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
-function shareURL(c){const u=new URL('tour.html',location.href);u.hash='course='+b64e(JSON.stringify({t:c.t,s:c.s.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],x[6],x[12]?1:0])}));return u.href}
+function shareURL(c,short){const u=new URL('tour.html',location.href);u.hash='course='+b64e(JSON.stringify({t:c.t,s:c.s.map(x=>short?[x[0],x[1],x[2],+(+x[3]).toFixed(5),+(+x[4]).toFixed(5),'','',x[12]?1:0]:[x[0],x[1],x[2],x[3],x[4],x[5],x[6],x[12]?1:0])}));return u.href}
 $('crs').onclick=async e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m=sg.dataset.m;CF.v='';return crsList()}const op=e.target.closest('.copt button');if(op){CF.v=CF.v===op.dataset.v?'':op.dataset.v;return crsList()}
   const id=e.target.id;
   if(id==='cBack')return crsList();
@@ -280,6 +291,7 @@ $('crs').onclick=async e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m
     crsCur={...o,kind:'my',i:crsCur.kind==='my'?crsCur.i:0};crsEdit=null;return crsRender(false)}
   if(id==='cShare'||id==='cKeep'){if(id==='cKeep'){const my=MY.get();my.unshift({t:crsCur.t,s:crsCur.s});MY.set(my);crsCur={...crsCur,kind:'my',i:0};return crsRender(false)}
     const u=shareURL(crsCur);try{await navigator.clipboard.writeText(u);alert('공유 링크를 복사했어요. 카톡이나 문자에 붙여 넣어 보내세요')}catch(_){prompt('이 주소를 복사해서 보내세요',u)}window.__T&&__T('코스 고치기',{한일:'공유'});return}
+  if(id==='cSum')return crsSum();
   if(id==='cDel'){if(!confirm('이 코스를 지울까요?'))return;const my=MY.get();my.splice(crsCur.i,1);MY.set(my);return crsList()}
   const ce=e.target.closest('.ce button');if(ce&&crsEdit){const i=+ce.dataset.i,a=ce.dataset.a;
     if(a==='rm')crsEdit.splice(i,1);else{const j=a==='up'?i-1:i+1;if(j<0||j>=crsEdit.length)return;[crsEdit[i],crsEdit[j]]=[crsEdit[j],crsEdit[i]]}return crsRender(false)}
@@ -290,6 +302,32 @@ function crsMode(on){crsOn=on;$('bCrs').setAttribute('aria-pressed',on);closeDet
   if(on){CL.addTo(map);if($('fSido').value!=='경북'){$('fSido').value='경북';fillSgg()}}else{CL.remove();crsCur=null;crsEdit=null;load()}}
 $('bCrs').onclick=()=>{crsMode(!crsOn);if(crsOn)crsList()};
 $('fSgg').addEventListener('change',()=>{if(crsOn&&CRS&&!crsEdit){const n=sggN($('fSgg').selectedOptions[0]?.textContent);CF.m='지역';CF.v=CRS.c.some(c=>c.sgg===n)?n:'';crsList()}});
+// 한 장 요약 : 코스 그림(번호·도로선) · 곳마다 사진·주소·전화·이용 안내 · 다음 곳까지 · QR (휴대폰에서 이 코스 열기) → 인쇄 또는 PDF로 저장
+let qrLib=null;const qrLoad=()=>qrLib||(qrLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=()=>ok(window.qrcode);sc.onerror=no;document.head.appendChild(sc)}));
+async function crsSum(){const c=crsCur;if(!c)return;const R=c.s.map(toR);if(!R.length)return;let n=0;const nos=R.map(r=>r.lunch?'🍚':String(++n));
+  const LG=R.slice(0,-1).map((r,i)=>legOf(r,R[i+1]));
+  // 그림 : 경위도를 상자에 맞춰 (경도는 위도 코사인만큼 줄임)
+  const W=680,H=300,P=34,pts=[];R.forEach(r=>pts.push([r.x,r.y]));LG.forEach(l=>l&&l[3]&&l[3].forEach(p=>pts.push(p)));
+  const k=Math.cos(R[0].y*Math.PI/180),xs=pts.map(p=>p[0]*k),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const sc=Math.min((W-2*P)/Math.max(x1-x0,1e-4),(H-2*P)/Math.max(y1-y0,1e-4)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+  const X=p=>(ox+(p[0]*k-x0)*sc).toFixed(1),Y=p=>(H-oy-(p[1]-y0)*sc).toFixed(1);
+  let svg=`<svg class="smap" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  R.slice(0,-1).forEach((r,i)=>{const l=LG[i],b=R[i+1],line=l&&l[0]==='car'&&l[3]&&l[3].length>1?[[r.x,r.y],...l[3],[b.x,b.y]]:[[r.x,r.y],[b.x,b.y]];
+    svg+=`<polyline points="${line.map(p=>X(p)+','+Y(p)).join(' ')}" fill="none" stroke="#d7262b" stroke-width="3.5" stroke-linejoin="round" ${line.length>2?'':'stroke-dasharray="6 6"'}/>`});
+  R.forEach((r,i)=>{const cx=X([r.x,r.y]),cy=Y([r.x,r.y]);svg+=`<circle cx="${cx}" cy="${cy}" r="12" fill="${r.lunch?'#f2a600':'#d7262b'}" stroke="#fff" stroke-width="3"/><text x="${cx}" y="${+cy+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${r.lunch?'밥':nos[i]}</text><text x="${+cx+16}" y="${+cy-10}" font-size="12" font-weight="700" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(clean(r.t).slice(0,14))}</text>`});
+  svg+='</svg>';
+  let tot=0;const legTxt=i=>{const l=LG[i],m=dm(R[i],R[i+1]);if(!l)return '이동 시간 계산 중';if(l[0]==='walk')return `🚶 걸어서 약 ${l[1]}분`;
+    if(l[1]==null)return `🥾 차가 못 들어가는 길 · 걸어서 약 ${Math.max(5,Math.round(m*1.4/67/5)*5)}분`;tot+=l[1];return `🚗 차로 약 ${l[1]}분${l[2]?` · ${l[2]}km`:''}`};
+  const info=r=>{const u=r.u||{},tel=(u.i||r.tel||'').trim(),a=[];if(tel)a.push('☎ '+tel);if(u.t)a.push('이용 '+u.t);if(u.r)a.push('쉬는 날 '+u.r);if(r.ty==='39'?u.m:u.f)a.push((r.ty==='39'?'대표 메뉴 ':'요금 ')+(r.ty==='39'?u.m:u.f));
+    return a.map(x=>esc(String(x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,90))).join(' · ')};
+  const rows=R.map((r,i)=>`<div class="srow"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" referrerpolicy="no-referrer">`:'<span></span>'}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a)}</small>${info(r)?`<small>${info(r)}</small>`:''}</span></div>${i<R.length-1?`<div class="sleg">${legTxt(i)}</div>`:''}`).join('');
+  const title=c.kind==='rec'?`${c.sgg} · ${c.t}`:c.t,d=new Date(),day=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
+  $('sumBody').innerHTML=`<h2>${esc(title)}</h2><p class="sd">${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동 약 ${tot}분 (예상) · ${day} 내땅 보이소에서 만듦</p>${svg}${rows}
+    <div class="snote">※ 이동 시간은 미리 계산해 둔 <b>예상 시간</b>이에요. 실제 여행에서는 <b>꼭 내비게이션을 찍고</b> 가세요!<br>※ 이용시간·쉬는 날·요금은 관광공사 자료 기준이라 바뀔 수 있어요. 출발 전에 전화로 한 번 확인해 주세요.</div>
+    <div class="sfoot"><span id="sQR"></span><span>휴대폰 카메라로 찍으면 이 코스가 지도와 함께 열려요<br>한국관광공사 국문 관광정보(공공누리) · 내땅 보이소</span></div>`;
+  $('sumModal').hidden=false;window.__T&&__T('코스 요약',{코스:title});
+  try{const q=(await qrLoad())(0,'M');q.addData(shareURL({...c,t:title},true));q.make();$('sQR').innerHTML=q.createSvgTag({cellSize:3,margin:1,scalable:true})}catch(e){$('sQR').textContent=''}}
+$('sumPrint').onclick=()=>window.print();$('sumClose').onclick=()=>$('sumModal').hidden=true;$('sumModal').onclick=e=>{if(e.target.id==='sumModal')$('sumModal').hidden=true};
 // 공유 링크로 들어온 코스
 async function openShared(code){try{const o=JSON.parse(b64d(code));await loadCRS();crsMode(true);
   crsCur={t:o.t||'공유받은 코스',s:o.s.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5],x[6],'','','',{},'',x[7]?1:0]),kind:'shared'};crsRender(true);window.__T&&__T('코스 고치기',{한일:'공유 열기'})}catch(e){console.warn('공유 코스를 못 읽음',e)}}
