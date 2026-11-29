@@ -222,6 +222,19 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 }
 /* 휴대폰을 가로로 : PC 모양 그대로, 오른쪽 칸만 조금 좁게 */
 @media(orientation:landscape) and (max-width:1000px){.search{right:58px}.app{grid-template-columns:minmax(0,1fr) 360px}.wtabs{width:360px!important}.wtabs button{font-size:12.5px}}
+/* 휴대폰 가로 (화면 높이가 낮을 때) : 오른쪽 칸을 좁히고 글자를 조금 작게, 지도 버튼은 두 줄로 작게 → 지도를 넓게 */
+@media(orientation:landscape) and (max-height:520px){
+  .app{grid-template-columns:minmax(0,1fr) 300px}.wtabs{width:300px!important;height:34px!important;padding:0 4px!important}.wtabs button{font-size:11.5px!important;height:28px!important;padding:0 3px!important}
+  .side{zoom:.82;padding-top:50px!important}.bigtext .side{zoom:1}
+  .search{top:calc(8px + env(safe-area-inset-top));left:8px;right:auto;width:min(360px,calc(100% - 150px))}.search input{height:36px;font-size:13.5px}.search button{height:36px;padding:0 10px}
+  .hits{top:calc(48px + env(safe-area-inset-top));left:8px;right:auto;width:min(360px,calc(100% - 150px))}
+  .refmark{top:calc(48px + env(safe-area-inset-top));left:8px;font-size:11px;padding:2px 8px}
+  .wxchip,.wxmini{transform:scale(.8);transform-origin:top left;top:calc(72px + env(safe-area-inset-top))!important;left:8px!important}
+  .fabs{top:auto;bottom:calc(24px + env(safe-area-inset-bottom));right:8px;grid-template-columns:repeat(2,auto);gap:5px}
+  .fab{height:32px;font-size:12px;padding:0 9px;border-radius:9px}.fab.ov{height:30px;font-size:12px}
+  .tip{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:12px;padding:6px 10px;max-width:calc(100% - 200px)}
+  .legend{font-size:11px}
+}
 .rot{position:fixed;z-index:1400;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(23,32,58,.94);color:#fff;font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;white-space:nowrap;display:flex;gap:10px;align-items:center}.rot button{border:0;background:none;color:#fff;font-size:16px;padding:0;cursor:pointer}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
@@ -1261,7 +1274,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='123';
+const PAGEV='124';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
