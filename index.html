@@ -289,7 +289,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <details class="box faq"><summary><h3 style="display:inline">자주 묻는 질문</h3></summary>
       <h4>지적측량 수수료는 어떻게 정해지나요?</h4><p>국토교통부가 매년 고시하는 지적측량수수료 단가에 땅 면적(면적계수)과 개별공시지가(지가계수)를 반영해 정해요. 경계복원·분할·지적현황·도시계획선명시측량은 공시지가에 따라, 등록전환측량은 군·시·구 지역에 따라 단가가 달라요.</p>
       <h4>경계복원측량은 언제 하나요?</h4><p>이웃 땅과 경계가 어디인지 확인하고 싶을 때, 담장이나 건물을 짓기 전에 해요. 측량한 경계점에는 경계점표지(말뚝)를 박아요.</p>
-      <h4>분할측량은 언제 하나요?</h4><p>땅을 나눠 팔거나 상속·증여할 때 해요. 측량 전에 시·군·구에 분할이 가능한지 먼저 물어보세요.</p>
+      <h4>분할측량은 언제 하나요?</h4><p>땅을 나눠 팔거나 상속·증여할 때처럼 나누는 사유가 있을 때 해요. 지도에 선을 긋는다고 나뉘는 게 아니라, 지역·지목에 따라 시·군·구의 토지분할 허가(개발행위허가)나 농지·산지 관련 검토를 먼저 받아야 할 수 있어요. 허가가 안 나면 측량을 해도 나눌 수 없으니 측량 전에 시·군·구에 꼭 먼저 물어보세요.</p>
       <h4>지도의 선이 실제 경계인가요?</h4><p>아니에요. 지도의 선은 연속지적도로 참고용이에요. 실제 경계는 지적측량으로만 확인할 수 있어요.</p>
       <h4>측량은 어디에 신청하나요?</h4><p>땅이 있는 곳의 한국국토정보공사(LX) 지사, 시·군·구청 민원실, 또는 LX 지적측량신청포털에서 인터넷으로 신청할 수 있어요.</p>
     </details>
@@ -331,7 +331,7 @@ const KINDS=[
  {k:'bound',n:'경계복원측량',q:'이웃 땅과 경계가 어디인지',
   next:['측량하는 날 현장에 나가 경계점 위치를 함께 확인해요.','복원한 경계점에 경계점표지(말뚝)를 박아요. 표지 값은 따로예요.','측량 결과에 다툼이 있으면 시·도에 지적측량 적부심사를 청구할 수 있어요.']},
  {k:'split',n:'분할측량',q:'땅을 나눠 팔거나 상속',
-  next:['측량 전에 시·군·구에 분할이 가능한지(개발행위허가 등) 먼저 물어보세요.','측량성과도를 받아 시·군·구에 토지분할 신청을 해요.','지적공부가 정리되면 등기소에서 분필 등기를 해요.']},
+  next:['측량 전에 시·군·구에 분할 사유가 되는지, 토지분할 허가(개발행위허가)가 필요한 땅인지 먼저 물어보세요. 허가가 안 나면 나눌 수 없어요.','측량성과도를 받아 시·군·구에 토지분할 신청을 해요.','지적공부가 정리되면 등기소에서 분필 등기를 해요.']},
  {k:'stat',n:'지적현황측량',q:'건물·담장이 내 땅 안에 있는지',
   next:['결과도에 경계와 건물·담장 위치가 함께 그려져 나와요.','건축 허가나 준공 서류에 그대로 첨부해요.','경계를 넘은 게 확인되면 이웃과 협의하거나 법률 상담을 받아요.']},
  {k:'conv',n:'등록전환측량',q:'산을 일반 땅(토지)으로 바꿀 때',
@@ -525,7 +525,7 @@ function pBoxHTML(){
   ${S.kind==='stat'&&S.st!=='area'?`<label class="f" for="qty">${S.st==='block'?'구획 수':S.st==='point'?'점 수':'선 수'}<span class="in"><input id="qty" type="number" inputmode="numeric" min="1" max="50" value="${S.qty}"><span>개</span></span><span class="hint">${S.st==='block'?'건물·구조물 하나가 1구획이에요.':'같은 땅 안에서 두 번째부터는 50% 감면돼요.'}</span></label>${S.st==='block'?`<label class="chk"><input type="checkbox" id="bld" ${S.bld?'checked':''}>건축물이 대상이에요</label>${S.bld?`<div class="f">구획별 건물 면적<div class="parts" id="bparts">${Array.from({length:S.qty},(_,i)=>`<span class="in"><b class="pn">${i+1}</b><input type="number" inputmode="decimal" min="0" data-b="${i}" value="${S.bparts[i]||''}" placeholder="면적"><span>㎡</span></span>`).join('')}</div><span class="hint">건축물대장이나 설계도의 면적을 넣어요. 기준면적(${BASE.stat[S.land].toLocaleString()}㎡)을 넘으면 가산돼요.</span></div>`:''}`:''}`:''}
   ${conv?`<label class="f" for="conv">토지로 바뀔 면적<span class="in"><input id="conv" type="number" inputmode="decimal" min="1" value="${S.conv||S.area}"><span>㎡</span></span><span class="hint">허가받은 부분만 바꾸면 그 면적을 넣어요.</span></label>
    <div class="f">지역<div class="seg" id="regs">${['군','시','구'].map(r=>`<button type="button" data-g="${r}" aria-pressed="${S.region===r}">${r}지역</button>`).join('')}</div><span class="hint">등록전환은 지역별 단가예요.${S.regionAuto&&S.parcel?' 땅 주소로 골랐어요.':''}</span></div>`:''}
-  ${multi?`<label class="f" for="cnt">나눈 뒤 필지 수<span class="in"><input id="cnt" type="number" inputmode="numeric" min="2" max="30" value="${S.cnt}"><span>필지</span></span></label><button type="button" class="drawbtn" id="bDraw">✏️ 지도에 분할선 긋기</button><div class="f">나눈 뒤 필지별 면적<div id="parts" class="parts"></div><span class="hint" id="partsSum"></span></div>`:''}
+  ${multi?`<label class="f" for="cnt">나눈 뒤 필지 수<span class="in"><input id="cnt" type="number" inputmode="numeric" min="2" max="30" value="${S.cnt}"><span>필지</span></span></label><button type="button" class="drawbtn" id="bDraw">✏️ 지도에 분할선 긋기</button>${split?`<div class="warn"><b>선을 긋는다고 땅이 나뉘지는 않아요</b>분할은 매매·상속 등으로 땅의 일부를 넘기거나 토지이용상 불합리를 고치는 것처럼 법에 정한 사유가 있어야 해요. 땅이 있는 지역과 지목에 따라 시·군·구의 토지분할 허가(개발행위허가)나 농지·산지 관련 검토를 먼저 받아야 하고, 허가가 안 나면 측량을 해도 나눌 수 없어요. 측량을 신청하기 전에 시·군·구에 꼭 먼저 물어보세요.</div>`:''}<div class="f">나눈 뒤 필지별 면적<div id="parts" class="parts"></div><span class="hint" id="partsSum"></span></div>`:''}
   ${(multi||conv)?`<label class="chk"><input type="checkbox" id="indiv" ${S.indiv?'checked':''}>개인이 직접 신청 (작은 땅 10% 감면 판단)</label>`:''}
   ${(multi||conv)?desigBox:''}
   <div class="f">감면 대상<div class="reds" id="reds">${REDS.map(r=>`<button type="button" data-r="${r[0]}" aria-pressed="${S.red===r[0]}">${r[1]}${r[2]?` <small>${r[2]*100}% 감면</small>`:''}</button>`).join('')}</div>
@@ -745,6 +745,7 @@ function sumHTML(){const r=compute(S),p=S.parcel,lx=p&&typeof findLX==='function
    ${row('허가·공부',`${esc(A&&A.office||'시·군·구청')} 지적 담당 부서 (대표번호로 문의)`)}
    ${row('챙길 것',esc(need.join(' · ')))}
   </tbody></table>
+  ${S.kind==='split'?`<p class="hint"><b>분할 :</b> 나누는 사유(매매·상속 등)가 있어야 하고, 지역·지목에 따라 토지분할 허가(개발행위허가)가 먼저 필요할 수 있어요. 허가가 안 나면 측량을 해도 나눌 수 없으니 시·군·구에 먼저 확인하세요.</p>`:''}
   <p class="hint">지도 선은 연속지적도(참고용)예요. 실제 경계와 수수료는 측량 신청·접수 때 확정되고, 이 메모는 증명서로 쓸 수 없어요.</p>`}
 $('bSum').onclick=()=>{$('sumBody').innerHTML=sumHTML();$('sumModal').hidden=false;document.body.style.overflow='hidden'};
 $('sumClose').onclick=()=>{$('sumModal').hidden=true;document.body.style.overflow=''};
@@ -1058,9 +1059,9 @@ function snap(ll){const g=window.__geom;if(!g)return ll;const P=g.type==='Polygo
   for(const ln of SP.lines)for(const c of ln){const d=pt.distanceTo(map.latLngToContainerPoint(c));if(d<bd){bd=d;best=L.latLng(c.lat,c.lng)}}return best||ll}
 function btn(id,show,txt){const b=$(id);b.hidden=!show;if(txt)b.textContent=txt}
 function updBar(n){const b=$('spbar');if(!b)return;const multi=S.kind==='split'||(S.kind==='stat'&&S.st==='area');b.hidden=!multi||SP.hid||(!SP.on&&!SP.lines.length);
-  $('spmsg').textContent=SP.locked?`저장했어요 · ${n}필지 면적이 오른쪽 칸에 들어갔어요`
+  $('spmsg').textContent=SP.locked?`저장했어요 · ${n}필지 면적이 오른쪽 칸에 들어갔어요 (참고용 · 실제 분할은 사유·허가가 있어야 해요)`
     :SP.on?(SP.cur.length?`점을 이어 찍어 주세요 · 끝내려면 더블클릭 또는 '선 끝내기'${n>=2?` (지금 ${n}조각)`:''}`:'선의 시작점을 찍어 주세요 · 땅 바깥이나 모서리에서 시작해요')
-    :n>=2?`${n}조각으로 나눴어요 · 점을 끌어 옮길 수 있어요`:'선이 땅을 가로지르지 않았어요. 지우고 다시 그어 주세요';
+    :n>=2?`${n}조각으로 나눴어요 · 점을 끌어 옮길 수 있어요 · 미리 그려 보는 참고용이고, 실제 분할은 사유·허가가 있어야 해요`:'선이 땅을 가로지르지 않았어요. 지우고 다시 그어 주세요';
   btn('spEnd',SP.on,'선 끝내기');btn('spUndo',SP.on&&SP.cur.length>0,'한 점 취소');
   btn('spAdd',!SP.on&&!SP.locked,'선 더 긋기');btn('spSave',!SP.on&&SP.lines.length>0,SP.locked?'수정하기':'저장');btn('spClr',!SP.on||SP.lines.length>0,SP.on&&!SP.lines.length?'취소':'지우기')}
 function finish(){if(SP.cur.length>=2)SP.lines.push(SP.cur.slice());SP.cur=[];SP.hover=null;SP.on=false;map.doubleClickZoom.enable();redraw()}
@@ -1173,7 +1174,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='96';
+const PAGEV='97';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)

@@ -242,7 +242,7 @@ async function crsList(){if(!CRS){$('crs').innerHTML='<p class="sub">코스를 �
   const opts=CF.m==='지역'?[['','전체'],...sgs.map(x=>[x,x.replace(/(시|군)$/,'')])]:CF.m==='테마'?Object.entries(TH):CF.m==='나이'?Object.entries(AG):Object.entries(MB).map(([k,v])=>[k,v[0]]);
   const L2=CRS.c.filter(c=>!CF.v||(CF.m==='지역'?c.sgg===CF.v:CF.m==='테마'?c.th===CF.v:CF.m==='나이'?c.ag.includes(CF.v):c.mb.includes(CF.v)));
   const tag=c=>[TH[c.th],...c.ag.map(a=>AG[a])].join(' · '),path=c=>c.s.filter(x=>!x[12]).map(x=>esc(clean(x[1]))).join(' → ');
-  $('crs').innerHTML=`<h2>경북 추천 코스</h2><p class="sub">걷거나 차로 잠깐씩 옮겨 다닐 수 있게 가까운 곳끼리 묶었어요 · 코스를 열고 ✏️ 고치기로 내 코스를 만들 수 있어요</p>
+  $('crs').innerHTML=`<h2>경북 추천 코스</h2><p class="sub">걷거나 차로 잠깐씩 옮겨 다닐 수 있게 가까운 곳끼리 묶었어요 · 추천 코스를 ✏️ 고쳐 쓰거나, 처음부터 내 코스를 짤 수 있어요</p><button type="button" class="cbtn pri" id="cNew">＋ 내 코스 새로 짜기</button>
   ${my.length?`<h3 class="myh">★ 내 코스</h3>${my.map((c,i)=>`<div class="cl" data-my="${i}"><span><b>${esc(c.t)}</b><small>${path(c)}</small></span></div>`).join('')}<h3 class="myh">추천 코스</h3>`:''}
   <div class="cseg">${['지역','테마','나이','MBTI'].map(m=>`<button type="button" data-m="${m}" aria-pressed="${CF.m===m}">${m}</button>`).join('')}</div>
   <div class="copt">${opts.map(([k,l])=>`<button type="button" data-v="${esc(k)}" aria-pressed="${CF.v===k}">${esc(l)}</button>`).join('')}</div>
@@ -272,9 +272,9 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
   const E=!!crsEdit,rows=R.map((r,i)=>`<div class="cs" data-i="${i}"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="ni"></span>'}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a.replace(/^경상북도\s*/,''))}</small>${E?`<span class="ce"><button type="button" data-a="up" data-i="${i}" ${i?'':'disabled'}>↑</button><button type="button" data-a="dn" data-i="${i}" ${i<R.length-1?'':'disabled'}>↓</button><button type="button" data-a="rm" data-i="${i}">✕ 빼기</button></span>`:''}</span></div>${leg(i)}`).join('');
   const how=[...src].map(s=>s==='kakao'?'카카오 길찾기':s==='osm'?'오픈스트리트맵':'직선 어림').join('·');
   const title=c.kind==='rec'?`${esc(c.sgg)} · ${esc(c.t)}`:esc(c.t);
-  const bar=E?`<div class="ebar">✏️ 고치는 중 · 지도에서 관광지·맛집을 누르면 <b>＋ 코스에 넣기</b>가 나와요<div><button type="button" class="cbtn pri" id="cSave">저장하기</button><button type="button" class="cbtn" id="cCancel">그만두기</button></div></div>`
+  const bar=E?`<div class="ebar">${c.kind==='new'?'🧭 새 코스 짜는 중 · 가고 싶은 동네로 지도를 옮기고, 관광지·맛집을 눌러 <b>＋ 코스에 넣기</b>':'✏️ 고치는 중 · 지도에서 관광지·맛집을 누르면 <b>＋ 코스에 넣기</b>가 나와요'}<div><button type="button" class="cbtn pri" id="cSave">저장하기</button><button type="button" class="cbtn" id="cCancel">그만두기</button></div></div>`
     :`<div><button type="button" class="cbtn" id="cEdit">✏️ 고치기</button>${c.kind!=='rec'?`<button type="button" class="cbtn" id="cShare">🔗 공유 링크</button>`:''}<button type="button" class="cbtn" id="cSum">🖨 한 장 요약</button>${c.kind==='my'?`<button type="button" class="cbtn" id="cDel">🗑 지우기</button>`:''}${c.kind==='shared'?`<button type="button" class="cbtn" id="cKeep">★ 내 코스로 저장</button>`:''}</div>`;
-  $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동만 약 ${tot}분${how?` (${how} 기준)`:''}${wait?' · 길 찾는 중':''}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
+  $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.length?`${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동만 약 ${tot}분${how?` (${how} 기준)`:''}${wait?' · 길 찾는 중':''}`:'아직 넣은 곳이 없어요'}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
 // 고치기 : 넣기(덜 돌아가는 자리에)·빼기·순서
 function addStop(r){if(!crsEdit||crsEdit.some(x=>x[0]===r.id))return;const row=toRow({...r,lunch:r.ty==='39'?1:0}),R=crsEdit.map(toR);let best=R.length,bc=1e18;
   for(let p=0;p<=R.length;p++){const a=R[p-1],b=R[p],add=(a?dm(a,r):0)+(b?dm(r,b):0)-(a&&b?dm(a,b):0);if(add<bc){bc=add;best=p}}
@@ -284,9 +284,10 @@ function shareURL(c,short){const u=new URL('tour.html',location.href);u.hash='co
 $('crs').onclick=async e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m=sg.dataset.m;CF.v='';return crsList()}const op=e.target.closest('.copt button');if(op){CF.v=CF.v===op.dataset.v?'':op.dataset.v;return crsList()}
   const id=e.target.id;
   if(id==='cBack')return crsList();
+  if(id==='cNew'){crsCur={t:'새 코스',s:[],kind:'new'};crsEdit=[];window.__T&&__T('코스 고치기',{한일:'새로 짜기'});return crsRender(false)}
   if(id==='cEdit'){crsEdit=crsCur.s.map(x=>x.slice());return crsRender(false)}
-  if(id==='cCancel'){crsEdit=null;return crsRender(false)}
-  if(id==='cSave'){const my=MY.get(),nm=prompt('내 코스 이름',crsCur.kind==='my'?crsCur.t:(crsCur.sgg?crsCur.sgg+' · ':'')+'내 코스');if(nm===null)return;
+  if(id==='cCancel'){crsEdit=null;return crsCur.kind==='new'?crsList():crsRender(false)}
+  if(id==='cSave'){if(!crsEdit.length)return alert('지도에서 관광지를 한 곳 이상 넣어 주세요');const my=MY.get(),nm=prompt('내 코스 이름',crsCur.kind==='my'?crsCur.t:(crsCur.sgg?crsCur.sgg+' · ':'')+'내 코스');if(nm===null)return;
     const o={t:nm.trim()||'내 코스',s:crsEdit};if(crsCur.kind==='my')my[crsCur.i]=o;else my.unshift(o);
     if(!MY.set(my))alert('이 브라우저는 저장을 막아 두었어요. 공유 링크로 남겨 주세요');window.__T&&__T('코스 고치기',{한일:'저장'});
     crsCur={...o,kind:'my',i:crsCur.kind==='my'?crsCur.i:0};crsEdit=null;return crsRender(false)}
