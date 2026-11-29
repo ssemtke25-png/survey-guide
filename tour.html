@@ -196,22 +196,23 @@ function useHTML(r){const u=r.u||{},tel=(u.i||r.tel||'').trim(),num=(tel.match(/
   return `<table class="use">${rows.map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}${tel?`<tr><th>문의</th><td>${num?`<a href="tel:${num}">${esc(tel)}</a>`:esc(tel)}</td></tr>`:''}</table>`}
 function popHTML(r){return `<div class="pop">${r.img?`<img src="${esc(r.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${esc(r.t)}</b><small><span class="dot" style="background:${COL[r.ty]}"></span>${TY[r.ty]||''} · ${esc(r.a)}</small>${useHTML(r)}${r.o?`<p>${esc(r.o)}</p>`:`<p class="nop">소개글은 관광공사 자료에서 차례로 채우는 중이에요. (경북부터)</p>`}<div class="lk">${r.hp?`<a href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}<a href="https://map.kakao.com/link/to/${encodeURIComponent(r.t)},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 →</a></div></div>`}
 async function load(){const z=map.getZoom(),my=++seq;
-  if(z<MINZ){layer.clearLayers();items=[];$('note').hidden=false;$('note').textContent='지도를 조금 더 확대하면 관광지가 보여요';$('cnt').textContent='위에서 시군구를 고르거나 지도를 확대해 주세요';$('list').innerHTML='';return}
-  $('note').hidden=true;const b=map.getBounds(),ks=[];
-  for(let i=Math.floor(b.getSouth()*10);i<=Math.floor(b.getNorth()*10);i++)for(let j=Math.floor(b.getWest()*10);j<=Math.floor(b.getEast()*10);j++)ks.push(`${i}_${j}`);
+  if(z<MINZ){layer.clearLayers();for(const k in mk)delete mk[k];items=[];$('note').hidden=false;$('note').textContent='지도를 조금 더 확대하면 관광지가 보여요';$('cnt').textContent='위에서 시군구를 고르거나 지도를 확대해 주세요';$('list').innerHTML='';return}
+  $('note').hidden=true;const b=map.getBounds(),bp=b.pad(.5),ks=[];   // 화면보다 넓게 받아 둠 → 옮길 때 가장자리 표시가 미리 있음
+  for(let i=Math.floor(bp.getSouth()*10);i<=Math.floor(bp.getNorth()*10);i++)for(let j=Math.floor(bp.getWest()*10);j<=Math.floor(bp.getEast()*10);j++)ks.push(`${i}_${j}`);
   const rows=(await Promise.all(ks.slice(0,160).map(get))).flat();if(my!==seq)return;
   const c=map.getCenter(),d2=r=>{const dy=r.y-c.lat,dx=(r.x-c.lng)*Math.cos(c.lat*Math.PI/180);return dy*dy+dx*dx};
-  items=rows.map(r=>({id:r[0],t:r[1],ty:r[2],x:r[3],y:r[4],img:r[5],a:r[6],o:r[7],hp:/^https?:\/\//.test(r[8]||'')?r[8]:'',u:r[10]||{},tel:r[11]||''})).filter(r=>on.has(r.ty)&&b.contains([r.y,r.x])).sort((a,b)=>d2(a)-d2(b));
-  layer.clearLayers();
-  for(const k in mk)delete mk[k];
-  // 사진 있는 곳은 사진으로 : 화면을 52px 칸으로 나눠 칸마다 한 장만(가운데에서 가까운 곳), 나머지는 점
-  const photoZ=z>=12,taken=new Set(),showName=z>=14;
-  for(const r of items){let m;
-    if(photoZ&&r.img){const pt=map.latLngToContainerPoint([r.y,r.x]),cell=Math.floor(pt.x/52)+'_'+Math.floor(pt.y/52);
-      if(!taken.has(cell)&&taken.size<120){taken.add(cell);
-        m=L.marker([r.y,r.x],{icon:L.divIcon({className:'ph',iconSize:[46,46],iconAnchor:[23,23],html:`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" style="border-color:${COL[r.ty]}" onerror="this.parentNode.classList.add('nf')">${showName?`<span>${esc(r.t)}</span>`:''}`}),riseOnHover:true,zIndexOffset:1000})}}
-    if(!m)m=L.circleMarker([r.y,r.x],{radius:6,weight:2,color:'#fff',fillColor:COL[r.ty],fillOpacity:1});
-    m.on('click',()=>openPop(r,m instanceof L.Marker));m.addTo(layer);mk[r.id]=m}
+  items=rows.map(r=>({id:r[0],t:r[1],ty:r[2],x:r[3],y:r[4],img:r[5],a:r[6],o:r[7],hp:/^https?:\/\//.test(r[8]||'')?r[8]:'',u:r[10]||{},tel:r[11]||''})).filter(r=>on.has(r.ty)&&bp.contains([r.y,r.x])).sort((a,b)=>d2(a)-d2(b));const all=items;items=all.filter(r=>b.contains([r.y,r.x]));
+  // 사진 있는 곳은 사진으로 : 지도를 땅 기준 칸(화면 56px 크기)으로 나눠 칸마다 한 장만, 나머지는 점
+  //   칸과 고르는 순서(설명이 긴 곳 먼저)를 땅에 고정해서 지도를 옮겨도 사진이 바뀌거나 깜빡이지 않게 · 이미 있는 표시는 그대로 둠
+  const photoZ=z>=12,showName=z>=14,taken=new Set(),cw=56*360/(256*Math.pow(2,z)),ch=cw*Math.cos(c.lat*Math.PI/180),want2=new Map();
+  for(const r of all.slice().sort((a,b)=>(b.o||'').length-(a.o||'').length||(a.id<b.id?-1:1))){let ph=false;
+    if(photoZ&&r.img){const cell=Math.floor(r.x/cw)+'_'+Math.floor(r.y/ch);if(!taken.has(cell)){taken.add(cell);ph=true}}
+    want2.set(r.id,{r,key:(ph?'p':'d')+(ph&&showName?'n':'')})}
+  for(const id in mk){const w=want2.get(id);if(!w||mk[id]._k!==w.key){layer.removeLayer(mk[id]);delete mk[id]}}
+  for(const [id,{r,key}] of want2){if(mk[id])continue;let m;
+    if(key[0]==='p')m=L.marker([r.y,r.x],{icon:L.divIcon({className:'ph',iconSize:[46,46],iconAnchor:[23,23],html:`<img src="${esc(r.img)}" alt="" referrerpolicy="no-referrer" style="border-color:${COL[r.ty]}" onerror="this.parentNode.classList.add('nf')">${showName?`<span>${esc(r.t)}</span>`:''}`}),riseOnHover:true,zIndexOffset:1000});
+    else m=L.circleMarker([r.y,r.x],{radius:6,weight:2,color:'#fff',fillColor:COL[r.ty],fillOpacity:1});
+    m._k=key;m.on('click',()=>openPop(r,m instanceof L.Marker));m.addTo(layer);mk[id]=m}
   if(want){const r=items.find(x=>x.id===want);if(r)openPop(r,!!(mk[want] instanceof L.Marker));want=null}
   $('cnt').textContent=items.length?`이 화면에 ${items.length.toLocaleString()}곳 · 지도 가운데에서 가까운 순`:'이 화면에는 관광지 자료가 없어요';
   $('list').innerHTML=items.slice(0,80).map(r=>`<div class="it" data-id="${esc(r.id)}">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni'}))">`:'<span class="ni"></span>'}<span class="tt"><b>${esc(r.t)}</b><small><span class="dot" style="background:${COL[r.ty]}"></span>${TY[r.ty]||''} · ${esc(r.a)}</small>${r.u&&(r.u.t||r.u.r)?`<span class="uline">${r.u.t?'⏰ '+esc(r.u.t.slice(0,40)):''}${r.u.t&&r.u.r?' · ':''}${r.u.r?'쉬는 날 '+esc(r.u.r.slice(0,24)):''}</span>`:''}${r.o?`<span class="o">${esc(r.o)}</span>`:''}${r.hp?`<a class="hp" href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}</span></div>`).join('')+(items.length>80?`<p class="cnt">외 ${items.length-80}곳은 지도를 더 확대하면 보여요</p>`:'')}
