@@ -26,6 +26,7 @@ def call(op, **p):
             raw = urllib.request.urlopen(u, timeout=30).read().decode('utf-8', 'replace')
         except Exception as e:
             if '429' in str(e): raise Stop('429 한도 초과')
+            if '403' in str(e) or '401' in str(e): raise Stop('403 거절 : 활용신청 승인이 아직 키에 반영 안 됐거나 포털 점검 중')
             print('  재시도', op, e, flush=True); time.sleep(3); continue
         if not raw.lstrip().startswith('{'):
             if 'LIMITED' in raw or 'EXCEEDS' in raw: raise Stop('한도 초과')
@@ -38,7 +39,7 @@ def call(op, **p):
         it = (d.get('body') or {}).get('items') or {}
         it = it.get('item', []) if isinstance(it, dict) else []
         return it if isinstance(it, list) else [it], int((d.get('body') or {}).get('totalCount') or 0)
-    return [], 0
+    raise Stop(f'{op} 응답을 세 번 다 못 받음')   # 빈 결과로 넘기지 않음 (도시를 끝낸 걸로 치지 않게)
 
 def all_pages(op, **p):
     items, tot = call(op, **p); pg = 1
@@ -59,9 +60,10 @@ def main():
     stops = json.load(gzip.open(BUSF, 'rt', encoding='utf-8'))
     cities = sorted({r[4] for r in stops if len(r) > 4})
     prog = json.load(open(PROG, encoding='utf-8')) if os.path.exists(PROG) else None
+    if prog and prog.get('v') != 2: prog = None; import shutil; shutil.rmtree(TMP, ignore_errors=True)   # 예전 방식 진행 기록은 버림
     today = datetime.date.today()
     if ARG == 'new' or (not prog and (not os.path.exists(OUTF) or today.day == 3)):
-        prog = {'started': today.isoformat(), 'done': [], 'cur': None}
+        prog = {'v': 2, 'started': today.isoformat(), 'done': [], 'cur': None}
         import shutil; shutil.rmtree(TMP, ignore_errors=True)
     if not prog: print('이어 받을 것도 없고 갱신일(매달 3일)도 아니에요. 끝.'); return
     os.makedirs(TMP, exist_ok=True)
