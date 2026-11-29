@@ -9,7 +9,7 @@ API = 'https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'reb')
 
 
-def call(params, tries=3):
+def call(params, tries=6):
     q = urllib.parse.urlencode(dict(params, KEY=KEY, Type='json'))
     last = None
     for t in range(tries):
@@ -19,7 +19,7 @@ def call(params, tries=3):
                 raw = r.read().decode('utf-8', 'replace')
             return json.loads(raw), raw
         except Exception as e:
-            last = e; print(f'  재시도 {t + 1}: {e}'); time.sleep(3 * (t + 1))
+            last = e; print(f'  재시도 {t + 1} ({params.get("pIndex")}쪽): {e}'); time.sleep(5 * (t + 1))
     raise SystemExit(f'부동산원 API에 닿지 못했어요: {last}')
 
 
@@ -54,8 +54,9 @@ def fetch_all(params):
         if not r: break
         out += r
         if len(r) < 1000: break
-        page += 1; time.sleep(.5)
-        if page > 50: break
+        page += 1; time.sleep(1.2)
+        if page % 20 == 0: print(f'  {page}쪽까지 · {len(out):,}줄')
+        if page > 400: break
     return out
 
 
@@ -84,10 +85,20 @@ def main():
         g = reg.setdefault(cid, {'nm': pick(r, 'CLS_NM', 'cls_nm'), 'full': pick(r, 'CLS_FULLNM', 'cls_fullnm'), 'v': {}})
         g['v'][ym] = v; months.add(ym)
     ms = sorted(months)
-    out = {'updated': now.isoformat(), 'src': '한국부동산원 전국지가변동률조사 (월, 지역별 지가변동률)', 'unit': '%', 'months': ms,
-           'regions': {k: {'nm': g['nm'], 'full': g['full'], 'v': [g['v'].get(m) for m in ms]} for k, g in reg.items()}}
-    json.dump(out, open(os.path.join(OUT, 'land_rate.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print(f'저장 : 지역 {len(reg)}곳 · {ms[0]}~{ms[-1]} ({len(ms)}개월)')
+    # 지역 단계 : CLS_FULLNM 의 '>' 수 (0 시도·전국 · 1 시군구 · 2 이상 읍면동) → 시도별 파일로 나눠 저장 (사이트는 한 파일만 받음)
+    by, top = {}, {}
+    for k, g in reg.items():
+        full = g['full'] or g['nm']; parts = [x.strip() for x in str(full).split('>') if x.strip()]
+        sido = parts[0] if parts else g['nm']
+        rec = {'nm': g['nm'], 'full': full, 'lv': max(len(parts) - 1, 0), 'v': [g['v'].get(m) for m in ms]}
+        by.setdefault(sido, {})[k] = rec
+        if rec['lv'] <= 1: top[k] = rec
+    os.makedirs(os.path.join(OUT, 'land'), exist_ok=True)
+    meta = {'updated': now.isoformat(), 'src': '한국부동산원 전국지가변동률조사 (월, 지역별 지가변동률)', 'unit': '%', 'months': ms}
+    for sido, R in by.items():
+        json.dump(dict(meta, regions=R), open(os.path.join(OUT, 'land', f'{sido}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    json.dump(dict(meta, regions=top, files=sorted(by)), open(os.path.join(OUT, 'land_rate.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(f'저장 : 지역 {len(reg):,}곳 (시도·시군구 {len(top)}곳) · 시도 파일 {len(by)}개 · {ms[0]}~{ms[-1]} ({len(ms)}개월)')
 
 
 if __name__ == '__main__':

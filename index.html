@@ -88,6 +88,8 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 /* 날씨 칩 : 넓은 화면은 찾기 버튼 옆 (검색 결과와 안 겹치게) · 좁은 화면은 검색칸 아래, 검색 결과가 위를 덮음 */
 @media(min-width:1280px){.wxchip,.wxmini{top:calc(12px + env(safe-area-inset-top))!important;left:548px!important}.wxchip{max-width:calc(100% - 640px)!important}}
 .vsl{font-size:12px;color:var(--mut);margin:-4px 0 10px;padding-left:2px}.vsl b{color:#1f7a3a}.vsl.w b{color:#b5541c}
+.mymark{position:absolute;transform:translate(-50%,-150%);white-space:nowrap;background:#d7262b;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.35)}.mkdist{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#fff;color:#7a1d10;border:1.5px solid #b23a1e;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px}
+.me{position:relative}.me b{position:absolute;left:50%;top:-20px;transform:translateX(-50%);background:#e60012;color:#fff;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .mscm{font-size:13px;font-weight:700;color:#b5541c;margin-bottom:2px}
 .mscs.hi .wave{animation:mscw .7s ease-in-out 5}
 .mscs.dance .msc{animation:mscd .45s ease-in-out 6;transform-origin:50% 100%}.mscs.dance .msc:last-child{animation-delay:.22s}@keyframes mscd{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-7deg)}75%{transform:translateY(-4px) rotate(7deg)}}
@@ -427,8 +429,18 @@ async function tourInfo(p){if(!p||!p.center)return;const [la,lo]=p.center,ks=[];
 function mktHTML(M){const dk=d=>d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km';
   return `<div class="hist mkt"><div class="hh2"><b>🏮 가까운 전통시장</b></div>`+M.map((m,i)=>`<div class="mkr"><a href="#" class="mkgo" data-i="${i}"><b>${esc(m.n)}</b></a> <small>${esc(MARKET.cycTxt(m))} · ${dk(m.d)}</small> ${MARKET.badge(m)}${m.it?`<span class="mki2">${esc(m.it)}</span>`:''}</div>`).join('')
     +`<div class="hint" style="margin-top:4px">이름을 누르면 지도에 시장이 나와요 · 장날은 날짜 끝자리 기준 · 소상공인시장진흥공단 자료</div></div>`}
+// 시장 이름을 누르면 : 내 땅과 시장이 한 화면에 같이 보이게 맞추고, 둘 사이를 점선으로 이어 직선거리를 적어 둠
+let MKLINE=null;const mkClear=()=>{if(MKLINE&&window.__map){window.__map.removeLayer(MKLINE);MKLINE=null}};
 document.addEventListener('click',e=>{const a=e.target.closest('.mkgo');if(!a)return;e.preventDefault();const p=S.parcel,m=p&&p.mkt&&p.mkt[+a.dataset.i];if(!m||!window.__map)return;
-  if(window.__mkt&&!window.__mkt.on)window.__mkt.set(true);window.__map.setView([m.y,m.x],Math.max(window.__map.getZoom(),15));L.popup({maxWidth:300}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m)).openOn(window.__map)});
+  const map=window.__map;if(window.__mkt&&!window.__mkt.on)window.__mkt.set(true);mkClear();
+  const dk=d=>d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km';
+  if(p.center){const A=L.latLng(p.center[0],p.center[1]),B=L.latLng(m.y,m.x);
+    MKLINE=L.layerGroup([L.polyline([A,B],{color:'#b23a1e',weight:3,dashArray:'6 7',opacity:.9,interactive:false}),
+      L.marker([(A.lat+B.lat)/2,(A.lng+B.lng)/2],{interactive:false,zIndexOffset:1600,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="mkdist">직선 ${dk(m.d)}</span>`})})]).addTo(map);
+    map.fitBounds(L.latLngBounds([A,B]),{paddingTopLeft:[60,250],paddingBottomRight:[60,60],maxZoom:17})}
+  else map.setView([m.y,m.x],Math.max(map.getZoom(),15));
+  L.popup({maxWidth:300,autoPan:false}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m).replace('<div class="mkl">',`<div class="mkl">내 땅에서 직선 ${dk(m.d)} · `)).openOn(map)});
+window.addEventListener('parcelreset',mkClear);
 const hpName=u=>/\.go\.kr(\/|$)/i.test((u.match(/^https?:\/\/([^/]+)/i)||['',''])[1]+'/')?'시·군 관광 안내':'공식 홈페이지';
 function tourHTML(T){const dk=d=>d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km';
   return `<div class="hist tour"><div class="hh2"><b>근처 가볼 만한 곳</b><a href="#" class="tmore" data-go="">더보기 →</a></div>`+T.map(r=>{const km=`https://map.kakao.com/link/map/${encodeURIComponent(r.t)},${r.y},${r.x}`,go=`${r.y.toFixed(5)},${r.x.toFixed(5)},${esc(r.id)}`;
@@ -753,7 +765,7 @@ function renderContact(){
    <p class="hint" style="margin:8px 0 0">가는 길은 카카오맵으로 열려요. 신분증을 챙기시고, 대리인은 위임장이 필요해요. 방문하지 않고 <a href="https://baro.lx.or.kr" target="_blank" rel="noopener">LX 지적측량신청포털</a>로 신청해도 돼요.</p>`;
 }
 
-$('bReset').onclick=()=>{Object.assign(S,DEF,{parts:[]});S.desig=0;if(window.__hl)window.__hl.clearLayers();$('sQ').value='';tip('지도를 확대해서 내 땅을 눌러 주세요');render();document.querySelector('.side').scrollTop=0};
+$('bReset').onclick=()=>{window.dispatchEvent(new Event('parcelreset'));Object.assign(S,DEF,{parts:[]});S.desig=0;if(window.__hl)window.__hl.clearLayers();$('sQ').value='';tip('지도를 확대해서 내 땅을 눌러 주세요');render();document.querySelector('.side').scrollTop=0};
 // ───────── 여러 필지 담기 ─────────
 const BK='sg_basket';let BASKET=[];try{BASKET=JSON.parse(localStorage.getItem(BK)||'[]')}catch(e){}
 const saveBK=()=>{try{localStorage.setItem(BK,JSON.stringify(BASKET))}catch(e){}};
@@ -1069,7 +1081,7 @@ async function landUse(p){
 // 면적 (평면 근사, ㎡)
 function ringArea(r){const lat0=r[0][1]*Math.PI/180,kx=111320*Math.cos(lat0),ky=110574;let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]*kx)*(r[i][1]*ky)-(r[i][0]*kx)*(r[j][1]*ky);return Math.abs(a)/2}
 function polyArea(polys){return polys.reduce((s,p)=>s+ringArea(p[0])-p.slice(1).reduce((h,r)=>h+ringArea(r),0),0)}
-async function pick(lat,lon,pnuQ){window.__picked=1;
+async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Event('parcelreset'));
   if(!KEY)return tip('브이월드 키(config.js)가 없어 땅을 고를 수 없어요. 아래 칸에 직접 넣어 주세요');
   if(!pnuQ&&map.getZoom()<15){map.setView([lat,lon],17);return tip('조금 더 확대했어요. 내 땅을 다시 눌러 주세요')}
   tip('땅 정보를 가져오는 중…');
@@ -1083,7 +1095,7 @@ async function pick(lat,lon,pnuQ){window.__picked=1;
     S.area=Math.round(polyArea(polys));S.parcel.mapAr=S.area;S.partsEdited=false;S.parcel.areaSrc='대기';if(S.parcel.price)S.price=S.parcel.price;
     if(pnu[10]==='2')S.land='임야';else if(S.land==='임야')S.land='토지';
     window.__geom=g;S.parcel.center=[lat,lon];if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__split)window.__split.clear();
-    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=(lat&&lon)?L.latLng(lat,lon):gj.getBounds().getCenter();S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)]}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});const c=gj.getBounds().getCenter();lat=c.lat;lon=c.lng;S.parcel.center=[lat,lon]}
+    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=(lat&&lon)?L.latLng(lat,lon):gj.getBounds().getCenter();S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});const c=gj.getBounds().getCenter();lat=c.lat;lon=c.lng;S.parcel.center=[lat,lon]}
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);render();{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
     window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;if(window.MARKET&&tp.center)MARKET.near(tp.center[0],tp.center[1],15,3).then(M=>{tp.mkt=M;if(S.parcel===tp&&M.length)render()}).catch(()=>{});tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);
@@ -1274,7 +1286,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='124';
+const PAGEV='126';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
