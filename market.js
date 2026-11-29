@@ -66,9 +66,9 @@
     const lg = L.layerGroup(); let on = !!opt.on, seq = 0; const MK = {};
     const set = v => { on = v; if (btn) btn.setAttribute('aria-pressed', v); if (v) { lg.addTo(map); draw() } else { lg.remove() } };
     async function draw() {
-      if (!on) return; const my = ++seq, A = await all(); if (my !== seq || !on) return;
-      const z = map.getZoom();
+      if (!on) return; const my = ++seq, z = map.getZoom();
       if (z < 9) { lg.clearLayers(); for (const k in MK) delete MK[k]; opt.tip && opt.tip('전통시장은 지도를 조금 더 확대하면 보여요'); return }
+      const A = await all(); if (my !== seq || !on) return;
       const b = map.getBounds().pad(.3), name = z >= 13, seen = new Set(), want = new Map();
       const pr = m => (state(m).today && m.cyc ? 1e6 : 0) + m.st;
       for (const m of A.filter(m => b.contains([m.y, m.x])).sort((a, c) => pr(c) - pr(a))) {

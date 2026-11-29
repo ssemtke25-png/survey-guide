@@ -15,9 +15,10 @@
     const lg = L.layerGroup(), MK = {}; let on = !!opt.on, seq = 0;
     const set = v => { on = v; if (btn) btn.setAttribute('aria-pressed', v); if (v) { lg.addTo(map); draw() } else lg.remove() };
     async function draw() {
-      if (!on) return; const my = ++seq, A = await all(); if (my !== seq || !on) return;
-      const z = map.getZoom();
+      if (!on) return; const my = ++seq, z = map.getZoom();
+      // 동네 배율(13) 전에는 자료(700KB)도 받지 않음 → 처음 화면이 가벼움
       if (z < 13) { lg.clearLayers(); for (const k in MK) delete MK[k]; return }
+      const A = await all(); if (my !== seq || !on) return;
       const b = map.getBounds().pad(.3), name = z >= 15, seen = new Set(), want = new Map();
       // 겹치면 초 > 중 > 고 순으로 하나 (15부터는 다)
       const pr = s => ({ '초': 3, '중': 2, '고': 1 })[s.g[0]] || 0;
