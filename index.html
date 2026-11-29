@@ -87,6 +87,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .mkt .mkr{padding:6px 0;border-top:1px solid var(--line,#e6e9ef);font-size:14px}.mkt .mkr:first-of-type{border-top:0}.mkt .mkr small{color:var(--mut)}.mkt .mki2{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 날씨 칩 : 넓은 화면은 찾기 버튼 옆 (검색 결과와 안 겹치게) · 좁은 화면은 검색칸 아래, 검색 결과가 위를 덮음 */
 @media(min-width:1280px){.wxchip,.wxmini{top:calc(12px + env(safe-area-inset-top))!important;left:548px!important}.wxchip{max-width:calc(100% - 640px)!important}}
+.vsl{font-size:12px;color:var(--mut);margin:-4px 0 10px;padding-left:2px}.vsl b{color:#1f7a3a}.vsl.w b{color:#b5541c}
 .mscm{font-size:13px;font-weight:700;color:#b5541c;margin-bottom:2px}
 .mscs.hi .wave{animation:mscw .7s ease-in-out 5}
 .mscs.dance .msc{animation:mscd .45s ease-in-out 6;transform-origin:50% 100%}.mscs.dance .msc:last-child{animation-delay:.22s}@keyframes mscd{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-10px) rotate(-7deg)}75%{transform:translateY(-4px) rotate(7deg)}}
@@ -267,6 +268,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <nav class="jump" id="jump" aria-label="이 칸 안에서 바로 가기"><a href="#secLand" data-s="secLand" class="on">🗺️ 땅 정보</a><a href="#secArea" data-s="secArea">🏘️ 이 동네</a><a href="#secSurvey" data-s="secSurvey">📐 측량</a></nav>
     <div class="sh" id="secLand"><h2>땅 정보</h2><span>지번·용도지역·공시지가·건물</span></div>
     <div class="infobox" id="landInfo"></div>
+    <div class="vsl" id="vsLine" hidden></div>
 
     <div class="sh a" id="secArea"><h2>이 동네</h2><span>아파트 실거래·전통시장·가볼 만한 곳</span></div>
     <div class="infobox" id="areaInfo"></div>
@@ -998,8 +1000,8 @@ window.__ned=(...a)=>ned(...a);async function ned(path,params){
   const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),6000);
   try{const r=await fetch(url+q,{signal:ac.signal});if(!r.ok)throw new Error('대장 응답 오류');return await r.json()}finally{clearTimeout(tt)}}
 const deep=(o,k,out=[])=>{if(o&&typeof o==='object'){if(k in o)out.push(o);for(const v of Object.values(o))deep(v,k,out)}return out};
-// 한 번 본 땅 정보는 이 기기에 7일 저장 (브이월드 요청 줄이기)
-const LC='sg_ledger3',LDAY=7*864e5;
+// 한 번 본 땅 정보는 이 기기에 하루만 저장 (브이월드 자료가 하루 한 번 바뀌므로 · 신뢰가 먼저)
+const LC='sg_ledger3',LDAY=864e5;
 const lcGet=pnu=>{try{const o=JSON.parse(localStorage.getItem(LC)||'{}')[pnu];return o&&Date.now()-o.t<LDAY?o:null}catch(e){return null}};
 window.__lcPut=(...a)=>lcPut(...a);const lcPut=(pnu,v)=>{try{const o=JSON.parse(localStorage.getItem(LC)||'{}');o[pnu]=Object.assign({},o[pnu]||{},v,{t:Date.now()});const ks=Object.keys(o).sort((a,b)=>o[b].t-o[a].t).slice(0,60);const n={};for(const k of ks)n[k]=o[k];localStorage.setItem(LC,JSON.stringify(n))}catch(e){}};
 async function ledger(p){
@@ -1259,7 +1261,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='121';
+const PAGEV='123';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1315,6 +1317,11 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 <script src="market.js"></script>
 <script src="school.js"></script>
 <script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
+<script>
+// 자료 점검 결과 (하루 두 번 · scripts/verify.py) : 기준필지를 공식 자료와 맞춰 본 결과를 한 줄로
+fetch('data/verify/status.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(v=>{const el=document.getElementById('vsLine');if(!v||!el)return;
+  el.hidden=false;el.className='vsl'+(v.ok?'':' w');el.innerHTML=v.ok?`<b>✓ 자료 점검</b> ${v.t} · 기준필지 ${v.n}곳이 공식 자료와 일치해요`:`<b>자료 점검</b> ${v.t} · 일부 자료를 다시 확인하고 있어요`}).catch(()=>{});
+</script>
 <script>if(window.SCHOOL&&window.__map)window.__sch=SCHOOL.layer(window.__map,null,{on:true});
 if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:true,tip:t=>{try{tip(t)}catch(e){}}})}</script>
 <script>
