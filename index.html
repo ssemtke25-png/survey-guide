@@ -80,6 +80,10 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .cost{padding:2px 0 14px}.sh .mock{color:var(--red);font-weight:800;font-size:13px}.dealk{font-size:13.5px;color:var(--mut);margin:4px 0 0}.dealk b{color:var(--ink)}.cost .dealin em{flex-basis:100%;font-style:normal;font-size:12.5px;color:#b7791f;font-weight:700}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
 .cost .dealin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;font-size:13.5px;color:var(--mut)}.cost .dealin input{flex:1;min-width:120px;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;font-weight:700;text-align:right;color:var(--ink)}.cost .dealin small{flex-basis:100%;font-size:12px}
 .crow{display:grid;grid-template-columns:104px 1fr;column-gap:8px;padding:6px 0;border-top:1px dashed var(--line);align-items:baseline}.crow span{color:var(--mut);font-size:13.5px}.crow b{font-size:17px}.crow small{grid-column:2;color:var(--mut);font-size:12px;line-height:1.5}
+.mscbox{text-align:center;padding:14px 12px 16px}.mscs{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin-bottom:4px}.msc{width:92px;height:auto}.mscs .msc:last-child{width:76px}
+.msct{display:block;font-size:17px;color:var(--ink);margin:2px 0 8px}.msct span{color:var(--red)}.mscl{text-align:left;display:inline-block;margin:0 0 8px;padding-left:20px;font-size:13.5px;line-height:1.7;color:var(--ink)}.mscbox small{display:block;color:var(--mut);font-size:12px}
+.msc .wave{transform-origin:82px 104px;animation:mscw 1.6s ease-in-out infinite}@keyframes mscw{0%,60%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.msc .wave{animation:none}}
 .hist{margin-top:0;border:0;border-top:1px dashed var(--line);border-radius:0;padding:10px 0}.hh2{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px}.hh2>b{font-size:14px}
 .bars{display:flex;align-items:flex-end;gap:4px;height:70px;margin:6px 0 2px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.bar i{display:block;width:100%;max-width:26px;background:var(--ink);border-radius:4px 4px 0 0}.bar:last-child i{background:var(--red)}.bar{cursor:pointer}.bar.on i{background:var(--blue)}.bar small{font-size:11px;color:var(--mut)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.acts button{padding:11px 4px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}.acts #bAdd{background:var(--ink);color:#fff}
@@ -530,6 +534,12 @@ function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0
    <li>* 취득세 : 토지·건물 4.6% · 농지 3.4% (2년 이상 자경 농민 1.6%) · 주택 1~3%와 지방교육세 · 감면·주택 수에 따라 달라져요</li>
    <li>* 정확한 세금은 <a href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 ↗</a>나 시·군·구 세무과에서 확인하세요</li>
   </ul></div>`}
+// ───────── 마스코트 : 말뚝이(경계점표지) · 땅이(두더지) ─────────
+const MALTTUK=`<svg class="msc" viewBox="0 0 120 150" aria-hidden="true"><ellipse cx="60" cy="142" rx="38" ry="6" fill="#d9cdb4"/><path d="M38 52h44l-4 86H42z" fill="#fbf6ea" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/><rect x="32" y="26" width="56" height="30" rx="8" fill="#e5484d" stroke="#1b2340" stroke-width="3"/><path d="M53 34h14M60 28v16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="51" cy="80" r="4" fill="#1b2340"/><circle cx="69" cy="80" r="4" fill="#1b2340"/><circle cx="52.5" cy="78.5" r="1.3" fill="#fff"/><circle cx="70.5" cy="78.5" r="1.3" fill="#fff"/><ellipse cx="44" cy="91" rx="6" ry="4" fill="#f5a3a3"/><ellipse cx="76" cy="91" rx="6" ry="4" fill="#f5a3a3"/><path d="M54 90q6 6 12 0" fill="none" stroke="#1b2340" stroke-width="3" stroke-linecap="round"/><path d="M38 104l-16-10" stroke="#1b2340" stroke-width="3" stroke-linecap="round"/><g class="wave"><path d="M82 104l16-18" stroke="#1b2340" stroke-width="3" stroke-linecap="round"/><circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="#1b2340" stroke-width="2.5"/></g></svg>`;
+const DDANGI=`<svg class="msc" viewBox="0 0 120 150" aria-hidden="true"><ellipse cx="60" cy="140" rx="44" ry="8" fill="#9b7b52"/><path d="M24 136q-3-70 36-76q39 6 36 76z" fill="#c9a06a" stroke="#1b2340" stroke-width="3" stroke-linejoin="round"/><path d="M36 66q6-18 14-4M84 66q-6-18-14-4" fill="#c9a06a" stroke="#1b2340" stroke-width="3"/><circle cx="50" cy="94" r="4" fill="#1b2340"/><circle cx="70" cy="94" r="4" fill="#1b2340"/><circle cx="51.5" cy="92.5" r="1.3" fill="#fff"/><circle cx="71.5" cy="92.5" r="1.3" fill="#fff"/><ellipse cx="60" cy="105" rx="6" ry="4.5" fill="#e58a8a" stroke="#1b2340" stroke-width="2"/><ellipse cx="40" cy="108" rx="6" ry="4" fill="#f5a3a3"/><ellipse cx="80" cy="108" rx="6" ry="4" fill="#f5a3a3"/></svg>`;
+function emptyHTML(){return `<div class="empty mscbox"><div class="mscs">${MALTTUK}${DDANGI}</div><b class="msct">지도에서 내 땅을 <span>콕!</span> 눌러 보세요</b>
+  <ol class="mscl"><li>위 칸에 <b>지번·도로명·장소</b>를 넣어 찾거나</li><li>지도를 <b>확대</b>해서 땅을 바로 누르면</li><li>공시지가·용도지역·측량비·중개보수가 한 번에 나와요</li></ol>
+  <small>같은 땅을 한 번 더 누르면 처음 화면으로 돌아와요</small></div>`}
 function infoHTML(){
   const p=S.parcel;
   return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
@@ -540,7 +550,7 @@ function infoHTML(){
     +(p&&p.mv&&p.mv.length?mvHTML(p.mv):'')
     +(p&&p.xiFail?`<div class="hint" style="margin-top:8px">건물·토지 특성·이동 연혁을 브이월드에서 못 받아 왔어요. <button type="button" class="linkb" id="xiRetry" style="text-decoration:underline;color:var(--blue);background:none;border:0;padding:0;font:inherit;cursor:pointer">다시 받아 오기</button></div>`:'')
     +(p&&p.probe?`<details class="hist" open><summary>API 점검 결과 (probe)</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:340px;overflow:auto">${esc(p.probe)}</pre></details>`:'')
-    :`<div class="empty">지도에서 땅을 <b>콕</b> 누르면 지번·도로명·공시지가 추이·용도지역이 여기에 나와요.</div>`}
+    :emptyHTML()}
 function areaHTML(){const p=S.parcel;if(!p)return `<div class="empty">땅을 고르면 그 동네 아파트 실거래와 근처 가볼 만한 곳이 여기에 나와요.</div>`;
   const a=p.apt?aptHTML(p.apt):'',t=p.tour&&p.tour.length?tourHTML(p.tour):'';
   return (a||'')+(t||'')||`<div class="empty">이 땅 근처 정보를 찾는 중이에요… 없으면 위쪽 탭의 <b>아파트 거래</b>·<b>가볼 만한 곳</b>에서 넓게 볼 수 있어요.</div>`}
@@ -1049,7 +1059,12 @@ async function pick(lat,lon,pnuQ){window.__picked=1;
 }
 // 지적선은 많이 축소하면 안 보이므로 안내
 {let far=false;map.on('zoomend',()=>{const f=map.getZoom()<16;if(f&&!far)tip('지적선은 조금 더 확대하면 보여요');else if(!f&&far){if(S.parcel)addrTip();else tip('내 땅을 눌러 주세요')}far=f})}
-map.on('click',e=>{if(window.__meas&&window.__meas.on)return window.__meas.tap(e.latlng);if(window.__split&&window.__split.on)return window.__split.tap(e.latlng);pick(e.latlng.lat,e.latlng.lng);identify(e.latlng)});
+// 고른 땅 안을 한 번 더 누르면 선택을 풀고 처음 화면으로
+const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;let ins=false;
+  for(const poly of P)for(const r of poly)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>lat)!==(yj>lat)&&lng<(xj-xi)*(lat-yi)/(yj-yi)+xi)ins=!ins}return ins};
+map.on('click',e=>{if(window.__meas&&window.__meas.on)return window.__meas.tap(e.latlng);if(window.__split&&window.__split.on)return window.__split.tap(e.latlng);
+  if(S.parcel&&inGeom(e.latlng.lat,e.latlng.lng)){$('bReset').click();window.__geom=null;S.deal=null;if(window.__split&&window.__split.clear)window.__split.clear();map.closePopup();window.__T&&__T('땅 선택 풀기');tip('선택을 풀었어요 · 다른 땅을 눌러 보세요');return}
+  pick(e.latlng.lat,e.latlng.lng);identify(e.latlng)});
 // 겹쳐 보기를 켠 상태에서 누른 자리의 용도지역·도시계획 이름을 말풍선으로
 const isOn=id=>$(id)&&$(id).getAttribute('aria-pressed')==='true';
 const SKIP=/sido|sigg|sgg|emd|addr|code|cd$|_cd|id$|date|dt$|ymd|bjd|pnu|gid|seq|no$|area|ar$|len|shape/i;
@@ -1223,7 +1238,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='107';
+const PAGEV='108';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 아파트 거래로 갈 때 볼 자리 : 가볼 만한 곳에서 왔으면 그 지도 가운데, 아니면 고른 땅(없으면 지도 가운데)
