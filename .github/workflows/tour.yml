@@ -1,7 +1,7 @@
 name: 관광지 모으기
 on:
   schedule:
-    - cron: '23 19 * * *'
+    - cron: '53 1 * * *'    # 매일 오전 10시 53분(한국시간) : 목록은 25일마다, 소개글은 하루 한도 안에서 조금씩 (새벽 점검 피함)
   workflow_dispatch:
     inputs:
       mode:
@@ -24,7 +24,7 @@ jobs:
       - name: 관광지 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          TOUR_BUDGET: '800'
+          TOUR_BUDGET: '9500'   # 하루 한도에 닿으면 스스로 멈춤 → 개발계정(1,000)이든 운영계정이든 받을 수 있는 만큼 받음
           PYTHONUNBUFFERED: '1'
         run: python scripts/tour_fetch.py ${{ github.event.inputs.mode || 'auto' }}
       - name: 저장
