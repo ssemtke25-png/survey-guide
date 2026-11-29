@@ -11,7 +11,7 @@ concurrency:
 jobs:
   reb:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 58
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +20,7 @@ jobs:
       - name: 지가변동률 받기
         env:
           REB_KEY: ${{ secrets.REB_KEY }}
+          REB_MINUTES: '50'
           PYTHONUNBUFFERED: '1'
         run: python scripts/reb_fetch.py
       - name: 저장
