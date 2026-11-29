@@ -29,7 +29,6 @@
       + `<path d="M40 18q56-52 112 0q-9-7-18 0q-10-8-19 0q-9-8-19 0q-10-8-19 0q-9-8-18 0q-10-8-19 0z" transform="translate(-20 0)" fill="#2f7d6d" ${S} stroke-linejoin="round"/>`;
     else if (sun) g += `<path d="M38 100l-18-18M82 100l18-18" ${S} stroke-linecap="round"/>`;
     else if (N) g += `<path d="M38 104l-14 12" ${S} stroke-linecap="round"/><path d="M82 104l10-14" ${S} stroke-linecap="round"/>` + ZZ(96, 40);
-    else if (d === 'memorial') g += `<path d="M38 104l-10 16M82 104l10 16" ${S} stroke-linecap="round"/>`;
     else g += `<path d="M38 104l-16-10" ${S} stroke-linecap="round"/><g class="wave"><path d="M82 104l16-18" ${S} stroke-linecap="round"/>${d === 'nation' ? `<path d="M99 88V36" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round"/><circle cx="99" cy="35" r="2.6" fill="#f0c03a"/>${FLAG(100, 37, .34)}<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>` : d === 'seol' || d === 'chuseok' ? `<g transform="translate(100 84) scale(1.45) translate(-100 -84)">${POUCH(100, 82)}</g>` : `<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>`}</g>`;
     return `<svg class="msc" viewBox="0 -14 120 164" aria-hidden="true">${g}</svg>`;
   }
@@ -93,7 +92,7 @@
     for (const k in LUNAR) for (const v of LUNAR[k]) { const g = Math.round((t - new Date(v + 'T00:00')) / 864e5); if (g >= -1 && g <= 1) return k }
     return '';
   }
-  const DAYMSG = { xmas: '메리 크리스마스! 🎄', jijeok: '오늘은 지적의 날이에요 📐', newyear: '새해 복 많이 받으세요!', seol: '새해 복 많이 받으세요!', chuseok: '풍성한 한가위 보내세요 🌕', memorial: '오늘은 현충일이에요. 나라를 위해 희생하신 분들을 기억합니다.' };
+  const DAYMSG = { xmas: '메리 크리스마스! 🎄', jijeok: '오늘은 지적의 날이에요 📐', newyear: '새해 복 많이 받으세요!', seol: '새해 복 많이 받으세요!', chuseok: '풍성한 한가위 보내세요 🌕' };
   // 연속 방문 : 이 브라우저에만 날짜·횟수를 적어 둠 (서버로 보내지 않음)
   let G = null;
   function greet() {
@@ -110,8 +109,8 @@
     if (v.g) { cls = 'pop'; msg = '오랜만이에요! 땅이가 보고 싶었대요' }
     else if (n >= 7) { cls = 'dance'; msg = `${n}일 연속 방문! 둘이 신났어요 🎉` }
     else if (n >= 2) { cls = 'hi'; msg = `또 오셨네요! ${n}일째예요 👋` }
-    if (d) msg = d === 'nation' ? NATION[ymd(new Date()).slice(5)] : DAYMSG[d];
-    if (d === 'memorial') cls = '';   // 현충일은 춤추지 않음
+    if (d && d !== 'memorial') msg = d === 'nation' ? NATION[ymd(new Date()).slice(5)] : DAYMSG[d];
+    if (d === 'memorial') { cls = ''; msg = '' }   // 현충일 : 특별한 것 없이 평소대로 (춤·인사만 쉼)
     if (!msg && isNight()) msg = '저녁이에요. 둘이 잠옷 입고 꾸벅꾸벅 💤';
     return G = { d, n, cls, msg };
   }
