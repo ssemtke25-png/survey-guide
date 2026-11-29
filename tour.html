@@ -277,7 +277,8 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
   $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.length?`${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동만 약 ${tot}분${how?` (${how} 기준)`:''}${wait?' · 길 찾는 중':''}`:'아직 넣은 곳이 없어요'}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
 // 고치기 : 넣기(덜 돌아가는 자리에)·빼기·순서
 function addStop(r){if(!crsEdit||crsEdit.some(x=>x[0]===r.id))return;const row=toRow({...r,lunch:r.ty==='39'?1:0}),R=crsEdit.map(toR);let best=R.length,bc=1e18;
-  for(let p=0;p<=R.length;p++){const a=R[p-1],b=R[p],add=(a?dm(a,r):0)+(b?dm(r,b):0)-(a&&b?dm(a,b):0);if(add<bc){bc=add;best=p}}
+  // 새로 짜는 코스는 누른 순서대로 뒤에 붙임 · 추천 코스를 고칠 때는 덜 돌아가는 자리에 끼우되 출발점(1번)은 그대로
+  if(crsCur&&crsCur.kind!=='new')for(let p=1;p<=R.length;p++){const a=R[p-1],b=R[p],add=(a?dm(a,r):0)+(b?dm(r,b):0)-(a&&b?dm(a,b):0);if(add<bc){bc=add;best=p}}
   crsEdit.splice(best,0,row);window.__T&&__T('코스 고치기',{한일:'넣기'});closeDet();crsRender(false)}
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
 function shareURL(c,short){const u=new URL('tour.html',location.href);u.hash='course='+b64e(JSON.stringify({t:c.t,s:c.s.map(x=>short?[x[0],x[1],x[2],+(+x[3]).toFixed(5),+(+x[4]).toFixed(5),'','',x[12]?1:0]:[x[0],x[1],x[2],x[3],x[4],x[5],x[6],x[12]?1:0])}));return u.href}
