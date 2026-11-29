@@ -19,7 +19,9 @@ def call(params, tries=6):
                 raw = r.read().decode('utf-8', 'replace')
             return json.loads(raw), raw
         except Exception as e:
-            last = e; print(f'  재시도 {t + 1} ({params.get("pIndex")}쪽): {e}'); time.sleep(5 * (t + 1))
+            last = e
+            if t: print(f'  재시도 {t + 1} ({params.get("pIndex")}쪽): {e}')
+            time.sleep(1 if t == 0 else 4 * t)   # 첫 끊김은 바로 다시 (부동산원이 연결을 자주 끊음)
     raise SystemExit(f'부동산원 API에 닿지 못했어요: {last}')
 
 
@@ -47,8 +49,8 @@ def fetch_all(params):
     while True:
         d, raw = call(dict(params, pIndex=page, pSize=1000))
         r = rows_of(d)
-        if page == 1:
-            print('응답 앞부분:', head_of(d))
+        if page == 1 and not getattr(fetch_all, 'shown', 0):
+            fetch_all.shown = 1; print('응답 앞부분:', head_of(d)[:300])
             os.makedirs(OUT, exist_ok=True)
             open(os.path.join(OUT, '_probe.json'), 'w', encoding='utf-8').write(raw[:20000])
         if not r: break
@@ -66,24 +68,40 @@ def pick(r, *ks):
     return ''
 
 
+def month_list(n):
+    d = datetime.date.today().replace(day=1); out = []
+    for _ in range(n):
+        out.append(d.strftime('%Y%m')); d = (d - datetime.timedelta(days=1)).replace(day=1)
+    return out[::-1]
+
+
 def main():
     if not KEY: raise SystemExit('REB_KEY 가 없어요')
-    now = datetime.date.today()
-    start = (now.replace(day=1) - datetime.timedelta(days=365 * 3)).strftime('%Y%m')
-    rows = fetch_all({'STATBL_ID': 'A_2024_00903', 'DTACYCLE_CD': 'MM', 'ITM_ID': '100001', 'START_WRTTIME': start, 'END_WRTTIME': now.strftime('%Y%m')})
-    print('받은 줄', len(rows))
-    if rows: print('첫 줄 항목:', json.dumps(rows[0], ensure_ascii=False))
-    if len(rows) < 100:
-        print('받은 게 너무 적어서 저장하지 않아요 (위 응답 앞부분을 확인)'); sys.exit(1 if not rows else 0)
+    now = datetime.date.today(); RAW = os.path.join(OUT, '_raw'); os.makedirs(RAW, exist_ok=True)
+    t0 = time.time(); LIMIT = float(os.environ.get('REB_MINUTES', '50')) * 60
+    yms = month_list(37)
+    # 달마다 따로 받아서 저장 (이미 받은 달은 건너뜀 · 최근 3개월은 공표 전일 수 있어 다시 받음) → 시간이 모자라면 다음 실행에서 이어서
+    for ym in yms:
+        f = os.path.join(RAW, f'{ym}.json')
+        if os.path.exists(f) and ym not in yms[-3:]: continue
+        if time.time() - t0 > LIMIT: print('시간이 다 돼서 여기까지 · 다음 실행에서 이어서 받아요'); break
+        rows = fetch_all({'STATBL_ID': 'A_2024_00903', 'DTACYCLE_CD': 'MM', 'ITM_ID': '100001', 'START_WRTTIME': ym, 'END_WRTTIME': ym})
+        if not rows: print(f'{ym} : 아직 공표 전이거나 자료 없음'); continue
+        R = {}
+        for r in rows:
+            cid = str(pick(r, 'CLS_ID')); v = pick(r, 'DTA_VAL')
+            if not cid or v == '': continue
+            try: R[cid] = [pick(r, 'CLS_NM'), pick(r, 'CLS_FULLNM'), round(float(v), 3)]
+            except ValueError: pass
+        json.dump(R, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        print(f'{ym} : {len(R):,}곳 저장 ({(time.time() - t0) / 60:.1f}분)')
     reg, months = {}, set()
-    for r in rows:
-        cid = str(pick(r, 'CLS_ID', 'cls_id')); ym = str(pick(r, 'WRTTIME_IDTFR_ID', 'WRTTIME', 'wrttime_idtfr_id'))[:6]
-        v = pick(r, 'DTA_VAL', 'dta_val')
-        if not cid or not ym or v == '': continue
-        try: v = round(float(v), 3)
-        except ValueError: continue
-        g = reg.setdefault(cid, {'nm': pick(r, 'CLS_NM', 'cls_nm'), 'full': pick(r, 'CLS_FULLNM', 'cls_fullnm'), 'v': {}})
-        g['v'][ym] = v; months.add(ym)
+    for ym in yms:
+        f = os.path.join(RAW, f'{ym}.json')
+        if not os.path.exists(f): continue
+        for cid, (nm, full, v) in json.load(open(f, encoding='utf-8')).items():
+            g = reg.setdefault(cid, {'nm': nm, 'full': full, 'v': {}}); g['v'][ym] = v; months.add(ym)
+    if not reg: print('저장된 달이 없어요'); sys.exit(1)
     ms = sorted(months)
     # 지역 단계 : CLS_FULLNM 의 '>' 수 (0 시도·전국 · 1 시군구 · 2 이상 읍면동) → 시도별 파일로 나눠 저장 (사이트는 한 파일만 받음)
     by, top = {}, {}
