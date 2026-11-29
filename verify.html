@@ -28,7 +28,7 @@ details button,#up{border:0;border-radius:9px;padding:10px 14px;font-weight:800;
 <body>
 <main>
 <h1>📋 자료 점검</h1>
-<p class="sub">기준필지 23곳을 사이트와 같은 브이월드 자료로 불러서, 부동산종합공부로 대조해 둔 정답지와 맞춰 봐요.<br>휴대폰에서도 돼요 · 한 번에 1~2분 걸려요.</p>
+<p class="sub">기준필지를 사이트와 같은 브이월드 자료로 불러서, 부동산종합공부로 대조해 둔 정답지와 맞춰 봐요.<br>휴대폰에서도 돼요 · 한 번에 1~2분 걸려요.</p>
 <button id="go" type="button">점검 시작</button>
 <div class="bar"><i id="pg"></i></div>
 <div id="sum"></div>
@@ -90,7 +90,7 @@ let RESULT=null,CUR=null;
 $('go').onclick=async()=>{const go=$('go');go.disabled=true;go.textContent='점검 중…';$('up').hidden=true;$('msg').textContent='';$('sum').textContent='';$('sum').className='';
   try{
     if(!KEY)throw new Error('브이월드 키가 없어요 (config.js)');
-    const base=(await (await fetch('data/verify/baseline.json',{cache:'no-cache'})).json()).rows;
+    const base=(await (await fetch('data/verify/baseline.json',{cache:'no-cache'})).json()).rows.filter(b=>!b.skip);
     let last={};try{last=await (await fetch('data/verify/last.json',{cache:'no-cache'})).json()}catch(e){}
     try{Object.assign(last,JSON.parse(localStorage.getItem('sg_vlast')||'{}'))}catch(e){}
     const tb=$('rows');tb.innerHTML=base.map((b,i)=>`<tr id="r${i}"><td class="s">·</td><td><b>${esc(b.sg)} · ${esc(b.why||'')}</b><small>${esc(b.addr.replace('경상북도 ',''))}</small></td></tr>`).join('');
