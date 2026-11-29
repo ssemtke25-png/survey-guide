@@ -36,6 +36,7 @@ main{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:90
 aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .cnt{color:var(--mut);font-size:13px;margin:0 0 6px}
 .it{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+#bMkt.chip[aria-pressed=true]{background:#fff3e8;border-color:#b23a1e;color:#7a1d10}#bMkt.chip[aria-pressed=false]{opacity:.6}
 #bCrs.chip[aria-pressed=true]{background:#d7262b;border-color:#d7262b;color:#fff}
 #crs h2{font-size:17px;margin:2px 0 2px}#crs .sub{color:var(--mut);font-size:12.5px;margin:0 0 10px}
 .cl{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.cl:hover{background:var(--panel)}.cl b{font-size:14.5px}.cl small{color:var(--mut);font-size:12.5px;display:block;margin-top:2px}.cl.me{background:#fff4f4}
@@ -135,7 +136,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 </header>
 <div class="filters">
   <span><label for="fSido">지역</label><select id="fSido"></select> <select id="fSgg"><option value="">시군구 고르기</option></select></span>
-  <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 추천 코스</button>
+  <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span> <button class="chip mkc" id="bMkt" aria-pressed="true">🏮 전통시장</button> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 추천 코스</button>
 </div>
 <nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
@@ -349,5 +350,7 @@ load();
 <script src="mascot.js"></script>
 <script src="weather.js"></script>
 <script>if(window.WX&&window.__lmap)WX.attach(window.__lmap,{top:'10px',left:'54px'})</script>
+<script src="market.js"></script>
+<script>if(window.MARKET&&window.__lmap)window.__mkt=MARKET.layer(window.__lmap,document.getElementById('bMkt'),{on:true})</script>
 </body>
 </html>
