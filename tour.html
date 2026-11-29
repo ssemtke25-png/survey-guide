@@ -229,9 +229,14 @@ function crsShow(k){const c=CRS.c[k];if(!c)return;crsCur=c;window.__T&&__T('추�
   L.polyline(R.map(r=>[r.y,r.x]),{color:'#d7262b',weight:4,dashArray:'8 8',opacity:.9}).addTo(CL);
   R.forEach((r,i)=>{const k=R.slice(0,i).filter(q=>dm(q,r)<40).length;L.marker([r.y,r.x],{zIndexOffset:1000+i,icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15-k*22,15],html:`<span class="cn${r.lunch?' l':''}">${nos[i]}</span>`})}).bindTooltip(clean(r.t)).on('click',()=>openPop(r,false)).addTo(CL)});
   map.fitBounds(L.latLngBounds(R.map(r=>[r.y,r.x])).pad(.15));
-  let tot=0;const rows=R.map((r,i)=>{const g=i<R.length-1?drive(dm(r,R[i+1])):0;tot+=g;
-    return `<div class="cs" data-i="${i}"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="ni"></span>'}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a.replace(/^경상북도\s*/,''))}</small></span></div>${g?`<div class="cg">🚗 차로 약 ${g}분</div>`:''}`}).join('');
-  $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${esc(c.sgg)} · ${esc(c.t)}</h2><p class="sub">${R.filter(r=>!r.lunch).length}곳 + 점심 · 이동만 차로 약 ${tot}분 (직선거리로 어림)</p>${rows}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료에서 가까운 곳을 고른 것이라 영업 여부는 미리 확인해 주세요.</p>`;
+  let tot=0,real=!!c.legs;const kk=r=>encodeURIComponent(clean(r.t));
+  const leg=i=>{if(i>=R.length-1)return '';const a=R[i],b=R[i+1],L=c.legs&&c.legs[i],m=dm(a,b);
+    const link=`<a href="https://map.kakao.com/link/from/${kk(a)},${a.y},${a.x}/to/${kk(b)},${b.y},${b.x}" target="_blank" rel="noopener">길찾기 ↗</a>`;
+    if(L&&L[0]==='walk'||!L&&m<=300){const w=L?L[1]:Math.max(1,Math.round(m*1.2/70));return `<div class="cg">🚶 걸어서 약 ${w}분 · ${link}</div>`}
+    const g=L&&L[1]?L[1]:drive(m);tot+=g;return `<div class="cg">🚗 차로 약 ${g}분${L&&L[2]?` · ${L[2]}km`:''} · ${link}</div>`};
+  const rows=R.map((r,i)=>{
+    return `<div class="cs" data-i="${i}"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="ni"></span>'}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a.replace(/^경상북도\s*/,''))}</small></span></div>${leg(i)}`}).join('');
+  $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${esc(c.sgg)} · ${esc(c.t)}</h2><p class="sub">${R.filter(r=>!r.lunch).length}곳 + 점심 · 차로 이동만 약 ${tot}분${real?' (카카오 길찾기 기준)':' (직선거리로 어림)'}</p>${rows}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료에서 가까운 곳을 고른 것이라 영업 여부는 미리 확인해 주세요.</p>`;
   $('cBack').onclick=()=>crsList()}
 $('crs').onclick=e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m=sg.dataset.m;CF.v='';return crsList()}const op=e.target.closest('.copt button');if(op){CF.v=CF.v===op.dataset.v?'':op.dataset.v;return crsList()}const l=e.target.closest('.cl');if(l)return crsShow(+l.dataset.k);const st=e.target.closest('.cs');if(st&&crsCur){const r=toR(crsCur.s[+st.dataset.i]);map.setView([r.y,r.x],Math.max(map.getZoom(),14));openPop(r,false)}};
 $('bCrs').onclick=()=>{crsOn=!crsOn;$('bCrs').setAttribute('aria-pressed',crsOn);closeDet();
