@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>자료 점검 · 내땅 보이소</title>
+<style>
+:root{--ink:#17203a;--mut:#5d6576;--line:#e3e7ef;--ok:#1f7a3a;--no:#c0392b;--warn:#b5541c}
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard","Malgun Gothic",sans-serif;color:var(--ink);background:#f6f7fa}
+main{max-width:760px;margin:0 auto;padding:18px 14px 60px}
+h1{font-size:22px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13.5px;margin:0 0 14px;line-height:1.55}
+#go{width:100%;border:0;border-radius:14px;padding:16px;font-size:19px;font-weight:900;color:#fff;background:#1b2340;cursor:pointer}
+#go:disabled{background:#8a93a6}
+.bar{height:8px;background:#e3e7ef;border-radius:9px;overflow:hidden;margin:12px 0 4px}.bar i{display:block;height:100%;width:0;background:#1b2340;transition:width .3s}
+#sum{font-size:15px;font-weight:800;margin:10px 0}#sum.ok{color:var(--ok)}#sum.no{color:var(--no)}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:14px}
+td{border-top:1px solid var(--line);padding:9px 8px;vertical-align:top}tr:first-child td{border-top:0}
+td.s{width:34px;text-align:center;font-weight:900;font-size:16px}td.s.ok{color:var(--ok)}td.s.no{color:var(--no)}td.s.wa{color:var(--warn)}td.s.er{color:#888}
+td b{display:block}td small{color:var(--mut);font-size:12.5px;line-height:1.5;display:block}
+details{margin-top:18px;background:#fff;border-radius:10px;padding:10px 12px;font-size:13.5px}summary{font-weight:800;cursor:pointer}
+details input{width:100%;padding:10px;border:1.5px solid var(--line);border-radius:8px;font-size:14px;margin:6px 0}
+details button,#up{border:0;border-radius:9px;padding:10px 14px;font-weight:800;background:#e8ecf4;color:var(--ink);cursor:pointer}
+#up{width:100%;margin-top:10px;background:#1f7a3a;color:#fff;font-size:16px}#up:disabled{opacity:.5}
+#msg{font-size:13px;color:var(--mut);margin-top:8px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1>📋 자료 점검</h1>
+<p class="sub">기준필지 23곳을 사이트와 같은 브이월드 자료로 불러서, 부동산종합공부로 대조해 둔 정답지와 맞춰 봐요.<br>휴대폰에서도 돼요 · 한 번에 1~2분 걸려요.</p>
+<button id="go" type="button">점검 시작</button>
+<div class="bar"><i id="pg"></i></div>
+<div id="sum"></div>
+<table><tbody id="rows"></tbody></table>
+<button id="up" type="button" hidden>결과를 사이트에 올리기</button>
+<div id="msg"></div>
+<details>
+<summary>⚙️ 사이트에 올리기 설정 (처음 한 번)</summary>
+<p>점검 결과를 사이트의 "✓ 자료 점검" 줄에 올리려면 GitHub 토큰이 필요해요. 토큰은 <b>이 기기에만</b> 저장되고 어디에도 보내지 않아요 (GitHub 말고는).</p>
+<p>만드는 곳 : GitHub → Settings → Developer settings → Fine-grained tokens → 저장소 <b>survey-guide</b> 하나만 · Contents <b>Read and write</b> · 기간 1년</p>
+<input id="tok" type="password" placeholder="github_pat_로 시작하는 토큰" autocomplete="off">
+<button id="tokSave" type="button">이 기기에 저장</button> <button id="tokDel" type="button">지우기</button>
+</details>
+</main>
+<script src="config.js"></script>
+<script>
+const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;
+const REPO='ssemtke25-png/survey-guide',$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+let seq=0;const nap=ms=>new Promise(r=>setTimeout(r,ms));
+function jsonp(url,params,ms=9000){return new Promise((res,rej)=>{const cb='__v'+(++seq),s=document.createElement('script');
+  const t=setTimeout(()=>{window[cb]=()=>delete window[cb];s.remove();rej(new Error('응답 없음'))},ms);
+  window[cb]=d=>{clearTimeout(t);delete window[cb];s.remove();res(d)};s.onerror=()=>{clearTimeout(t);delete window[cb];s.remove();rej(new Error('연결 실패'))};
+  s.src=url+'?'+new URLSearchParams(Object.assign({key:KEY,domain:DOMAIN,format:'json',errorformat:'json',callback:cb},params));document.head.appendChild(s)})}
+// 사이트와 같은 방식 : JSONP 먼저, 안 되면 fetch · 두 번까지 다시
+async function ned(op,params){const url='https://api.vworld.kr/ned/data/'+op,q=Object.assign({numOfRows:'100',pageNo:'1'},params);let e0;
+  for(const w of [0,1500]){if(w)await nap(w);try{return await jsonp(url,q,7000)}catch(e){e0=e}
+    try{const r=await fetch(url+'?'+new URLSearchParams(Object.assign({key:KEY,domain:DOMAIN,format:'json'},q)));if(r.ok)return await r.json()}catch(e){e0=e}}throw new Error(op+' '+(e0&&e0.message||'실패'))}
+const deep=(o,k,out=[])=>{if(o&&typeof o==='object'){if(!Array.isArray(o)&&k in o)out.push(o);for(const v of Object.values(o))deep(v,k,out)}return out};
+async function pnuOf(addr){const d=await jsonp('https://api.vworld.kr/req/search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'10',page:'1',query:addr,type:'address',category:'parcel'});
+  const its=(d&&d.response&&d.response.result&&d.response.result.items)||[],jb=addr.split(' ').pop();
+  const it=its.find(x=>String((x.address&&x.address.parcel)||'').trim().split(' ').pop()===jb&&/^\d{19}$/.test(String(x.id||'')));
+  if(!it)throw new Error('필지를 못 찾음');return String(it.id)}
+async function observe(pnu){const o={pnu};
+  const a=deep(await ned('ladfrlList',{pnu}),'lndpclAr')[0];if(!a)throw new Error('토지대장 응답이 비었음');
+  o.jimok=String(a.lndcgrCodeNm||'').trim();o.area=Math.round(parseFloat(a.lndpclAr)*10)/10;
+  const L=deep(await ned('getIndvdLandPriceAttr',{pnu}),'pblntfPclnd').filter(x=>+x.pblntfPclnd>0),by={};for(const x of L)by[String(x.stdrYear)]=+x.pblntfPclnd;
+  o.price=by['2026']||null;
+  o.use=[...new Set(deep(await ned('getLandUseAttr',{pnu}),'prposAreaDstrcCodeNm').map(x=>String(x.prposAreaDstrcCodeNm||'').trim()).filter(Boolean))].sort();
+  try{const B=deep(await ned('getBuildingUse',{pnu}),'buldDongNm');o.bld=B.length?new Set(B.map(b=>[b.buldDongNm,b.buldNm,b.mainPrposCodeNm,b.agbldgSn].join('|'))).size:0}catch(e){o.bld=null}
+  const M=deep(await ned('getLandMoveAttr',{pnu}),'ladMvmnDe').sort((x,y)=>(String(x.ladMvmnDe)+String(x.ladMvmnHistSn||'').padStart(5,'0')).localeCompare(String(y.ladMvmnDe)+String(y.ladMvmnHistSn||'').padStart(5,'0')));
+  if(M.length){const d=String(M[M.length-1].ladMvmnDe||'').replace(/\D/g,'');o.mvDate=d.length>=8?`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`:d;o.mvWhy=String(M[M.length-1].ladMvmnPrvonshCodeNm||'').trim()}else{o.mvDate=o.mvWhy=null}
+  return o}
+// 정답지와 비교 : 건물 동수는 대장 집계 방식 차이가 있어 '참고'로만
+function compare(e,o){const bad=[],warn=[];
+  if(e.jimok&&e.jimok!==o.jimok)bad.push(`지목 ${e.jimok} → ${o.jimok}`);
+  if(e.area&&Math.abs(+e.area-o.area)>0.15)bad.push(`면적 ${(+e.area).toLocaleString()} → ${o.area.toLocaleString()}㎡`);
+  if(e.price&&+e.price!==(o.price||0))bad.push(`공시지가 ${(+e.price).toLocaleString()} → ${o.price?o.price.toLocaleString():'없음'}`);
+  if(e.use&&!o.use.some(u=>u.includes(e.use)||e.use.includes(u)))bad.push(`용도지역 ${e.use} → ${o.use.slice(0,3).join('·')||'없음'}`);
+  if(e.mvDate&&e.mvDate!==o.mvDate)bad.push(`최근 토지이동 ${e.mvDate} → ${o.mvDate||'없음'}`);
+  if(e.bld&&o.bld!=null&&+e.bld!==o.bld)warn.push(`건물 ${e.bld}동 → ${o.bld}동 (집계 방식 확인)`);
+  return {bad,warn}}
+const KS=['jimok','area','price','use','mvDate','mvWhy'];
+const changed=(p,o)=>p&&p.jimok!==undefined?KS.filter(k=>JSON.stringify(p[k])!==JSON.stringify(o[k])).map(k=>`${k} ${JSON.stringify(p[k])} → ${JSON.stringify(o[k])}`):[];
+let RESULT=null,CUR=null;
+$('go').onclick=async()=>{const go=$('go');go.disabled=true;go.textContent='점검 중…';$('up').hidden=true;$('msg').textContent='';$('sum').textContent='';$('sum').className='';
+  try{
+    if(!KEY)throw new Error('브이월드 키가 없어요 (config.js)');
+    const base=(await (await fetch('data/verify/baseline.json',{cache:'no-cache'})).json()).rows;
+    let last={};try{last=await (await fetch('data/verify/last.json',{cache:'no-cache'})).json()}catch(e){}
+    try{Object.assign(last,JSON.parse(localStorage.getItem('sg_vlast')||'{}'))}catch(e){}
+    const tb=$('rows');tb.innerHTML=base.map((b,i)=>`<tr id="r${i}"><td class="s">·</td><td><b>${esc(b.sg)} · ${esc(b.why||'')}</b><small>${esc(b.addr.replace('경상북도 ',''))}</small></td></tr>`).join('');
+    const res=[],cur={};let fails=0,errs=0;
+    for(let i=0;i<base.length;i++){const b=base[i],tr=$('r'+i);tr.cells[0].textContent='…';
+      try{const prev=last[b.addr]||{},pnu=prev.pnu||await pnuOf(b.addr),o=await observe(pnu);cur[b.addr]=o;
+        const {bad,warn}=compare(b,o),chg=(b.area||b.price)?[]:changed(prev,o),why=[...bad,...chg];
+        const st=why.length?'diff':'ok';if(st!=='ok')fails++;res.push({sg:b.sg,st,why:[...why,...warn]});
+        tr.cells[0].textContent=st==='ok'?(warn.length?'△':'✓'):'✗';tr.cells[0].className='s '+(st==='ok'?(warn.length?'wa':'ok'):'no');
+        tr.cells[1].innerHTML+=`<small>${esc(o.jimok)} · ${o.area.toLocaleString()}㎡ · ${o.price?o.price.toLocaleString()+'원/㎡':'2026 공시지가 없음'} · ${esc(o.use.filter(u=>/지역$/.test(u)).slice(-1)[0]||o.use[0]||'')}${o.mvDate?' · 이동 '+o.mvDate:''}</small>`+(why.length||warn.length?`<small style="color:${why.length?'var(--no)':'var(--warn)'}">${esc([...why,...warn].join(' / '))}</small>`:'')}
+      catch(e){errs++;fails++;res.push({sg:b.sg,st:'err',why:[e.message]});cur[b.addr]=last[b.addr]||{};tr.cells[0].textContent='!';tr.cells[0].className='s er';tr.cells[1].innerHTML+=`<small>${esc(e.message)}</small>`;
+        if(i===2&&errs===3)throw new Error('브이월드에 연결되지 않아요. 잠시 뒤 다시 해 주세요.')}
+      $('pg').style.width=((i+1)/base.length*100)+'%'}
+    let apt={st:'skip'};try{const a=await (await fetch('data/apt/index.json',{cache:'no-cache'})).json(),age=Math.round((new Date(new Date().toDateString())-new Date(a.updated+'T00:00'))/864e5);apt={st:age<=2?'ok':'old',updated:a.updated};if(age>2)fails++}catch(e){}
+    const t=new Date(),pad=n=>String(n).padStart(2,'0'),okn=res.filter(r=>r.st==='ok').length;
+    RESULT={t:`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`,ok:fails===0,n:res.length,okn,apt,by:'점검 페이지',rows:res};CUR=cur;
+    try{localStorage.setItem('sg_vlast',JSON.stringify(cur))}catch(e){}
+    $('sum').textContent=fails?`기준필지 ${res.length}곳 중 ${okn}곳 일치 · 확인 필요 ${fails}건`+(apt.st==='old'?' (실거래 파일 오래됨)':''):`✓ 기준필지 ${res.length}곳 모두 공식 자료와 일치해요`+(apt.st==='ok'?' · 실거래 최신':'');
+    $('sum').className=fails?'no':'ok';$('up').hidden=false;$('up').disabled=!localStorage.getItem('sg_ghtok');
+    if(!localStorage.getItem('sg_ghtok'))$('msg').textContent='사이트에 올리려면 아래 ⚙️ 설정에서 토큰을 한 번 저장해 주세요.';
+  }catch(e){$('sum').textContent=e.message;$('sum').className='no'}
+  go.disabled=false;go.textContent='다시 점검'};
+// GitHub 에 결과 올리기 (status.json · last.json)
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+async function putFile(path,text,tok,msg){const H={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},u=`https://api.github.com/repos/${REPO}/contents/${path}`;
+  let sha;const g=await fetch(u+'?ref=main',{headers:H});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub 읽기 실패 '+g.status);
+  const r=await fetch(u,{method:'PUT',headers:H,body:JSON.stringify({message:msg,content:b64(text),sha,branch:'main'})});if(!r.ok)throw new Error('GitHub 저장 실패 '+r.status+(r.status===401||r.status===403?' (토큰 권한 확인)':''))}
+$('up').onclick=async()=>{const tok=localStorage.getItem('sg_ghtok');if(!tok||!RESULT)return;$('up').disabled=true;$('msg').textContent='올리는 중…';
+  try{await putFile('data/verify/status.json',JSON.stringify(RESULT),tok,`자료 점검 ${RESULT.t} (점검 페이지)`);await putFile('data/verify/last.json',JSON.stringify(CUR,null,1),tok,`자료 점검 지난 값 ${RESULT.t}`);
+    $('msg').textContent='올렸어요. 1~2분 뒤 사이트에 반영돼요.'}catch(e){$('msg').textContent=e.message;$('up').disabled=false}};
+$('tok').value=localStorage.getItem('sg_ghtok')?'••••••••(저장됨)':'';
+$('tokSave').onclick=()=>{const v=$('tok').value.trim();if(!/^(github_pat_|ghp_)/.test(v)){$('msg').textContent='github_pat_ 로 시작하는 토큰을 넣어 주세요.';return}localStorage.setItem('sg_ghtok',v);$('tok').value='••••••••(저장됨)';$('msg').textContent='이 기기에 저장했어요.';if(RESULT)$('up').disabled=false};
+$('tokDel').onclick=()=>{localStorage.removeItem('sg_ghtok');$('tok').value='';$('msg').textContent='토큰을 지웠어요.';$('up').disabled=true};
+</script>
+</body>
+</html>

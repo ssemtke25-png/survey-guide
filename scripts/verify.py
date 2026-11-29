@@ -122,6 +122,9 @@ def main():
         except Exception as e:
             res.append({'sg': b['sg'], 'st': 'err', 'why': [str(e)]}); fails += 1
             print('! ' + name + '  ' + str(e)); cur[b['addr']] = last.get(b['addr']) or {}
+            # 처음 3곳이 다 응답 없음이면 브이월드에 닿지 않는 것 → 사이트 표시는 그대로 두고 끝냄
+            if len(res) == 3 and all(r['st'] == 'err' for r in res):
+                print('\n브이월드에 연결되지 않아요. 점검을 멈추고 사이트 표시는 지난 결과 그대로 둡니다.'); sys.exit(1)
         time.sleep(.3)
     # 실거래 파일이 이틀 안에 갱신됐는지
     apt = {'st': 'skip'}
