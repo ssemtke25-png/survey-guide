@@ -1259,7 +1259,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='119';
+const PAGEV='121';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1313,8 +1313,10 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 <script src="weather.js"></script>
 <script src="cctv.js"></script>
 <script src="market.js"></script>
+<script src="school.js"></script>
 <script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
-<script>if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:true,tip:t=>{try{tip(t)}catch(e){}}})}</script>
+<script>if(window.SCHOOL&&window.__map)window.__sch=SCHOOL.layer(window.__map,null,{on:true});
+if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:true,tip:t=>{try{tip(t)}catch(e){}}})}</script>
 <script>
 // 켜고 끈 것 기억 : 지도 버튼(용도지역·도시계획·지번·전통시장·CCTV)과 위성/일반을 이 브라우저에 적어 두고 다음에 그대로
 (()=>{const ID=['bUse','bPlan','bJibun','bMkt','bCctv'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
