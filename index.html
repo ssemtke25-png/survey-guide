@@ -238,6 +238,19 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
   .legend{font-size:11px}
 }
 .rot{position:fixed;z-index:1400;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(23,32,58,.94);color:#fff;font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;white-space:nowrap;display:flex;gap:10px;align-items:center}.rot button{border:0;background:none;color:#fff;font-size:16px;padding:0;cursor:pointer}
+/* 담은 땅 : 핀·주소 줄 담기 · 찾기 옆 아이콘 · 지도 자리 표 */
+.pinaddw{background:none;border:0}.pinadd{position:absolute;left:18px;top:-44px;white-space:nowrap;border:2px solid #e60012;background:#fff;color:#e60012;font-weight:800;font-size:12.5px;padding:3px 9px;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.3);cursor:pointer}.pinadd:hover{background:#e60012;color:#fff}
+.adbk{float:right;margin:2px 0 4px 8px;border:1.5px solid var(--ink);background:#fff;border-radius:999px;padding:3px 11px;font-weight:800;font-size:13px;cursor:pointer;color:var(--ink)}
+.search .bkic{background:#fff;color:var(--ink);border:1.5px solid var(--ink);white-space:nowrap;display:inline-flex;align-items:center;gap:2px}.bkic i{font-style:normal;background:#e60012;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;text-align:center;font-size:12px;padding:0 5px;margin-left:3px}
+.bkic.pop{animation:bkpop .5s ease}@keyframes bkpop{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}}
+.bkopen{display:block;width:100%;margin-top:10px;padding:10px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;font-weight:800;cursor:pointer}
+#bkv{position:absolute;inset:0;z-index:1200;background:#fff;overflow:auto;padding:18px 24px 40px}
+#bkv .bh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#bkv h2{margin:0 auto 0 0;font-size:21px;font-weight:900}#bkv h2 small{font-size:13px;color:var(--mut);font-weight:500;margin-left:6px}
+#bkv .bh button{border:1.5px solid var(--ink);background:#fff;border-radius:10px;padding:7px 12px;font-weight:800;cursor:pointer;color:var(--ink)}#bkv .bh .xl{background:#1d6f42;border-color:#1d6f42;color:#fff}#bkv .bh .lite{border-color:var(--line);color:var(--mut)}
+#bkv .bwrap{overflow-x:auto;margin-top:12px}#bkv table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:900px}#bkv th,#bkv td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#bkv th{color:var(--mut);font-size:12.5px;white-space:nowrap;border-bottom:2px solid var(--ink)}#bkv td.r,#bkv th.r{text-align:right;white-space:nowrap}#bkv td small{display:block;color:var(--mut);font-size:12px}#bkv .go{border:0;background:none;padding:0;color:var(--blue);font-weight:800;cursor:pointer;text-align:left;font-size:13.5px}
+#bkv .del{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px}#bkv .fee{margin-top:16px;max-width:520px}#bkv .note{margin-top:14px;font-size:12.5px;color:var(--mut);line-height:1.6}#bkv .emp{margin-top:30px;color:var(--mut);line-height:1.8}
+@media (max-width:860px){#bkv{position:fixed;z-index:3000;padding:14px 12px calc(84px + env(safe-area-inset-bottom))}.search .bkl{display:none}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__MOB=()=>matchMedia('(max-width:860px) and (orientation:portrait)').matches;window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -253,7 +266,9 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <form class="search" id="sForm" role="search">
       <input id="sQ" type="search" placeholder="지번·도로명·장소 (예: 안동시 풍천면 갈전리 1155, 경북도청)" autocomplete="off" aria-label="주소 검색">
       <button type="submit">찾기</button>
+      <button type="button" class="bkic" id="bBk" hidden title="담은 땅 보기 · 엑셀 저장">📋<span class="bkl"> 담은 땅</span> <i id="bkN">0</i></button>
     </form>
+    <section id="bkv" hidden aria-label="담은 땅"></section>
     <div class="hits" id="hits" hidden></div>
     <button type="button" class="sidetog" id="bSide" aria-label="오른쪽 안내 칸 접기" title="안내 칸 접기/펴기">›</button>
     <div class="refmark">참고도면 · 실제 경계와 다를 수 있음</div>
@@ -590,7 +605,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
   <small>같은 땅을 한 번 더 누르면 처음 화면으로 돌아와요</small></div>`}
 function infoHTML(){
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr"><button type="button" class="adbk" onclick="window.__addBK&&__addBK('주소 줄')">${BASKET.some(x=>x.parcel&&x.parcel.pnu===p.pnu)?'✓ 담음':'＋ 담기'}</button>${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -661,6 +676,7 @@ function bindInputs(){
   if($('desig'))$('desig').onclick=e=>{const b=e.target.closest('button');if(b){S.desig=+b.dataset.d;render()}};
 }
 function render(){
+  bkSync();
   if(window.__split){const multi=S.kind==='split'||(S.kind==='stat'&&S.st==='area');if(!multi&&(window.__split.lines.length||window.__split.on))window.__split.clear()}
   for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k===S.kind);
   $('landInfo').innerHTML=infoHTML();$('dealInfo').innerHTML=dealHTML();$('areaInfo').innerHTML=areaHTML();if($('costBox')&&!$('costBox').contains(document.activeElement))$('costBox').innerHTML=S.parcel?costHTML(S.parcel):'';$('pBox').innerHTML=pBoxHTML();bindInputs();sheetHead();
@@ -778,21 +794,82 @@ $('bReset').onclick=()=>{window.dispatchEvent(new Event('parcelreset'));Object.a
 // ───────── 여러 필지 담기 ─────────
 const BK='sg_basket';let BASKET=[];try{BASKET=JSON.parse(localStorage.getItem(BK)||'[]')}catch(e){}
 const saveBK=()=>{try{localStorage.setItem(BK,JSON.stringify(BASKET))}catch(e){}};
-const snap=()=>JSON.parse(JSON.stringify(Object.assign({},S,{parcel:S.parcel?{pnu:S.parcel.pnu,addr:S.parcel.addr,jimok:S.parcel.jimok,year:S.parcel.year}:null})));
+const bkInfo=p=>p?{pnu:p.pnu,addr:p.addr,jimok:p.jimok,year:p.year,road:p.road||'',price:p.price||0,own:p.own||'',areaSrc:p.areaSrc||'',center:p.center||null,
+  uses:p.uses||null,lc:p.lc?{use:p.lc.use,road:p.lc.road,hg:p.lc.hg,frm:p.lc.frm,year:p.lc.year}:null,
+  bld:p.bld&&p.bld.length?p.bld.slice(0,5).map(x=>({name:x.name,use:x.use,year:x.year,area:x.area,fl:x.fl,ufl:x.ufl})):null,nb:p.bld?p.bld.length:0}:null;
+const snap=()=>JSON.parse(JSON.stringify(Object.assign({},S,{parcel:bkInfo(S.parcel)})));
+// 담은 뒤에 늦게 도착한 자료(건물·토지특성 등)도 채워 넣음
+function bkSync(){const p=S.parcel;if(!p||!BASKET.length)return;let ch=false;for(const it of BASKET)if(it.parcel&&it.parcel.pnu===p.pnu){const n=bkInfo(p);if(JSON.stringify(n)!==JSON.stringify(it.parcel)){it.parcel=n;ch=true}}if(ch)saveBK()}
 function basketCalc(){
   const items=BASKET.map(it=>{const r=compute(JSON.parse(JSON.stringify(it)),true);return {it,r,tot:r.tot,g:(it.parcel?it.parcel.pnu.slice(0,5):'x')+'|'+it.kind}});
   const cnt={};for(const x of items)if(x.r.bulkOK)cnt[x.g]=(cnt[x.g]||0)+x.r.cnt;
   for(const x of items)if(x.r.bulkOK&&cnt[x.g]>=3){x.tot=r1000(x.r.tot*.95);x.bulk=true}
   const tot=items.reduce((a,x)=>a+x.tot,0),vat=Math.round(tot*.1);return {items,tot,vat,all:tot+vat}}
 function renderBasket(){const box=$('basket');if(!box)return;
+  bkIcon();if(window.__bkv&&window.__bkv.on)window.__bkv.draw();
   if(!BASKET.length){box.hidden=true;return}box.hidden=false;
   const B=basketCalc();
   box.innerHTML=`<h3>담은 땅 ${BASKET.length}건</h3>`+B.items.map((x,i)=>`<div class="bk"><div>${esc(x.it.parcel?x.it.parcel.addr:'직접 입력한 땅')}<small>${esc(x.r.K.n)}${x.bulk?' · 3필지 이상 5% 체감':''}</small></div><b>${won(Math.round(x.tot*1.1))}</b><button type="button" data-del="${i}" aria-label="빼기">×</button></div>`).join('')
-   +`<div class="bkSum"><span>합계 <small style="font-weight:400;font-size:12.5px">부가세 포함</small></span><span>${won(B.all)}</span></div><p class="hint" style="margin:6px 0 0">같은 시·군·구, 같은 종목으로 3필지 이상이면 5% 체감돼요. 여러 필지 체감은 LX 비교 전 계산이에요.</p>`;
+   +`<div class="bkSum"><span>합계 <small style="font-weight:400;font-size:12.5px">부가세 포함</small></span><span>${won(B.all)}</span></div><p class="hint" style="margin:6px 0 0">같은 시·군·구, 같은 종목으로 3필지 이상이면 5% 체감돼요. 여러 필지 체감은 LX 비교 전 계산이에요.</p>`
+   +`<button type="button" class="bkopen" onclick="window.__bkv&&window.__bkv.open()">📋 담은 땅 표로 보기 · 엑셀 저장 →</button>`;
   box.onclick=e=>{const b=e.target.closest('[data-del]');if(b){BASKET.splice(+b.dataset.del,1);saveBK();renderBasket()}}}
-$('bAdd').onclick=()=>{const sn=snap(),key=(sn.parcel?sn.parcel.pnu:'x'+Date.now())+'|'+sn.kind;
+function addBK(from){const sn=snap(),key=(sn.parcel?sn.parcel.pnu:'x'+Date.now())+'|'+sn.kind;
   const i=BASKET.findIndex(x=>(x.parcel?x.parcel.pnu:'')+'|'+x.kind===key);if(i>=0)BASKET[i]=sn;else BASKET.push(sn);saveBK();renderBasket();
-  $('basket').scrollIntoView({behavior:'smooth',block:'nearest'});tip('담았어요. 다른 땅을 눌러 계속 담을 수 있어요')};
+  window.__T&&__T('땅 담기',{어디서:from||'아래 단추'});tip(i>=0?'이미 담은 땅이라 새 내용으로 바꿨어요':`담았어요 (${BASKET.length}곳) · 다른 땅을 눌러 계속 담을 수 있어요`);
+  const b=document.getElementById('bBk');if(b){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+  document.querySelectorAll('.pinadd,.adbk').forEach(x=>{x.textContent='✓ 담음'})}
+window.__addBK=addBK;
+$('bAdd').onclick=()=>addBK('아래 단추');
+
+// ───────── 담은 땅 : 표로 보기 · 엑셀 저장 (이 브라우저에만 저장 · 서버로 보내지 않음) ─────────
+function bkIcon(){const b=$('bBk');if(!b)return;b.hidden=!BASKET.length;$('bkN').textContent=BASKET.length}
+const isZone=n=>/(주거|상업|공업|녹지|관리|농림|자연환경보전)지역$/.test(n)&&!/구역|지구/.test(n);
+const bkRow=(x,i)=>{const p=x.it.parcel||{},A=+x.it.area||0,u=p.uses||[],z=u.filter(v=>isZone(v[0])).map(v=>v[0]),o=u.filter(v=>!isZone(v[0])).map(v=>v[0]);
+  const b=p.bld&&p.bld[0];return {i:i+1,addr:p.addr||'직접 입력한 땅',road:p.road||'',jimok:p.jimok||'',A,py:Math.round(A*0.3025),asrc:p.areaSrc==='대장'?'토지대장':p.areaSrc?'지도에서 잰 값':'',
+    price:+p.price||0,year:p.year||'',val:A&&p.price?Math.round(A*p.price):'',own:p.own||'',zone:z.join(', '),etc:o.join(', '),
+    use:p.lc&&p.lc.use||'',rd:p.lc&&p.lc.road||'',hg:p.lc&&p.lc.hg||'',frm:p.lc&&p.lc.frm||'',lcy:p.lc&&p.lc.year||'',
+    bld:b?[b.name||b.use||'건물',b.use&&b.name?b.use:'',b.area?(+b.area).toLocaleString(undefined,{maximumFractionDigits:2})+'㎡':'',b.year?'사용승인 '+b.year:''].filter(Boolean).join(' · ')+(p.nb>1?` 외 ${p.nb-1}동`:''):'',
+    kind:x.r.K.n,fee:Math.round(x.tot*1.1),bulk:x.bulk,pnu:p.pnu||''}};
+window.__bkv={on:false,
+  open(){this.on=true;$('bkv').hidden=false;this.draw();window.__T&&__T('담은 땅 보기',{필지:BASKET.length})},
+  close(){this.on=false;$('bkv').hidden=true},
+  draw(){const box=$('bkv');if(!BASKET.length){box.innerHTML=`<div class="bh"><h2>담은 땅</h2><button type="button" id="bkX">← 지도로</button></div><div class="emp">담은 땅이 없어요.<br>지도에서 땅을 누른 뒤 빨간 핀 옆 <b>＋ 담기</b>나 오른쪽 주소 줄의 <b>＋ 담기</b>를 눌러 보세요.</div>`;$('bkX').onclick=()=>this.close();return}
+    const B=basketCalc(),R=B.items.map(bkRow);
+    box.innerHTML=`<div class="bh"><h2>담은 땅 <small>${R.length}곳 · 이 브라우저에만 저장돼요</small></h2><button type="button" class="xl" id="bkXl">⬇ 엑셀로 저장</button><button type="button" class="lite" id="bkClr">모두 비우기</button><button type="button" id="bkX">← 지도로</button></div>
+    <div class="bwrap"><table><thead><tr><th>#</th><th>주소</th><th>지목</th><th class="r">면적</th><th class="r">공시지가</th><th>용도지역</th><th>이용 상황</th><th>건물</th><th>측량</th><th class="r">예상 수수료</th><th></th></tr></thead><tbody>
+    ${R.map((r,i)=>`<tr><td>${r.i}</td><td><button type="button" class="go" data-go="${i}">${esc(r.addr)}</button>${r.road?`<small>${esc(r.road)}</small>`:''}</td><td>${esc(r.jimok)}</td>
+      <td class="r">${r.A?r.A.toLocaleString()+'㎡':'-'}<small>${r.py.toLocaleString()}평</small></td><td class="r">${r.price?r.price.toLocaleString()+'원':'-'}<small>${r.year?esc(r.year)+'년 · ㎡당':''}</small></td>
+      <td>${esc(r.zone)||'-'}${r.etc?`<small>${esc(r.etc.length>40?r.etc.slice(0,40)+'…':r.etc)}</small>`:''}</td><td>${esc(r.use)||'-'}${r.rd?`<small>${esc(r.rd)}</small>`:''}</td><td>${esc(r.bld)||'-'}</td>
+      <td>${esc(r.kind)}${r.bulk?'<small>3필지 이상 5% 체감</small>':''}</td><td class="r"><b>${won(r.fee)}</b><small>부가세 포함</small></td><td><button type="button" class="del" data-del="${i}" aria-label="빼기">✕</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="fee bkSum"><span>측량 예상 수수료 합계 <small style="font-weight:400;font-size:12.5px">부가세 포함</small></span><span>${won(B.all)}</span></div>
+    <div class="note">주소를 누르면 그 땅으로 가요 · 같은 시·군·구, 같은 종목으로 3필지 이상이면 5% 체감 (LX 비교 전 계산) · 공시지가·용도지역·토지특성·건물은 브이월드(국토교통부) 자료 · 수수료는 2026년 지적측량수수료 고시 기준 예상 금액이에요<br><b>개인이 공개 자료로 만든 비공식 참고 자료예요. 증명 자료로 쓸 수 없어요.</b></div>`;
+    $('bkX').onclick=()=>this.close();
+    $('bkClr').onclick=()=>{if(!confirm(`담은 땅 ${R.length}곳을 모두 비울까요?`))return;BASKET.length=0;saveBK();renderBasket();this.draw();render()};
+    $('bkXl').onclick=()=>bkExcel(R,B);
+    box.onclick=e=>{const d=e.target.closest('[data-del]');if(d){BASKET.splice(+d.dataset.del,1);saveBK();renderBasket();render();return}
+      const g=e.target.closest('[data-go]');if(g){const it=B.items[+g.dataset.go].it,p=it.parcel;if(!p||!p.pnu)return;this.close();
+        if(p.center){window.__map.setView(p.center,18);pick(p.center[0],p.center[1],p.pnu)}else tip('이 땅은 위치가 저장되지 않았어요. 주소로 찾아 주세요')}}}};
+document.getElementById('bBk').onclick=()=>window.__bkv.on?window.__bkv.close():window.__bkv.open();
+// 엑셀 : 누를 때만 SheetJS를 불러옴 (행망 PC도 평소엔 가볍게)
+let XLSXP=null;const loadXLSX=()=>XLSXP||(XLSXP=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{XLSXP=null;no(new Error('엑셀 도구를 불러오지 못했어요'))};document.head.appendChild(sc)}));
+async function bkExcel(R,B){const btn=$('bkXl');btn.disabled=true;btn.textContent='만드는 중…';
+  try{const X=await loadXLSX(),d=new Date(),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const H=['번호','주소(지번)','도로명주소','지목','면적(㎡)','면적(평)','면적 출처','공시지가(원/㎡)','공시지가 기준연도','면적×공시지가(원, 참고 계산)','소유 구분','용도지역','그 밖의 지역·지구','이용 상황','도로 접면','지형 높이','지형 모양','토지특성 기준연도','건물','측량 종류','측량 예상 수수료(원, 부가세 포함)','3필지 이상 체감','필지고유번호(PNU)'];
+    const rows=R.map(r=>[r.i,r.addr,r.road,r.jimok,r.A||'',r.A?r.py:'',r.asrc,r.price||'',r.year,r.val,r.own,r.zone,r.etc,r.use,r.rd,r.hg,r.frm,r.lcy,r.bld,r.kind,r.fee,r.bulk?'5% 체감':'',r.pnu]);
+    rows.push([]);rows.push(['','합계','','','','','','','','','','','','','','','','','','측량 예상 수수료 합계',B.all]);
+    const ws=X.utils.aoa_to_sheet([H,...rows]);ws['!cols']=H.map((h,i)=>({wch:[5,30,30,6,10,8,12,13,10,18,10,22,30,12,12,10,10,10,34,14,18,10,21][i]||12}));
+    for(let r=1;r<=R.length;r++)for(const c of [4,5,7,9,20]){const a=X.utils.encode_cell({r,c});if(ws[a]&&typeof ws[a].v==='number')ws[a].z='#,##0'}
+    {const a=X.utils.encode_cell({r:R.length+2,c:20});if(ws[a])ws[a].z='#,##0'}
+    ws['!freeze']={xSplit:2,ySplit:1};ws['!autofilter']={ref:X.utils.encode_range({s:{r:0,c:0},e:{r:R.length,c:H.length-1}})};
+    const info=[['내땅 보이소 · 담은 땅'],[],['만든 날',ds],['사이트','https://ssemtke25-png.github.io/survey-guide/'],['필지 수',R.length],[],
+      ['자료 출처'],['토지·공시지가·용도지역·토지특성·건물','브이월드(국토교통부) 공개 자료 · 사이트에서 땅을 담을 때 받은 값'],['측량 예상 수수료','2026년 지적측량수수료 고시(국토교통부 고시 제2025-896호) 기준 계산 · 실제 수수료는 접수할 때 확정'],['면적×공시지가','두 값을 곱한 참고 계산이에요 (공시가격이 아니에요)'],[],
+      ['안내'],['','개인이 공개 자료로 만든 비공식 참고 자료예요. 행정기관의 공식 자료가 아니며, 증명 자료로 쓸 수 없어요.'],['','지도의 경계선은 연속지적도(참고도면)이고, 실제 경계는 지적측량으로만 확인할 수 있어요.'],['','공식 확인은 토지대장·토지이용계획확인서·건축물대장 등을 발급받아 확인해 주세요.']];
+    const ws2=X.utils.aoa_to_sheet(info);ws2['!cols']=[{wch:30},{wch:90}];
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'필지');X.utils.book_append_sheet(wb,ws2,'출처·안내');
+    X.writeFile(wb,`내땅보이소_담은땅_${ds.replace(/-/g,'')}.xlsx`);window.__T&&__T('엑셀 저장',{필지:R.length});tip('엑셀 파일을 저장했어요')}
+  catch(e){alert(e.message+'\n인터넷 연결을 확인하고 다시 눌러 주세요.')}finally{btn.disabled=false;btn.textContent='⬇ 엑셀로 저장'}}
+bkIcon();
 // ───────── 링크로 공유 ─────────
 function shareURL(){const q=new URLSearchParams();if(S.parcel)q.set('p',S.parcel.pnu);
   q.set('k',S.kind);q.set('l',S.land);q.set('a',S.area);q.set('pr',S.price);
@@ -1104,7 +1181,9 @@ async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Eve
     S.area=Math.round(polyArea(polys));S.parcel.mapAr=S.area;S.partsEdited=false;S.parcel.areaSrc='대기';if(S.parcel.price)S.price=S.parcel.price;
     if(pnu[10]==='2')S.land='임야';else if(S.land==='임야')S.land='토지';
     window.__geom=g;S.parcel.center=[lat,lon];if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__split)window.__split.clear();
-    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=(lat&&lon)?L.latLng(lat,lon):gj.getBounds().getCenter();S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});const c=gj.getBounds().getCenter();lat=c.lat;lon=c.lng;S.parcel.center=[lat,lon]}
+    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=(lat&&lon)?L.latLng(lat,lon):gj.getBounds().getCenter();S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl);
+      {const got=BASKET.some(x=>x.parcel&&x.parcel.pnu===S.parcel.pnu),pa=L.marker(cc,{keyboard:false,zIndexOffset:2100,icon:L.divIcon({className:'pinaddw',iconSize:[0,0],html:`<button type="button" class="pinadd" title="이 땅 담기 (엑셀로 저장할 수 있어요)">${got?'✓ 담음':'＋ 담기'}</button>`})}).addTo(hl);
+       pa.on('click',e=>{L.DomEvent.stop(e);addBK('지도 핀')})}}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});const c=gj.getBounds().getCenter();lat=c.lat;lon=c.lng;S.parcel.center=[lat,lon]}
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);render();{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
     window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;if(window.MARKET&&tp.center)MARKET.near(tp.center[0],tp.center[1],15,3).then(M=>{tp.mkt=M;if(S.parcel===tp&&M.length)render()}).catch(()=>{});tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{});if(window.REB)REB.forAddr(tp.addr).then(r=>{tp.reb=r;if(S.parcel===tp&&r)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);
@@ -1299,7 +1378,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='135';
+const PAGEV='136';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
