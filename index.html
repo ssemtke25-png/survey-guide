@@ -445,8 +445,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('.mkgo');if(!a)re
       L.marker([(A.lat+B.lat)/2,(A.lng+B.lng)/2],{interactive:false,zIndexOffset:1600,icon:L.divIcon({className:'',iconSize:[0,0],html:`<span class="mkdist">직선 ${dk(m.d)}</span>`})})]).addTo(map);
     map.fitBounds(L.latLngBounds([A,B]),{paddingTopLeft:[60,250],paddingBottomRight:[60,60],maxZoom:17})}
   else map.setView([m.y,m.x],Math.max(map.getZoom(),15));
-  L.popup({maxWidth:300,autoPan:false}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m).replace('<div class="mkl">',`<div class="mkl">내 땅에서 직선 ${dk(m.d)} · `)).openOn(map)});
+  const ln=MKLINE;L.popup({maxWidth:300,autoPan:false}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m).replace('<div class="mkl">',`<div class="mkl">내 땅에서 직선 ${dk(m.d)} · `)).on('remove',()=>{if(MKLINE===ln)mkClear()}).openOn(map)});
 window.addEventListener('parcelreset',mkClear);
+// 점선은 시장 말풍선을 닫거나 「전통시장」 단추를 끄면 같이 지움
+document.addEventListener('click',e=>{if(e.target.closest('#bMkt'))setTimeout(()=>{if(window.__mkt&&!window.__mkt.on)mkClear()},0)});
 const hpName=u=>/\.go\.kr(\/|$)/i.test((u.match(/^https?:\/\/([^/]+)/i)||['',''])[1]+'/')?'시·군 관광 안내':'공식 홈페이지';
 function tourHTML(T){const dk=d=>d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km';
   return `<div class="hist tour"><div class="hh2"><b>근처 가볼 만한 곳</b><a href="#" class="tmore" data-go="">더보기 →</a></div>`+T.map(r=>{const km=`https://map.kakao.com/link/map/${encodeURIComponent(r.t)},${r.y},${r.x}`,go=`${r.y.toFixed(5)},${r.x.toFixed(5)},${esc(r.id)}`;
@@ -1322,7 +1324,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='150';
+const PAGEV='151';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
