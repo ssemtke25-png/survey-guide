@@ -63,7 +63,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
 td.r,th.r{text-align:right;white-space:nowrap}
 td .s{display:block;color:var(--mut);font-size:12px}
 .rank td:first-child{color:var(--mut);width:28px}
-.rank tr{cursor:pointer}.rank tr:hover td{background:var(--panel)}
+.rank tr,#hi tr[data-i],#rc tr[data-i]{cursor:pointer}.rank tr:hover td,#hi tr[data-i]:hover td,#rc tr[data-i]:hover td{background:var(--panel)}#sMaxN{cursor:pointer}#sMaxN:hover{text-decoration:underline}
 .foot{color:var(--mut);font-size:12px;margin-top:18px;line-height:1.6}
 td .s,.s{color:var(--mut);font-size:12px}
 .leaflet-container{font:inherit}
@@ -259,8 +259,9 @@ var draw=function(){
   $('rkT').textContent=S.met==='c'?'거래 많은 곳':'평당 가격 높은 곳';
   $('rk').innerHTML=rk.map(([c,v],i)=>`<tr data-c="${c}"><td>${i+1}</td><td>${esc(nameOf[c])}</td><td class="r"><b>${fmt(v)}</b></td></tr>`).join('')||'<tr><td>거래가 없어요</td></tr>'}
   const many=!S.sel;
-  $('hi').innerHTML=a.hi.map(x=>`<tr><td>${esc(x.n)}<span class="s">${many?esc(kName(x.k))+' ':''}${esc(x.umd||'')} · ${day(x.d)} · ${esc(x.f)}층</span></td><td>${Math.round(x.a)}㎡</td><td class="r"><b>${eok(x.p)}</b></td></tr>`).join('')||'<tr><td colspan="3">거래가 없어요</td></tr>';
-  $('rc').innerHTML=a.rc.map(x=>`<tr><td>${day(x.d)}</td><td>${esc(x.n)}<span class="s">${many?esc(kName(x.k))+' ':''}${esc(x.umd||'')}</span></td><td>${Math.round(x.a)}㎡ · ${esc(x.f)}층</td><td class="r">${eok(x.p)}</td></tr>`).join('')||'<tr><td colspan="4">거래가 없어요</td></tr>';
+  HIX=a.hi;RCX=a.rc;
+  $('hi').innerHTML=a.hi.map((x,i)=>`<tr data-i="${i}"><td>${esc(x.n)}<span class="s">${many?esc(kName(x.k))+' ':''}${esc(x.umd||'')} · ${day(x.d)} · ${esc(x.f)}층</span></td><td>${Math.round(x.a)}㎡</td><td class="r"><b>${eok(x.p)}</b></td></tr>`).join('')||'<tr><td colspan="3">거래가 없어요</td></tr>';
+  $('rc').innerHTML=a.rc.map((x,i)=>`<tr data-i="${i}"><td>${day(x.d)}</td><td>${esc(x.n)}<span class="s">${many?esc(kName(x.k))+' ':''}${esc(x.umd||'')}</span></td><td>${Math.round(x.a)}㎡ · ${esc(x.f)}층</td><td class="r">${eok(x.p)}</td></tr>`).join('')||'<tr><td colspan="4">거래가 없어요</td></tr>';
 };
 function chart(a){const sv=$('chart'),W=sv.clientWidth||420,H=150,pl=42,pb=20,pt=8,bw=(W-pl)/NM,mx=Math.max(1,...a.c);
   const nice=v=>{const p=Math.pow(10,Math.floor(Math.log10(v))),n=v/p;return(n<=1?1:n<=2?2:n<=5?5:10)*p},top=nice(mx),y=v=>H-pb-(H-pb-pt)*v/top;
@@ -295,6 +296,13 @@ let RKX=[];function rankCx(){const sel=S.sel,ks=keysOf[sel]||[],j={3:5,6:6,12:7,
   // 요약에 단지 순위가 아직 없을 때 (다음 자동 수집 전까지) : 단지 목록의 전체 기간 거래 수로
   $('rkT').innerHTML='거래 많은 단지';$('rk').innerHTML='<tr><td>불러오는 중…</td></tr>';
   try{loadNames().then(all=>put(all.filter(r=>ks.includes(r[1])).sort((a,b)=>b[6]-a[6]).slice(0,8).map(r=>({n:r[0],k:r[1],umdCd:r[2],umd:r[3],jb:r[4],by:r[5],c:r[6]})),`최근 ${YRS}년`))}catch(e){$('rk').innerHTML=''}}
+// 가장 비싼 거래 · 최근 거래 · 최고 거래가 : 단지 이름을 누르면 그 단지 화면으로 (읍면동 코드가 없는 옛 요약은 단지 목록에서 찾아서)
+var HIX=[],RCX=[];
+async function cxGo(x){if(!x||!x.n)return;if(x.umdCd)return cxShow([x.n,x.k,x.umdCd,x.umd,x.jb,x.by||'']);
+  const all=await loadNames(),r=all.find(r=>r[0]===x.n&&r[1]===x.k&&r[3]===x.umd&&r[4]===x.jb)||all.find(r=>r[0]===x.n&&r[1]===x.k&&r[3]===x.umd);if(r)cxShow(r)}
+$('hi').onclick=e=>{const t=e.target.closest('tr[data-i]');if(t)cxGo(HIX[+t.dataset.i])};
+$('rc').onclick=e=>{const t=e.target.closest('tr[data-i]');if(t)cxGo(RCX[+t.dataset.i])};
+$('sMaxN').onclick=()=>cxGo(HIX[0]);
 $('rk').onclick=e=>{const tx=e.target.closest('tr[data-x]');if(tx){const r=RKX[+tx.dataset.x];if(r)cxShow([r.n,r.k,r.umdCd,r.umd,r.jb,r.by]);return}
   const tr=e.target.closest('tr[data-c]');if(!tr)return;S.sel=tr.dataset.c;draw()};
 // 땅값 변동률 (한국부동산원) : 시군구를 고르면 시군구·시도·전국, 시도를 고르면 시도·전국

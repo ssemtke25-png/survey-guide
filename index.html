@@ -124,7 +124,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .idpop .leaflet-popup-content{margin:10px 12px;font-size:14px;line-height:1.45}.idpop span{display:block;color:var(--mut);font-size:12px}.idpop b{display:block;margin-bottom:4px}.idpop small{color:var(--red)}
 .faq h4{margin:12px 0 2px;font-size:14.5px}.faq p{margin:0;font-size:14px;color:var(--mut)}.faq summary{cursor:pointer}
 .road{font-size:13.5px;color:var(--ink);margin-top:1px}
-.nokey{position:absolute;z-index:600;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);background:#fff;border:2px solid var(--ink);border-radius:16px;padding:16px 18px;font-size:14.5px;line-height:1.6;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)}.nokey b{display:block;font-size:18px;margin-bottom:4px}.nokey a{display:block;margin:8px 0;padding:10px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;word-break:break-all}.nokey small{color:var(--mut)}
+.nokey .nkwhy{margin:6px 0 0;font-size:13px;color:#b42318;word-break:keep-all}.nokey{position:absolute;z-index:600;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);background:#fff;border:2px solid var(--ink);border-radius:16px;padding:16px 18px;font-size:14.5px;line-height:1.6;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)}.nokey b{display:block;font-size:18px;margin-bottom:4px}.nokey a{display:block;margin:8px 0;padding:10px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;word-break:break-all}.nokey small{color:var(--mut)}
 .app{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:560;right:0;top:50%;transform:translateY(-50%);width:26px;height:64px;border:1.5px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:#fff;color:var(--ink);font-size:22px;font-weight:900;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.12)}
 body.sideoff .app{grid-template-columns:minmax(0,1fr) 0}body.sideoff .side{visibility:hidden;padding:0;border:0}
 @media(max-width:860px) and (orientation:portrait){.sidetog{display:none}}
@@ -942,11 +942,18 @@ if(!KEY){const m=document.createElement('div');m.className='nokey';
 const layers=KEY?{base:L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,VW),sat:L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,VW)}
   :{base:L.layerGroup()};
 // 브이월드 점검·장애 때 안내 (한 번만)
-let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createElement('div');m.className='nokey';
+let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createElement('div');m.className='nokey vwd';
   m.innerHTML='<b>지도 서비스를 잠시 쓸 수 없어요</b>지도를 제공하는 브이월드(국토교통부)가 점검 중이거나 접속이 많아요.<a href="https://www.vworld.kr/notice/serviceNotice.html" target="_blank" rel="noopener">브이월드 점검 안내 보기</a><small>수수료 계산은 오른쪽 칸에 직접 넣어 쓸 수 있어요. <button type="button" onclick="this.closest(\'.nokey\').remove()">닫기</button></small>';
-  document.querySelector('.mapwrap').appendChild(m)}
+  document.querySelector('.mapwrap').appendChild(m);
+  // 브이월드에 주소 찾기를 한 번 물어서 진짜 이유를 알아냄 (키 오류·사용량 초과 등이면 그 말을 그대로 보여 줌)
+  vw('address',{service:'address',request:'getcoord',version:'2.0',crs:'epsg:4326',type:'road',address:'경상북도 안동시 풍천면 도청대로 455'},7000).then(d=>{
+    const r=d&&d.response,e=r&&r.error;let why='';
+    if(r&&r.status==='OK')why='브이월드 주소 찾기는 되는데 지도 그림만 안 와요. 브이월드 지도 서버 쪽 문제일 가능성이 커요.';
+    else if(e)why=`브이월드 답 : ${esc(e.code||'')} ${esc(e.text||'')}`;
+    if(why){const p=document.createElement('p');p.className='nkwhy';p.innerHTML=why;m.insertBefore(p,m.querySelector('a'))}
+    console.warn('브이월드 확인',d)}).catch(err=>console.warn('브이월드 확인 실패',err))}
 // 지도 그림이 계속 안 받아지면 알려 줌 (브이월드 사용량 초과 등)
-function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;l.on('tileload',()=>{ok++;bad=0});
+function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;l.on('tileload',()=>{ok++;bad=0;if(VWD){const n=document.querySelector('.nokey.vwd');if(n)n.remove();VWD=false;told=false}});   // 다시 받아지면 안내 창은 저절로 닫음
   l.on('tileerror',()=>{bad++;if(!told&&bad>=8&&ok<1){told=true;vwDown();console.warn('지도 타일 오류 계속됨')}})}
 watchTiles(layers.base);
 // 위성 사진이 하나도 안 오면 일반 지도로 자동 복귀
@@ -1324,7 +1331,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='151';
+const PAGEV='152';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)

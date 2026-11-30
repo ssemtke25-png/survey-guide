@@ -223,7 +223,7 @@ def write_summary():
                 try: per[r['ym']].append(r['p'] / float(r['a']))
                 except (ValueError, ZeroDivisionError): pass
         med = lambda v: round(sorted(v)[len(v) // 2], 1) if v else 0
-        last12 = set(yms[-12:]); pick = lambda r: {k: r.get(k) for k in ('n', 'umd', 'jb', 'a', 'f', 'p', 'd')}
+        last12 = set(yms[-12:]); pick = lambda r: {k: r.get(k) for k in ('n', 'umdCd', 'umd', 'jb', 'by', 'a', 'f', 'p', 'd')}   # umdCd·by : 단지 화면 바로 열기용
         hi = sorted([r for r in rows if r['ym'] in last12], key=lambda r: r['p'], reverse=True)[:5]
         rc = sorted(rows, key=lambda r: r['d'], reverse=True)[:8]
         # 거래 많은 단지 : 기간별 거래 수 [단지, 읍면동코드, 읍면동, 지번, 건축년도, 3개월, 6개월, 1·2·3·4·5년] (기간마다 위 10곳씩 모음)

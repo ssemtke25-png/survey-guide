@@ -22,17 +22,18 @@ SDIR = os.path.join(OUT, 's')
 PROG = os.path.join(OUT, '_store_progress.json')
 TMP = os.path.join(OUT, '_store_tmp')          # 받는 중인 시군구별 임시 파일 (다 받으면 칸 파일로 합침)
 
-# 생활 시설 종류 : 상권업종 소분류 이름으로 고름 (분류 코드가 바뀌어도 버티게)
-KINDS = [
-    ('mart', re.compile(r'대형마트|슈퍼마켓|식료품 ?소매|농협|하나로')),
-    ('conv', re.compile(r'편의점')),
+# 생활 시설 종류 : 상권업종 소분류 이름으로 고름 (분류 코드가 바뀌어도 버티게) · 생활 화면(life.html)의 종류와 똑같이 맞춤
+KINDS = [   # 순서가 중요 : 앞에서 먼저 맞는 종류로 들어감 (동물병원 → 병원보다 먼저, 필라테스 학원 → 학원보다 먼저, 반찬 → 식료품보다 먼저)
+    ('vet', re.compile(r'동물병원|동물의원|수의')),
     ('pharm', re.compile(r'약국')),
     ('hosp', re.compile(r'(종합|일반|요양|한방|치과)?병원')),
-    ('clinic', re.compile(r'의원|치과|한의원|보건소|보건지소')),
-    ('bank', re.compile(r'은행|우체국|신용협동|새마을금고')),
-    ('kid', re.compile(r'어린이집|유치원')),
+    ('clinic', re.compile(r'의원|치과|한의원|보건소|보건지소|보건진료소')),
+    ('conv', re.compile(r'편의점')),
+    ('food', re.compile(r'정육|반찬|과일|채소|청과')),
+    ('mart', re.compile(r'대형마트|슈퍼마켓|식료품 ?소매|농협|하나로')),
+    ('fitness', re.compile(r'헬스|피트니스|필라테스|요가|크로스핏|체력단련')),
     ('academy', re.compile(r'학원|교습소')),
-    ('laundry', re.compile(r'세탁')),
+    ('laundry', re.compile(r'세탁|빨래방')),
     ('fuel', re.compile(r'주유소|충전소')),
 ]
 
