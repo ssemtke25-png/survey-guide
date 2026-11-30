@@ -18,10 +18,16 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      RELAY_URL: ${{ secrets.RELAY_URL }}         # 서울 중계소 (국토부·소상공인·브이월드가 해외 서버를 막아서)
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'
         with:
           python-version: '3.12'
       - name: 실거래가 받기
@@ -31,11 +37,4 @@ jobs:
         run: python scripts/apt_fetch.py ${{ github.event.inputs.months || 'auto' }}
       - name: 저장
         if: always()
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A data/apt
-          git diff --cached --quiet && exit 0
-          git commit -q -m "아파트 실거래가 갱신 $(date +%Y-%m-%d)"
-          git pull --rebase -q
-          git push -q
+        run: python scripts/git_save.py apt
