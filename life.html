@@ -175,7 +175,7 @@ function popR(r){const k=encodeURIComponent(r.n);
   L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?'<br><small>🚌 '+esc(r.s)+'</small>':' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a href="https://map.kakao.com/link/roadview/${r.y},${r.x}" target="_blank" rel="noopener">로드뷰로 보기 ↗</a>`).openOn(map);
   document.querySelectorAll('.lst tr.on').forEach(t=>t.classList.remove('on'));if(r.i!=null){const t=document.querySelector(`.lst tr[data-i="${r.i}"]`);if(t)t.classList.add('on')}}
 function zoneHTML(){const Z=S.zone;if(!Z||!S.at)return '';const [la,lo]=S.at;
-  if(!Z.length)return `<h3>배정 초등학교 <small>통학구역 밖이에요</small></h3>`;
+  if(!Z.length)return `<h3>배정 초등학교 <small>통학구역 밖이에요</small></h3><p class="znote">학구도 자료 기준이에요 · 실제 배정은 교육지원청에 꼭 확인하세요.</p>`;
   const sch=z=>z[2].map(c=>({n:c[0],x:c[1],y:c[2],d:dist(la,lo,c[2],c[1])}));
   const one=Z.filter(z=>z[1]!=='1'),both=Z.filter(z=>z[1]==='1'&&!/일방/.test(z[0])),opt=Z.filter(z=>z[1]==='1'&&/일방/.test(z[0]));
   const base=z=>{const L=sch(z),f=L.find(r=>z[0].startsWith(r.n.replace(/등학교$/,'')));return f?[f]:L.sort((a,b)=>a.d-b.d).slice(0,1)};   // 일방 : 이름 맨 앞 학교가 기본 학교

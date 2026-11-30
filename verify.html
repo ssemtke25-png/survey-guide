@@ -33,7 +33,7 @@ details button,#up{border:0;border-radius:9px;padding:10px 14px;font-weight:800;
 <div class="bar"><i id="pg"></i></div>
 <div id="sum"></div>
 <table><tbody id="rows"></tbody></table>
-<button id="up" type="button" hidden>결과를 사이트에 올리기</button>
+<button id="up" type="button" hidden>결과를 사이트에 올리기</button> <button id="tokOff" type="button" hidden title="이 기기에 저장된 GitHub 토큰을 지워요">🔒 토큰 지우기</button>
 <div id="msg"></div>
 <details>
 <summary>⚙️ 사이트에 올리기 설정 (처음 한 번)</summary>
@@ -122,10 +122,11 @@ async function putFile(path,text,tok,msg){const H={Authorization:'Bearer '+tok,A
   const r=await fetch(u,{method:'PUT',headers:H,body:JSON.stringify({message:msg,content:b64(text),sha,branch:'main'})});if(!r.ok)throw new Error('GitHub 저장 실패 '+r.status+(r.status===401||r.status===403?' (토큰 권한 확인)':''))}
 $('up').onclick=async()=>{const tok=localStorage.getItem('sg_ghtok');if(!tok||!RESULT)return;$('up').disabled=true;$('msg').textContent='올리는 중…';
   try{await putFile('data/verify/status.json',JSON.stringify(RESULT),tok,`자료 점검 ${RESULT.t} (점검 페이지)`);await putFile('data/verify/last.json',JSON.stringify(CUR,null,1),tok,`자료 점검 지난 값 ${RESULT.t}`);
-    $('msg').textContent='올렸어요. 1~2분 뒤 사이트에 반영돼요.'}catch(e){$('msg').textContent=e.message;$('up').disabled=false}};
+    $('msg').textContent='올렸어요. 1~2분 뒤 사이트에 반영돼요. 다 쓰셨으면 🔒 토큰 지우기를 눌러 두세요.';$('tokOff').hidden=false}catch(e){$('msg').textContent=e.message;$('up').disabled=false}};
 $('tok').value=localStorage.getItem('sg_ghtok')?'••••••••(저장됨)':'';
 $('tokSave').onclick=()=>{const v=$('tok').value.trim();if(!/^(github_pat_|ghp_)/.test(v)){$('msg').textContent='github_pat_ 로 시작하는 토큰을 넣어 주세요.';return}localStorage.setItem('sg_ghtok',v);$('tok').value='••••••••(저장됨)';$('msg').textContent='이 기기에 저장했어요.';if(RESULT)$('up').disabled=false};
-$('tokDel').onclick=()=>{localStorage.removeItem('sg_ghtok');$('tok').value='';$('msg').textContent='토큰을 지웠어요.';$('up').disabled=true};
+$('tokDel').onclick=()=>{localStorage.removeItem('sg_ghtok');$('tok').value='';$('msg').textContent='토큰을 지웠어요. 다음에 올릴 때 ⚙️ 설정에 다시 넣으면 돼요.';$('up').disabled=true;$('tokOff').hidden=true};
+$('tokOff').onclick=()=>$('tokDel').click();$('tokOff').hidden=!localStorage.getItem('sg_ghtok');
 </script>
 </body>
 </html>
