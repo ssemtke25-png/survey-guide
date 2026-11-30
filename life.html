@@ -95,7 +95,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
   <aside>
     <p class="where" id="where">지도를 눌러 주세요<small>누른 자리 반경 안의 생활 시설과 동네 인구를 보여 드려요</small></p>
     <div id="out"></div>
-    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 공영주차장 : 전국주차장정보표준데이터(요금·운영시간은 현장 확인) · 어린이집 : 보육통합정보시스템(정원·현원은 자료 기준일 값) · 지하철 : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
+    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 공영주차장 : 전국주차장정보표준데이터(요금·운영시간은 현장 확인) · 어린이집 : 보육통합정보시스템(정원·현원은 자료 기준일 값) · 전철역(지하철·광역철도) : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
   </aside>
 </main>
 <script src="config.js"></script>
@@ -106,7 +106,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c
 const KEY=(window.VWORLD_KEY||'').trim();
 // 종류 : 순서대로 보여 줌
 const KD=[['pharm','💊','약국','#ec4647'],['clinic','🩺','의원','#f47230'],['hosp','🏥','병원','#d7262b'],['conv','🏪','편의점','#00b894'],['mart','🛒','마트·슈퍼','#257de0'],['food','🥩','정육·반찬·과일','#6a4ce2'],
-  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','지하철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유·충전','#333']];
+  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','전철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유·충전','#333']];
 const KM=Object.fromEntries(KD.map(k=>[k[0],k]));
 const map=L.map('map',{zoomControl:true,minZoom:7,maxZoom:19}).setView([36.5759,128.5056],15);window.__lmap=map;
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
@@ -157,7 +157,7 @@ const ZC={};const pip=(x,y,rings)=>{let ins=false;for(const r of rings)for(let i
 async function zoneAt(la,lo){const k=Math.floor(la*10)+'_'+Math.floor(lo*10);if(!(k in ZC))ZC[k]=await get(`data/life/zone/${k}.json`);
   if(!ZC[k])return null;return ZC[k].filter(z=>z[3].some(p=>pip(lo,la,p)))}
 // 이 자리에서 : 꼭 필요한 곳까지 거리 (좋다·나쁘다 없이 사실만) · 반경 밖이면 15km까지 찾아봄
-const NK=[['conv','편의점'],['bus','버스정류장'],['pharm','약국'],['clinic','의원'],['mart','마트'],['school','초등학교'],['hosp','병원'],['subway','지하철역']];
+const NK=[['conv','편의점'],['bus','버스정류장'],['pharm','약국'],['clinic','의원'],['mart','마트'],['school','초등학교'],['hosp','병원'],['subway','전철역']];
 async function nearAll(la,lo,res){const out={},miss=[];
   for(const [k] of NK){const L=k==='school'?res.school.filter(r=>r.g==='초'):res[k];if(L&&L.length)out[k]=L[0];else miss.push(k)}
   if(k_far(miss,'school')){let b=null;for(const r of SCH){if(r[1][0]!=='초')continue;const d=dist(la,lo,r[3],r[2]);if(d<=15000&&(!b||d<b.d))b={n:r[0],x:r[2],y:r[3],d}}if(b)out.school=b}
