@@ -323,11 +323,20 @@ const norm=t=>String(t||'').replace(/\s|아파트|\(.*?\)/g,'').toLowerCase();
 let cxT=0;$('cxQ').addEventListener('input',()=>{clearTimeout(cxT);cxT=setTimeout(cxFind,180)});
 $('cxQ').addEventListener('focus',()=>{loadNames();if($('cxQ').value.trim())cxFind()});
 document.addEventListener('click',e=>{if(!e.target.closest('.cxs'))$('cxL').hidden=true});
+// 단지 찾기 : 낱말마다 단지 이름이나 지역(시도·시군구·동)에 들어 있으면 · 고른 시군구 → 같은 시도 → 거래 많은 순 · 40곳까지
+const SGGP={};const spOf=c=>c in SGGP?SGGP[c]:(SGGP[c]=sggName(c));
+function findCx(raw,lim){const toks=String(raw||'').trim().split(/\s+/).map(norm).filter(Boolean);if(!toks.length)return {hit:[],tot:0};
+  const selK=S.sel?new Set(keysOf[S.sel]||[S.sel]):null,selS=S.sel?(spOf(S.sel)||{}).s:S.sido;const out=[];
+  for(const r of NAMES_ROWS){const nm=norm(r[0]);if(!toks.some(t=>nm.includes(t)))continue;const sp=spOf(r[1]);
+    if(S.sido&&sp&&sp.s!==S.sido)continue;const rg=norm((sp?sp.s+sp.n:'')+r[3]);if(!toks.every(t=>nm.includes(t)||rg.includes(t)))continue;
+    out.push([(selK&&selK.has(r[1])?2:0)+(selS&&sp&&sp.s===selS?1:0),r])}
+  out.sort((a,b)=>b[0]-a[0]||b[1][6]-a[1][6]);return {hit:out.slice(0,lim).map(x=>x[1]),tot:out.length}}
+let NAMES_ROWS=[];
 async function cxFind(){const q=norm($('cxQ').value),box=$('cxL');if(q.length<2){box.hidden=true;return}
   const rows=await loadNames();box.hidden=false;
   if(!rows.length){box.innerHTML='<div class="none">실거래 자료가 모이면 단지 이름으로 찾을 수 있어요.</div>';return}
-  const hit=[];for(const r of rows){if(norm(r[0]).includes(q)){const sp=sggName(r[1]);if(S.sido&&sp&&sp.s!==S.sido)continue;hit.push(r);if(hit.length>=12)break}}
-  box.innerHTML=hit.length?hit.map((r,i)=>{const sp=sggName(r[1]);return `<button type="button" data-i="${i}"><b>${esc(r[0])}</b><small>${sp?esc(sp.s+' '+sp.n)+' ':''}${esc(r[3])} ${esc(r[4])}${r[5]?' · '+esc(r[5])+'년':''} · 거래 ${r[6]}건</small></button>`}).join(''):'<div class="none">찾는 단지가 없어요. 이름 일부만 넣어 보세요 (예: 래미안, 자이)</div>';
+  NAMES_ROWS=rows;const {hit,tot}=findCx($('cxQ').value,40);
+  box.innerHTML=hit.length?hit.map((r,i)=>{const sp=sggName(r[1]);return `<button type="button" data-i="${i}"><b>${esc(r[0])}</b><small>${sp?esc(sp.s+' '+sp.n)+' ':''}${esc(r[3])} ${esc(r[4])}${r[5]?' · '+esc(r[5])+'년':''} · 거래 ${r[6]}건</small></button>`}).join('')+(tot>hit.length?`<div class="none">${tot.toLocaleString()}곳 중 ${hit.length}곳 · 지역 이름을 같이 넣으면 좁혀져요 (예: 호반 예천)</div>`:''):'<div class="none">찾는 단지가 없어요. 이름 일부만 넣어 보세요 (예: 래미안, 자이)</div>';
   box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;box.hidden=true;$('cxQ').value=hit[+b.dataset.i][0];cxShow(hit[+b.dataset.i])}}
 // 지번 → 좌표 (브이월드 주소 검색, JSONP)
 const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;let vseq=0;
@@ -435,8 +444,8 @@ function cmpChart(L2){const sv=$('cpChart');if(!sv)return;const W=sv.clientWidth
     const hw=h.offsetWidth;h.style.left=(e.clientX+14+hw>innerWidth-8?e.clientX-14-hw:e.clientX+14)+'px';h.style.top=(e.clientY-10)+'px'};
   sv.onmouseleave=()=>{h.style.display='none';h.style.position='absolute';h.style.zIndex='';hl.setAttribute('opacity',0)}}
 async function cpFind(){const q=norm($('cpQ').value),box=$('cpL');if(q.length<2){box.hidden=true;return}const rows=await loadNames();
-  const hit=[];for(const r of rows){if(norm(r[0]).includes(q)){hit.push(r);if(hit.length>=10)break}}
-  box.hidden=false;box.innerHTML=hit.length?hit.map((r,i)=>{const sp=sggName(r[1]);return `<button type="button" data-i="${i}"><b>${esc(r[0])}</b><small>${sp?esc(sp.s+' '+sp.n)+' ':''}${esc(r[3])} ${esc(r[4])}${r[5]?' · '+esc(r[5])+'년':''} · 거래 ${r[6]}건</small></button>`}).join(''):'<div class="none">찾는 단지가 없어요</div>';
+  NAMES_ROWS=rows;const {hit,tot}=findCx($('cpQ').value,40);
+  box.hidden=false;box.innerHTML=hit.length?hit.map((r,i)=>{const sp=sggName(r[1]);return `<button type="button" data-i="${i}"><b>${esc(r[0])}</b><small>${sp?esc(sp.s+' '+sp.n)+' ':''}${esc(r[3])} ${esc(r[4])}${r[5]?' · '+esc(r[5])+'년':''} · 거래 ${r[6]}건</small></button>`}).join('')+(tot>hit.length?`<div class="none">${tot.toLocaleString()}곳 중 ${hit.length}곳 · 지역 이름을 같이 넣으면 좁혀져요 (예: 호반 예천)</div>`:''):'<div class="none">찾는 단지가 없어요</div>';
   box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const r=hit[+b.dataset.i];cmpAdd({n:r[0],sgg:r[1],umd:r[2],umdNm:r[3],jb:r[4],by:r[5]})}}
 addEventListener('resize',()=>{if(CMPON&&CMP.length)cmpRender()});
 if(CMP.length)$('bCmp').textContent=`단지 비교 ${CMP.length}`;

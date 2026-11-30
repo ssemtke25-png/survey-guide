@@ -77,7 +77,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .rvb{display:inline-block;vertical-align:middle;font-size:12.5px;font-weight:700;color:var(--blue);border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:4px;text-decoration:none;white-space:nowrap}.rvb:hover{border-color:var(--blue)}
 .bl{padding:4px 0;border-top:1px dashed var(--line)}.bl:first-of-type{border-top:0}.bl span{color:var(--mut);font-size:13px}
 .mv summary{cursor:pointer;list-style:none}.mv summary::-webkit-details-marker{display:none}.mv table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.mv th{color:var(--mut);font-weight:400;text-align:left;border-bottom:1px solid var(--line);padding:3px 2px}.mv td{padding:3px 2px;border-bottom:1px dashed var(--line);vertical-align:top}.mv td:not(:nth-child(2)),.mv th{white-space:nowrap}.mv td:nth-child(2){padding:3px 6px}
-.cost{padding:2px 0 14px}.sh .mock{color:var(--red);font-weight:800;font-size:13px}.dealk{font-size:13.5px;color:var(--mut);margin:4px 0 0}.dealk b{color:var(--ink)}.cost .dealin em{flex-basis:100%;font-style:normal;font-size:12.5px;color:#b7791f;font-weight:700}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
+.cost{padding:2px 0 14px}.sh .mock,.costh .mock{color:var(--red);font-weight:800;font-size:13px}h2.costh{color:var(--ink);font-size:16px;margin:18px 0 4px}.dealk{font-size:13.5px;color:var(--mut);margin:4px 0 0}.dealk b{color:var(--ink)}.cost .dealin em{flex-basis:100%;font-style:normal;font-size:12.5px;color:#b7791f;font-weight:700}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
 .cost .dealin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;font-size:13.5px;color:var(--mut)}.cost .dealin input{flex:1;min-width:120px;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;font-weight:700;text-align:right;color:var(--ink)}.cost .dealin small{flex-basis:100%;font-size:12px}
 .crow{display:grid;grid-template-columns:104px 1fr;column-gap:8px;padding:6px 0;border-top:1px dashed var(--line);align-items:baseline}.crow span{color:var(--mut);font-size:13.5px}.crow b{font-size:17px}.crow small{grid-column:2;color:var(--mut);font-size:12px;line-height:1.5}
 #wxNote{overflow:hidden}#wxNote .wxm{float:right;width:54px;margin:-4px 0 0 8px}#wxNote .wxm .msc{width:54px;height:auto}
@@ -207,7 +207,7 @@ tr.sum td{font-weight:900}
 .jump a.on{background:var(--ink);color:#fff}
 .sh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-left:5px solid var(--red);padding-left:10px;margin:26px 0 8px;scroll-margin-top:60px}
 .sh h2{margin:0;font-size:19px;font-weight:900}.sh span{color:var(--mut);font-size:12.5px}
-.sh.a{border-color:#257de0}.sh.s{border-color:#0e7a4a}.sh.c{border-color:#b7791f}
+.sh.a{border-color:#257de0}.sh.d{border-color:#b7791f}.sh.s{border-color:#0e7a4a}.sh.c{border-color:#b7791f}
 h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 @media(min-width:861px),(orientation:landscape){.side{position:relative}}
 
@@ -280,15 +280,18 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <p class="sub">지도에서 내 땅을 콕 누르면 공시지가·용도지역부터 측량 수수료, 신청하는 곳까지 알려 드려요.</p>
     <div class="warn"><b>지도의 선은 참고용이에요 <button type="button" class="qm" data-g="cad" aria-label="연속지적도 설명">?</button></b>지도에 보이는 선은 연속지적도로, 법적 효력이 있는 지적도가 아니에요. 실제 경계는 지적측량을 해야 정확히 알 수 있어요.</div>
 
-    <nav class="jump" id="jump" aria-label="이 칸 안에서 바로 가기"><a href="#secLand" data-s="secLand" class="on">🗺️ 땅 정보</a><a href="#secArea" data-s="secArea">🏘️ 이 동네</a><a href="#secSurvey" data-s="secSurvey">📐 측량</a></nav>
+    <nav class="jump" id="jump" aria-label="이 칸 안에서 바로 가기"><a href="#secLand" data-s="secLand" class="on">🗺️ 땅 정보</a><a href="#secDeal" data-s="secDeal">💰 실거래</a><a href="#secArea" data-s="secArea">🏘️ 이 동네</a><a href="#secSurvey" data-s="secSurvey">📐 측량</a></nav>
     <div class="sh" id="secLand"><h2>땅 정보</h2><span>지번·용도지역·공시지가·건물</span></div>
     <div class="infobox" id="landInfo"></div>
     <div class="vsl" id="vsLine" hidden></div>
 
-    <div class="sh a" id="secArea"><h2>이 동네</h2><span>아파트 실거래·땅값 변동률·전통시장·가볼 만한 곳</span></div>
+    <div class="sh d" id="secDeal"><h2>실거래</h2><span>아파트 실거래·땅값 변동률·중개보수</span></div>
+    <div class="infobox" id="dealInfo"></div>
+    <div id="costBox"></div>
+
+    <div class="sh a" id="secArea"><h2>이 동네</h2><span>전통시장·가볼 만한 곳</span></div>
     <div class="infobox" id="areaInfo"></div>
 
-    <div id="costBox"></div>
     <div class="sh s" id="secSurvey"><h2>측량</h2><span>필요한 측량·예상 수수료·신청하는 곳</span></div>
     <div class="warn" id="wxNote" hidden></div>
     <h2 class="sub2">무슨 일인지 골라 주세요</h2>
@@ -453,7 +456,8 @@ document.addEventListener('click',e=>{const a=e.target.closest('.tour [data-go]'
   if(window.__showTab&&!__MOB()){window.__tourAt=at;window.__showTab('tour')}else location.href='tour.html'+(at?'#'+at:'')});
 // 실거래 자료 : data/apt/{시군구}/{읍면동}.json (전국). 예전 경북 한 파일(data/apt/{시군구}.json)도 읽음
 const aptGet=u=>APT_CACHE[u]||(APT_CACHE[u]=fetch(u).then(r=>r.ok?r.json():null).catch(()=>null));
-async function aptInfo(p){if(!APT_ON||!p.pnu)return;if(p.pnu[10]==='2')return;const sgg=p.pnu.slice(0,5),umd=p.pnu.slice(5,10);
+async function aptInfo(p){try{await aptInfo0(p)}finally{p.aptDone=true}}
+async function aptInfo0(p){if(!APT_ON||!p.pnu)return;if(p.pnu[10]==='2')return;const sgg=p.pnu.slice(0,5),umd=p.pnu.slice(5,10);
   // 구가 새로 생긴 시(화성 등)는 예전 시 코드(끝자리 0)로 모은 거래도 함께 봄
   const tries=[`data/apt/${sgg}/${umd}.json`];if(sgg[4]!=='0')tries.push(`data/apt/${sgg.slice(0,4)}0/${umd}.json`);tries.push(`data/apt/${sgg}.json`);
   const ds=(await Promise.all(tries.map(aptGet))).filter(d=>d&&d.rows);if(!ds.length)return;
@@ -566,7 +570,7 @@ function costRows(p,v){const K=dealKind(p);if(!v)return '';
   return `<div class="crow"><span>중개보수</span><b>최대 ${won(B.fee)}</b><small>${B.how} · 부가세 별도 · 파는 사람·사는 사람 각각</small></div>
   <div class="crow"><span>취득세</span><b>${won(A.tax)}</b><small>${A.how}${K.k==='ofs'?' · 오피스텔은 주택 외 세율':''}${K.shed?' · 땅 위 건물(창고 등) 값은 4.6%로 따로 계산돼요':''}</small></div>`}
 function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0;
-  return `<div class="sh c" id="secCost"><h2>중개보수 및 취득세</h2><span class="mock">모의계산</span></div>
+  return `<h2 class="sub2 costh" id="secCost">중개보수 및 취득세 <span class="mock">모의계산</span></h2>
   <div class="cost"><div class="dealk">이 땅 : <b>${esc(K.lab)}</b> · 사고팔 때(매매) 기준${K.k==='house'?' · 집과 땅을 한 덩어리로 계산해요':''}</div>
   <label class="dealin">거래 금액<input id="dealV" type="text" inputmode="numeric" placeholder="예) 150,000,000" value="${v?v.toLocaleString():''}"><span>원</span><em>* ${rateTag(K)}</em></label>
   <div id="costRows">${costRows(p,v)}</div>
@@ -596,9 +600,13 @@ function infoHTML(){
     +(p&&p.xiFail?`<div class="hint" style="margin-top:8px">건물·토지 특성·이동 연혁을 브이월드에서 못 받아 왔어요. <button type="button" class="linkb" id="xiRetry" style="text-decoration:underline;color:var(--blue);background:none;border:0;padding:0;font:inherit;cursor:pointer">다시 받아 오기</button></div>`:'')
     +(p&&p.probe?`<details class="hist" open><summary>API 점검 결과 (probe)</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:340px;overflow:auto">${esc(p.probe)}</pre></details>`:'')
     :emptyHTML()}
-function areaHTML(){const p=S.parcel;if(!p)return `<div class="empty">땅을 고르면 그 동네 아파트 실거래, 가까운 전통시장, 근처 가볼 만한 곳이 여기에 나와요.</div>`;
-  const a=p.apt?aptHTML(p.apt):'',t=p.tour&&p.tour.length?tourHTML(p.tour):'',m=p.mkt&&p.mkt.length?mktHTML(p.mkt):'',rb=p.reb&&window.REB?REB.html(p.reb,'우리 동네 땅값 변동률'):'';
-  return (a||'')+(rb||'')+(m||'')+(t||'')||`<div class="empty">이 땅 근처 정보를 찾는 중이에요… 없으면 위쪽 탭의 <b>아파트 거래</b>·<b>가볼 만한 곳</b>에서 넓게 볼 수 있어요.</div>`}
+// 실거래 : 이 땅이 아파트면 그 단지 거래 · 우리 동네 땅값 변동률 (중개보수는 아래 costBox)
+function dealHTML(){const p=S.parcel;if(!p)return `<div class="empty">땅을 고르면 아파트 실거래, 우리 동네 땅값 변동률, 중개보수·취득세 모의계산이 여기에 나와요.</div>`;
+  const a=p.apt?aptHTML(p.apt):!p.aptDone?'':`<div class="hint">이 땅에는 아파트 매매 신고가 없어요 · 동네 아파트 거래는 위쪽 <b>아파트</b> 탭에서 볼 수 있어요</div>`,rb=p.reb&&window.REB?REB.html(p.reb,'우리 동네 땅값 변동률'):'';
+  return a+rb}
+function areaHTML(){const p=S.parcel;if(!p)return `<div class="empty">땅을 고르면 가까운 전통시장, 근처 가볼 만한 곳이 여기에 나와요.</div>`;
+  const t=p.tour&&p.tour.length?tourHTML(p.tour):'',m=p.mkt&&p.mkt.length?mktHTML(p.mkt):'';
+  return (m||'')+(t||'')||`<div class="empty">이 땅 근처 정보를 찾는 중이에요… 없으면 위쪽 탭의 <b>가볼 만한 곳</b>에서 넓게 볼 수 있어요.</div>`}
 function pBoxHTML(){
   const p=S.parcel;
   const head=p?'':`<div class="empty">땅을 고르기 전이라 아래는 예시 값이에요.</div>`;
@@ -655,7 +663,7 @@ function bindInputs(){
 function render(){
   if(window.__split){const multi=S.kind==='split'||(S.kind==='stat'&&S.st==='area');if(!multi&&(window.__split.lines.length||window.__split.on))window.__split.clear()}
   for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k===S.kind);
-  $('landInfo').innerHTML=infoHTML();$('areaInfo').innerHTML=areaHTML();if($('costBox')&&!$('costBox').contains(document.activeElement))$('costBox').innerHTML=S.parcel?costHTML(S.parcel):'';$('pBox').innerHTML=pBoxHTML();bindInputs();sheetHead();
+  $('landInfo').innerHTML=infoHTML();$('dealInfo').innerHTML=dealHTML();$('areaInfo').innerHTML=areaHTML();if($('costBox')&&!$('costBox').contains(document.activeElement))$('costBox').innerHTML=S.parcel?costHTML(S.parcel):'';$('pBox').innerHTML=pBoxHTML();bindInputs();sheetHead();
   for(const b of $('lands').children)b.setAttribute('aria-pressed',b.dataset.l===S.land);
   const K=KINDS.find(o=>o.k===S.kind);
   $('nextT').textContent=K.n+' 다음에 할 일';$('next').innerHTML=K.next.map(t=>`<li>${esc(t)}</li>`).join('');
@@ -1291,7 +1299,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='133';
+const PAGEV='134';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1315,7 +1323,7 @@ const PAGEV='133';
 </script>
 <script>
 // 바로가기 : 누르면 그 제목으로 부드럽게 내려가고, 스크롤하면 지금 보는 덩어리에 불이 들어옴
-(()=>{const side=document.getElementById('side'),nav=document.getElementById('jump');if(!side||!nav)return;const ids=['secLand','secArea','secSurvey'];
+(()=>{const side=document.getElementById('side'),nav=document.getElementById('jump');if(!side||!nav)return;const ids=['secLand','secDeal','secArea','secSurvey'];
   // 붙는 자리 : PC는 창 탭(42px) 바로 밑, 휴대폰은 시트 머리 바로 밑
   const place=()=>{const pt=parseFloat(getComputedStyle(side).paddingTop)||0,hd=document.getElementById('sheetHd'),mob=__MOB();
     nav.style.top=(mob?((hd&&hd.offsetHeight)||0):42-pt)+'px'};place();addEventListener('resize',place);
