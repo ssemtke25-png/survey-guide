@@ -151,7 +151,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 @media (max-width:860px){#cmp{position:fixed;inset:0;z-index:3000;padding:14px 12px calc(84px + env(safe-area-inset-bottom))}#cmp .cpa{flex:1 1 100%}#cpChart{height:240px}#cmp .cpt th{width:64px}#cmp .cpt th,#cmp .cpt td{padding:7px 6px;font-size:13px}}
 .perm{position:fixed;z-index:2500;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;flex-direction:column;min-width:96px;overflow:hidden}
 .perm[hidden]{display:none}.perm button{border:0;background:#fff;padding:9px 14px;text-align:left;font-weight:700;cursor:pointer}.perm button+button{border-top:1px solid var(--line)}.perm button:hover{background:var(--panel)}.perm button[disabled]{color:#b5bccb;cursor:default;background:#fff}.perm button[aria-pressed=true]{color:var(--red)}
-</style>
+.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}</style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
 </head>
@@ -159,7 +159,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script>if(window.self!==window.top)document.documentElement.classList.add('embed')</script>
 <header>
   <h1><a href="./" title="내땅 보이소 처음 화면으로">내땅 보이소</a></h1>
-  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html" aria-current="page">아파트</a><a href="tour.html">관광</a><a href="life.html">생활</a></nav>
+  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html" aria-current="page">아파트</a><a href="tour.html">관광 <small class="en">Tour</small></a><a href="life.html">생활</a></nav>
 </header>
 <div class="filters">
   <span class="cxs"><input id="cxQ" type="search" placeholder="🔍 아파트 이름으로 찾기" autocomplete="off" aria-label="아파트 이름으로 찾기"><div class="cxl" id="cxL" hidden></div></span>
@@ -168,7 +168,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   <span><label>지도 색</label><span class="seg" id="fMet"><button data-v="c" aria-pressed="true">거래량</button><button data-v="m">평당 가격</button><button data-v="x" id="bCmp">단지 비교</button></span></span>
 </div>
 <div class="sample" id="sampleBar" hidden>예시 데이터로 만든 화면이에요. 실제 거래 자료가 다 모이면 자동으로 바뀌어요.</div>
-<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html" aria-current="page">🏢<span>아파트</span></a><a href="tour.html">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html" aria-current="page">🏢<span>아파트</span></a><a href="tour.html">🧭<span>관광 <small class="en">Tour</small></span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
   <div class="mapbox"><button type="button" class="sidetog" id="bSide" aria-label="오른쪽 칸 접기" title="오른쪽 칸 접기/펴기">›</button><div id="map" role="img" aria-label="시군구별 아파트 거래 지도"></div><section id="cmp" hidden aria-label="아파트 단지 비교"></section><div class="legend" id="legend"></div><div class="hover" id="hover"></div></div>
   <aside>

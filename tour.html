@@ -67,7 +67,7 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .cn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#d7262b;color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}.cn.l{background:#f2a600;font-size:15px}
 .it:first-of-type{border-top:0}
 .it:hover b{text-decoration:underline}
-.it img,.it .ni{width:84px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:var(--panel)}
+.it img,.it .ni{width:84px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:var(--panel)}.ni{display:inline-flex;align-items:center;justify-content:center;font-size:26px;line-height:1;opacity:.55}.cs .ni{font-size:20px}
 .it .tt{font-size:14px;line-height:1.45}
 .it small{color:var(--mut);font-size:12px;display:block}
 .it .o{color:var(--mut);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -141,7 +141,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 @media (prefers-reduced-motion:reduce){.gd.go .gf svg{animation:none!important}}
 @media (max-width:860px){.gd .gf svg{width:46px;height:58px}.gd .gf figure:nth-child(2) svg{width:52px;height:66px}.gd ol{font-size:13.5px}}
 .dkc{border-color:#0047a0;color:#0047a0}.dkc:hover{background:#eef4fc}.dkp .dk{margin:0;padding:0;border:0}.dkp .dk h3{font-size:16px}
-</style>
+.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}</style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
 </head>
@@ -149,13 +149,13 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script>if(window.self!==window.top)document.documentElement.classList.add('embed')</script>
 <header>
   <h1><a href="./" title="내땅 보이소 처음 화면으로">내땅 보이소</a></h1>
-  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html">아파트</a><a href="tour.html" aria-current="page">관광</a><a href="life.html">생활</a></nav>
+  <nav class="tabs" aria-label="화면 고르기"><a href="./">내 땅</a><a href="apt.html">아파트</a><a href="tour.html" aria-current="page">관광 <small class="en">Tour</small></a><a href="life.html">생활</a></nav>
 </header>
 <div class="filters">
   <span><label for="fSido">지역</label><select id="fSido"></select> <select id="fSgg"><option value="">시군구 고르기</option></select></span>
   <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span> <button class="chip mkc" id="bMkt" aria-pressed="true">🏮 전통시장</button> <button class="chip dkc" id="bDokdo" type="button" title="독도로 가기 · 경상북도 울릉군 울릉읍 독도리">🏝️ 독도</button> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 추천 코스</button>
 </div>
-<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
+<nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광 <small class="en">Tour</small></span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
   <div class="mapbox"><button type="button" class="sidetog" id="bSide" aria-label="오른쪽 칸 접기" title="오른쪽 칸 접기/펴기">›</button><div id="map" role="application" aria-label="관광지 지도"></div><div class="note" id="note" hidden></div></div>
   <aside>
@@ -173,6 +173,8 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 사진이 없는 곳 : 빈 칸 대신 종류 그림 (관광공사 자료에 사진이 원래 없는 곳 · 주로 작은 식당)
+const NIE={'12':'🏞️','14':'🏛️','28':'🚴','39':'🍽️'};
 const KEY=(window.VWORLD_KEY||'').trim(),TY={'12':'관광지','14':'문화시설','28':'레포츠','39':'맛집'},COL={'12':'#257de0','14':'#f47230','28':'#00b894','39':'#f2a600'};
 const MINZ=10,on=new Set(['12','14','28','39']);
 const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxZoom:18}).setView([36.5759,128.5056],11);window.__lmap=map;
@@ -236,7 +238,7 @@ async function load(){const z=map.getZoom(),my=++seq;
     m._k=key;m.on('click',()=>openPop(r,m instanceof L.Marker));m.addTo(layer);mk[id]=m}
   if(want){const r=items.find(x=>x.id===want);if(r)openPop(r,!!(mk[want] instanceof L.Marker));want=null}
   $('cnt').textContent=items.length?`이 화면에 ${items.length.toLocaleString()}곳 · 지도 가운데에서 가까운 순`:'이 화면에는 관광지 자료가 없어요';
-  $('list').innerHTML=items.slice(0,80).map(r=>`<div class="it" data-id="${esc(r.id)}">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni'}))">`:'<span class="ni"></span>'}<span class="tt"><b>${esc(r.t)}</b><small><span class="dot" style="background:${COL[r.ty]}"></span>${TY[r.ty]||''} · ${esc(r.a)}</small>${r.u&&(r.u.t||r.u.r)?`<span class="uline">${r.u.t?'⏰ '+esc(r.u.t.slice(0,40)):''}${r.u.t&&r.u.r?' · ':''}${r.u.r?'쉬는 날 '+esc(r.u.r.slice(0,24)):''}</span>`:''}${r.o?`<span class="o">${esc(r.o)}</span>`:''}${r.hp?`<a class="hp" href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}</span></div>`).join('')+(items.length>80?`<p class="cnt">외 ${items.length-80}곳은 지도를 더 확대하면 보여요</p>`:'')}
+  $('list').innerHTML=items.slice(0,80).map(r=>`<div class="it" data-id="${esc(r.id)}">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni',textContent:'${NIE[r.ty]||'📍'}'}))">`:`<span class="ni">${NIE[r.ty]||'📍'}</span>`}<span class="tt"><b>${esc(r.t)}</b><small><span class="dot" style="background:${COL[r.ty]}"></span>${TY[r.ty]||''} · ${esc(r.a)}</small>${r.u&&(r.u.t||r.u.r)?`<span class="uline">${r.u.t?'⏰ '+esc(r.u.t.slice(0,40)):''}${r.u.t&&r.u.r?' · ':''}${r.u.r?'쉬는 날 '+esc(r.u.r.slice(0,24)):''}</span>`:''}${r.o?`<span class="o">${esc(r.o)}</span>`:''}${r.hp?`<a class="hp" href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}</span></div>`).join('')+(items.length>80?`<p class="cnt">외 ${items.length-80}곳은 지도를 더 확대하면 보여요</p>`:'')}
 $('list').onclick=e=>{if(e.target.closest('a'))return;const it=e.target.closest('.it');if(!it)return;const m=mk[it.dataset.id];if(!m)return;want=it.dataset.id;const z=Math.max(map.getZoom(),14);if(map.getCenter().distanceTo(m.getLatLng())<1&&map.getZoom()===z){openPop(items.find(x=>x.id===it.dataset.id),m instanceof L.Marker);want=null}else map.setView(m.getLatLng(),z)};
 document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank');if(w){try{w.opener=null}catch(_){}}else location.href=a.href},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.pop a,.it a.hp');if(a&&window.__T)__T('관광 링크',{어디로:a.textContent.includes('홈페이지')?'공식 홈페이지':'카카오맵'})},true);
@@ -286,7 +288,7 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
     if(lg[0]==='walk')return `<div class="cg">🚶 걸어서 약 ${lg[1]}분 · ${link}</div>`;
     if(lg[1]==null)return `<div class="cg">🥾 차가 못 들어가는 길이에요 · 걸어서 약 ${Math.max(5,Math.round(m*1.4/67/5)*5)}분 (${(m*1.4/1000).toFixed(1)}km 어림) · ${link}</div>`;
     tot+=lg[1];src.add(lg[4]||'kakao');return `<div class="cg">🚗 차로 약 ${lg[1]}분${lg[2]?` · ${lg[2]}km`:''}${lg[4]==='osm'?' <i class="osm">오픈스트리트맵</i>':lg[4]==='guess'?' (어림)':''} · ${link}</div>`};
-  const E=!!crsEdit,rows=R.map((r,i)=>`<div class="cs" data-i="${i}"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span class="ni"></span>'}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a.replace(/^경상북도\s*/,''))}</small>${E?`<span class="ce"><button type="button" data-a="up" data-i="${i}" ${i?'':'disabled'}>↑</button><button type="button" data-a="dn" data-i="${i}" ${i<R.length-1?'':'disabled'}>↓</button><button type="button" data-a="rm" data-i="${i}">✕ 빼기</button></span>`:''}</span></div>${leg(i)}`).join('');
+  const E=!!crsEdit,rows=R.map((r,i)=>`<div class="cs" data-i="${i}"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="ni">${NIE[r.ty]||'📍'}</span>`}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a.replace(/^경상북도\s*/,''))}</small>${E?`<span class="ce"><button type="button" data-a="up" data-i="${i}" ${i?'':'disabled'}>↑</button><button type="button" data-a="dn" data-i="${i}" ${i<R.length-1?'':'disabled'}>↓</button><button type="button" data-a="rm" data-i="${i}">✕ 빼기</button></span>`:''}</span></div>${leg(i)}`).join('');
   const how=[...src].map(s=>s==='kakao'?'카카오 길찾기':s==='osm'?'오픈스트리트맵':'직선 어림').join('·');
   const title=c.kind==='rec'?`${esc(c.sgg)} · ${esc(c.t)}`:esc(c.t);
   const bar=E?`<div class="ebar">${c.kind==='new'?'🧭 새 코스 짜는 중 · 가고 싶은 동네로 지도를 옮기고, 관광지·맛집을 눌러 <b>＋ 코스에 넣기</b>':'✏️ 고치는 중 · 지도에서 관광지·맛집을 누르면 <b>＋ 코스에 넣기</b>가 나와요'}<div><button type="button" class="cbtn pri" id="cSave">저장하기</button><button type="button" class="cbtn" id="cCancel">그만두기</button></div></div>`
