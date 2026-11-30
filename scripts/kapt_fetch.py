@@ -5,7 +5,7 @@
 # 사용법 : python scripts/kapt_fetch.py        (매일 : 한도 안에서 못 받은 단지부터 · 받은 지 120일 지난 단지는 다시)
 # 결과   : data/apt/kapt/{시군구}.json  rows = [단지코드, 단지명, 읍면동코드, 지번, 세대수, 동수, 사용승인일, 주차지상, 주차지하, 난방, 승강기, CCTV, 분양형태]
 #          data/apt/kapt/_all.json      전체 (이어 받기용)
-import os, re, sys, json, time, datetime, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+import os, re, sys, json, time, datetime, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
 import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -16,8 +16,9 @@ MINUTES = float(os.environ.get('KAPT_MINUTES', '150'))
 REFRESH = 120                                              # 받은 지 이만큼 지난 단지는 다시
 T0 = time.time()
 # 주소가 바뀐 적이 있어 버전이 여럿 : 되는 주소를 처음에 골라 씀
-LIST = ['https://apis.data.go.kr/1613000/AptListService3/getSigunguAptList3', 'https://apis.data.go.kr/1613000/AptListService2/getSigunguAptList',
-        'http://apis.data.go.kr/1613000/AptListService3/getSigunguAptList3']
+#   2026 현재 : 단지 목록은 4판(AptListService4), 기본·상세는 V5 · 옛 주소(목록 3판 등)는 400 '없는 서비스'로 응답
+LIST = ['https://apis.data.go.kr/1613000/AptListService4/getSigunguAptList4', 'https://apis.data.go.kr/1613000/AptListService3/getSigunguAptList3',
+        'http://apis.data.go.kr/1613000/AptListService4/getSigunguAptList4']
 BASS = [f'https://apis.data.go.kr/1613000/AptBasisInfoServiceV{v}/getAphusBassInfoV{v}' for v in (5, 4, 3)]
 DTL = [f'https://apis.data.go.kr/1613000/AptBasisInfoServiceV{v}/getAphusDtlInfoV{v}' for v in (5, 4, 3)]
 calls = {'list': 0, 'bass': 0, 'dtl': 0}
@@ -56,6 +57,15 @@ def get(kind, url, **p):
         calls[kind] += 1
         try:
             raw = urllib.request.urlopen(url + '?' + q, timeout=30).read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            body = ''
+            try: body = e.read().decode('utf-8', 'replace')
+            except Exception: pass
+            if e.code == 429 or 'LIMITED' in body or 'EXCEEDS' in body: raise Stop(f'{kind} 한도')
+            reason = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', body))[:200]
+            print(f'  {kind} HTTP {e.code} :', reason or '(본문 없음)', flush=True)
+            if 400 <= e.code < 500: return None      # 주소·키 문제는 다시 해도 같음 → 바로 다음 주소로
+            time.sleep(2 + 4 * t); continue
         except Exception as e:
             if '429' in str(e): raise Stop('429 한도')
             print('  재시도', kind, e, flush=True); time.sleep(2 + 4 * t); continue
