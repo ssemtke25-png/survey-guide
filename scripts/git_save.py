@@ -1,5 +1,5 @@
 # 받은 자료를 GitHub에 올리는 마무리 단계 (윈도·리눅스 어디서나 똑같이 돌아가요)
-#   python scripts/git_save.py apt | store | market
+#   python scripts/git_save.py apt | store | market | kapt | parking | childcare
 import datetime, os, subprocess, sys
 
 JOBS = {
@@ -7,6 +7,8 @@ JOBS = {
     'store':  ('생활 시설 갱신',       ['data/life']),
     'market': ('전통시장',             ['data/market.json']),
     'kapt':   ('아파트 단지 정보 갱신', ['data/apt/kapt']),
+    'parking': ('공영주차장 갱신',     ['data/life/p', 'data/life/p_index.json']),
+    'childcare': ('어린이집 갱신',     ['data/life/k', 'data/life/k_index.json']),
 }
 
 def git(*a, ok=False):

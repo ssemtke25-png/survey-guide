@@ -361,7 +361,7 @@ const vwFind=q=>new Promise(res=>{if(!KEY)return res(null);const cb='__cx'+(++vs
   sc.onerror=()=>{clearTimeout(t);res(null)};
   sc.src='https://api.vworld.kr/req/search?'+new URLSearchParams({service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'1',page:'1',query:q,type:'address',category:'parcel',format:'json',errorformat:'json',key:KEY,domain:DOMAIN,callback:cb});document.head.appendChild(sc)});
 let PIN=null;
-async function cxShow(r){window.__T&&__T('아파트 단지 찾기');const [n,sgg,umd,umdNm,jb,by]=r,sp=sggName(sgg);
+async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파트 단지 찾기');const [n,sgg,umd,umdNm,jb,by]=r,sp=sggName(sgg);
   const d=await get(`data/apt/${sgg}/${umd||'00000'}.json`),rows=(d&&d.rows||[]).filter(x=>!x.c&&x.jb===jb&&x.n===n).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   const addr=`${sp?SIDO_FULL[sp.s]+' '+sp.n.replace(/^(.+시)(.+구)$/,'$1 $2'):''} ${umdNm} ${jb}`.trim();
   // 지도 : 그 시군구를 고르고 단지 자리에 이름표
@@ -470,7 +470,7 @@ if(!goHash()){draw();fit()}
 })();
 
 // 오른쪽 칸 접기·펴기 (내 땅 탭과 같은 방식)
-{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
+{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};window.__sideOpen=()=>{if(document.body.classList.contains('sideoff'))set(false)};}   // 접어 둔 채로 지도에서 무엇을 누르면 칸을 다시 펴서 보여 줌
 </script>
 <script src="dokdo.js"></script>
 <script>(function t(n){if(window.DOKDO&&window.__lmap)return DOKDO.layer(window.__lmap,{zoom:8.5,card:true});if(n<60)setTimeout(()=>t(n+1),250)})(0)</script>

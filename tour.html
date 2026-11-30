@@ -63,7 +63,7 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .sfoot{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:12.5px;color:#555}.sfoot svg{width:92px;height:92px;flex:none}.sfoot>span:empty{display:none}#sKM{margin-left:auto}
 .sumBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.sumBtns button{border:1.5px solid #111;background:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}.sumBtns #sumPrint{background:#111;color:#fff}
 @media print{@page{size:A4;margin:12mm}body>*:not(#sumModal){display:none!important}#sumModal{position:static;background:none;padding:0;overflow:visible}.sumIn{max-width:none;padding:0;border-radius:0}.sumBtns{display:none}}
-.cnote{background:#fff7e0;border-left:3px solid #f2a600;padding:7px 10px;margin:4px 0 10px;font-size:13.5px;line-height:1.5}.cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
+.cnote{background:#fff7e0;border-left:3px solid #f2a600;padding:7px 10px;margin:4px 0 10px;font-size:13.5px;line-height:1.5}.pkn{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.pkn h4{margin:0 0 6px;font-size:14px}.pkr{padding:5px 0;font-size:13.5px}.pkr span{color:var(--mut);font-size:12.5px}.pkr small{display:block;color:var(--mut);font-size:12px}.pkr a{font-size:12.5px}.pkh{color:var(--mut);font-size:11.5px;margin:4px 0 0}.cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
 .cn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#d7262b;color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}.cn.l{background:#f2a600;font-size:15px}
 .it:first-of-type{border-top:0}
 .it:hover b{text-decoration:underline}
@@ -163,7 +163,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
     <div id="crs" hidden></div>
     <div id="lst"><div id="guide"></div><p class="cnt" id="cnt"></p>
     <div id="list"></div></div>
-    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 한국관광공사 국문 관광정보(공공누리) · 위치·소개는 관광공사 자료 기준이에요 · 맛집은 관광공사가 소개한 음식점이며 영업 여부는 바뀔 수 있어요 · 누르면 지도에서 보여 주고, 카카오맵으로 길찾기를 할 수 있어요</div>
+    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 한국관광공사 국문 관광정보(공공누리) · 공영주차장 : 전국주차장정보표준데이터 · 위치·소개는 관광공사 자료 기준이에요 · 맛집은 관광공사가 소개한 음식점이며 영업 여부는 바뀔 수 있어요 · 누르면 지도에서 보여 주고, 카카오맵으로 길찾기를 할 수 있어요</div>
   </aside>
 </main>
 <div id="kmModal" hidden><div class="kmIn" id="kmBody"></div></div>
@@ -203,11 +203,19 @@ const layer=L.layerGroup().addTo(map),mk={};let items=[],seq=0,want=null;
 // 설명창은 점·사진과 따로 지도에 띄움 → 지도를 옮기거나 확대해도 그대로 있고, 다른 곳을 누르거나 X를 눌러야 바뀜/닫힘
 // 관광지를 누르면 : 지도는 그대로 두고 오른쪽 칸에 자세한 설명 · ✕(또는 ← 목록)를 누르면 원래 목록으로
 const SEL=L.circleMarker([0,0],{radius:30,weight:4,color:'#d7262b',fill:false,interactive:false});let selId=null;
-function openPop(r,photo){if(!r)return;window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;
+function openPop(r,photo){if(!r)return;window.__sideOpen&&__sideOpen();window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;
   SEL.setLatLng([r.y,r.x]).setRadius(photo?30:12);if(!map.hasLayer(SEL))SEL.addTo(map);
   if(!map.getBounds().pad(-.1).contains([r.y,r.x]))map.panTo([r.y,r.x]);
   const inC=crsEdit&&crsEdit.some(x=>x[0]===r.id);$('det').innerHTML=`<button type="button" class="back" id="detX">← ${crsOn?'코스로':'목록으로'}</button>${crsEdit?(inC?'<p class="sub">이미 코스에 들어 있어요</p>':'<button type="button" class="cbtn pri" id="detAdd">＋ 코스에 넣기</button>'):''}${popHTML(r)}`;$('det').hidden=false;$('lst').hidden=true;$('crs').hidden=true;
-  document.querySelector('aside').scrollTop=0;$('detX').onclick=closeDet;if($('detAdd'))$('detAdd').onclick=()=>addStop(r)}
+  document.querySelector('aside').scrollTop=0;$('detX').onclick=closeDet;if($('detAdd'))$('detAdd').onclick=()=>addStop(r);
+  parkNear(r).then(h=>{if(h&&selId===r.id&&!$('det').hidden){const d=document.createElement('div');d.className='pkn';d.innerHTML=h;$('det').appendChild(d)}})}
+// 가까운 공영주차장 : 생활 탭과 같은 칸 파일(data/life/p) · 1km 안에서 가까운 곳 2곳까지 (요금·운영시간은 바뀔 수 있어 현장 확인 안내)
+const PKC={},pkCell=k=>PKC[k]||(PKC[k]=fetch(`data/life/p/${k}.json`).then(x=>x.ok?x.json():[]).catch(()=>[]));
+async function parkNear(r){const ci=Math.floor(r.y*20),cj=Math.floor(r.x*20),ks=[];for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)ks.push(i+'_'+j);
+  const all=(await Promise.all(ks.map(pkCell))).flat().map(p=>({p,d:dm(r,{x:p[2],y:p[3]})})).filter(o=>o.d<=1000).sort((a,b)=>a.d-b.d).slice(0,2);
+  if(!all.length)return '';const dk=d=>d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km';
+  return `<h4>🅿️ 가까운 공영주차장</h4>`+all.map(({p,d})=>`<div class="pkr"><b>${esc(p[0])}</b> <span>${dk(d)}</span>${p[5]?`<small>${esc(p[5])}</small>`:''}<a href="https://map.kakao.com/link/map/${encodeURIComponent(p[0])},${p[3]},${p[2]}" target="_blank" rel="noopener">카카오맵 ↗</a></div>`).join('')
+    +`<p class="pkh">직선거리 · 요금·운영시간은 바뀔 수 있어 현장 확인 · 전국주차장정보표준데이터</p>`}
 function closeDet(){selId=null;$('det').hidden=true;$('lst').hidden=crsOn;$('crs').hidden=!crsOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
 // 이용 안내 : 시간·쉬는 날·요금·대표 메뉴·주차·문의 (관광공사 자료에 있는 것만)
 const hpName=u=>/\.go\.kr(\/|$)/i.test((u.match(/^https?:\/\/([^/]+)/i)||['',''])[1]+'/')?'시·군 관광 안내':'공식 홈페이지';
@@ -380,7 +388,7 @@ load();
 })();
 
 // 오른쪽 칸 접기·펴기 (내 땅 탭과 같은 방식)
-{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
+{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};window.__sideOpen=()=>{if(document.body.classList.contains('sideoff'))set(false)};}   // 접어 둔 채로 지도에서 무엇을 누르면 칸을 다시 펴서 보여 줌
 </script>
 <script>
 // 처음 쓰는 분 안내 (도로명주소 탐험대 친구들) · 접기/펴기는 이 브라우저에만 기억

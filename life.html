@@ -95,7 +95,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
   <aside>
     <p class="where" id="where">지도를 눌러 주세요<small>누른 자리 반경 안의 생활 시설과 동네 인구를 보여 드려요</small></p>
     <div id="out"></div>
-    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 지하철 : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
+    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 공영주차장 : 전국주차장정보표준데이터(요금·운영시간은 현장 확인) · 어린이집 : 보육통합정보시스템(정원·현원은 자료 기준일 값) · 지하철 : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
   </aside>
 </main>
 <script src="config.js"></script>
@@ -106,7 +106,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c
 const KEY=(window.VWORLD_KEY||'').trim();
 // 종류 : 순서대로 보여 줌
 const KD=[['pharm','💊','약국','#ec4647'],['clinic','🩺','의원','#f47230'],['hosp','🏥','병원','#d7262b'],['conv','🏪','편의점','#00b894'],['mart','🛒','마트·슈퍼','#257de0'],['food','🥩','정육·반찬·과일','#6a4ce2'],
-  ['bus','🚌','버스정류장','#008a17'],['subway','🚇','지하철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유·충전','#333']];
+  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','지하철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유·충전','#333']];
 const KM=Object.fromEntries(KD.map(k=>[k[0],k]));
 const map=L.map('map',{zoomControl:true,minZoom:7,maxZoom:19}).setView([36.5759,128.5056],15);window.__lmap=map;
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
@@ -130,7 +130,8 @@ async function run(la,lo){S.at=[la,lo];circ.setLatLng(S.at).setRadius(S.r).addTo
   $('out').innerHTML='<p class="empty">세는 중…</p>';
   const dLat=S.r/111000,dLon=S.r/(111000*Math.cos(la*rad)),ks=[];
   for(let i=Math.floor((la-dLat)*G);i<=Math.floor((la+dLat)*G);i++)for(let j=Math.floor((lo-dLon)*G);j<=Math.floor((lo+dLon)*G);j++)ks.push(i+'_'+j);
-  const [st,bu]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat())]);
+  const [st0,bu,pk,kd]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('p',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('k',k))).then(a=>a.flat())]);
+  const st=st0.concat(pk,kd);   // 어린이집(k 칸)도 같은 모양 [이름, 'kid', 경도, 위도, 전화, 설명]   // 공영주차장(p 칸)은 생활 시설과 같은 모양 [이름, 'park', 경도, 위도, 전화, 설명]
   SUB=SUB||await get('data/life/subway.json')||[];POST=[];   /* 우체국 : 좌표 자료를 공식 도로명주소 위치정보로 다시 만들 때까지 쉬어요 */SCH=SCH||((await get('data/life/school.json'))||{}).rows||[];POI=POI||((await get('data/life/poi.json'))||{}).rows||[];S.zone=await zoneAt(la,lo);POP=POP||await get('data/life/pop.json');
   const res={};KD.forEach(k=>res[k[0]]=[]);
   // 같은 이름이 30m 안에 겹치면 하나로 (자료에 중복 등록된 가게)
@@ -204,7 +205,7 @@ function draw(){const res=S.res;if(!res)return;
 $('out').addEventListener('click',e=>{if(e.target.closest('.lx')){S.kind=null;draw();return}const b=e.target.closest('.kd');if(b){S.kind=S.kind===b.dataset.k?null:b.dataset.k;S.fit=!!S.kind;window.__T&&S.kind&&__T('생활 종류',{종류:KM[S.kind][2]});draw();return}
   if(e.target.closest('a.tel'))return;const zt=e.target.closest('.zn tr[data-z]');if(zt){const [y,x]=zt.dataset.z.split(',').map(Number);map.setView([y,x],Math.max(map.getZoom(),16));popR({n:zt.cells[0].firstChild.textContent,x,y});return}const tr=e.target.closest('.lst tr[data-i]');if(tr&&S.kind){const r=S.res[S.kind][+tr.dataset.i];map.setView([r.y,r.x],Math.max(map.getZoom(),17));popR({...r,i:+tr.dataset.i})}});
 $('fR').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('fR').children].forEach(x=>x.setAttribute('aria-pressed',x===b));S.r=+b.dataset.v;if(S.at){run(...S.at);map.fitBounds(circ.getBounds(),{padding:[20,20]})}};
-map.on('click',e=>run(e.latlng.lat,e.latlng.lng));
+map.on('click',e=>{window.__sideOpen&&__sideOpen();run(e.latlng.lat,e.latlng.lng)});
 document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank');if(w){try{w.opener=null}catch(_){}}else location.href=a.href},true);
 const goHash=()=>{const p=decodeURIComponent(location.hash.slice(1)).split(',').map(Number);if(p.length<2||!p.slice(0,2).every(isFinite))return false;map.setView([p[0],p[1]],15);run(p[0],p[1]);return true};
 addEventListener('hashchange',goHash);
@@ -212,7 +213,7 @@ if(!goHash()){$('note').hidden=false;$('note').textContent='지도를 누르면 
 })();
 
 // 오른쪽 칸 접기·펴기 (내 땅 탭과 같은 방식)
-{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
+{const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};window.__sideOpen=()=>{if(document.body.classList.contains('sideoff'))set(false)};}   // 접어 둔 채로 지도에서 무엇을 누르면 칸을 다시 펴서 보여 줌
 </script>
 <script src="school.js"></script>
 <script src="dokdo.js"></script>

@@ -1123,7 +1123,8 @@ function innerPt(g){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;let
   for(let k=0;k<3;k++){sx/=4;sy/=4;const cx=bx,cy=by;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const x=cx+i*sx,y=cy+j*sy;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;bx=x;by=y}}}
   return [by,bx/kx]}
 function polyArea(polys){return polys.reduce((s,p)=>s+ringArea(p[0])-p.slice(1).reduce((h,r)=>h+ringArea(r),0),0)}
-async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Event('parcelreset'));
+async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Event('parcelreset'));if(document.body.classList.contains('sideoff')&&typeof setSide==='function')setSide(false);   // 칸을 접어 둔 채 땅을 누르면 다시 펴서 보여 줌
+  
   if(!KEY)return tip('브이월드 키(config.js)가 없어 땅을 고를 수 없어요. 아래 칸에 직접 넣어 주세요');
   if(!pnuQ&&map.getZoom()<15){map.setView([lat,lon],17);return tip('조금 더 확대했어요. 내 땅을 다시 눌러 주세요')}
   tip('땅 정보를 가져오는 중…');
@@ -1332,7 +1333,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='153';
+const PAGEV='156';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)

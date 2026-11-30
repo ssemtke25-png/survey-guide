@@ -74,9 +74,12 @@ def homepage(h):
     m = re.search(r'\b(www\.[^\s<"\']+)', h)
     return ('http://' + m.group(1).strip()) if m else ''
 
+GB_ADDR = re.compile(r'Gyeongsangbuk|Gyeongbuk|慶尚北道|慶尙北道|庆尚北道|경상북도', re.I)
 def is_gb(x):
-    # 경북 : 법정동 시도 코드 47 (새 판) 또는 예전 지역 코드 35
-    return str(x.get('lDongRegnCd') or '') == '47' or str(x.get('areacode') or '') == '35'
+    # 경북 : 법정동 시도 코드 47 (새 판) · 예전 지역 코드 35 · 둘 다 비어 있으면 주소로 (영문판은 지역 코드가 빈 채로 오기도 함)
+    return (str(x.get('lDongRegnCd') or '') == '47' or str(x.get('areacode') or '') == '35'
+            or bool(GB_ADDR.search(f"{x.get('addr1') or ''} {x.get('addr2') or ''}")))
+def gbv(v): return bool(v.get('gb')) or bool(GB_ADDR.search(v.get('a', '')))   # 저장된 곳도 주소로 다시 확인
 
 def fetch_list(api, db):
     seen = set()
@@ -104,7 +107,7 @@ def fetch_list(api, db):
 def fill_overview(api, db):
     # 경북 먼저 → 사진 있는 곳 먼저 → 관광지·문화시설·레포츠·음식점 차례
     rank = {'12': 0, '14': 1, '28': 1, '39': 2}
-    todo = sorted([c for c, v in db.items() if not v.get('od')], key=lambda c: (not db[c].get('gb'), not db[c]['img'], rank.get(db[c]['ty'], 3)))
+    todo = sorted([c for c, v in db.items() if not v.get('od')], key=lambda c: (not gbv(db[c]), not db[c]['img'], rank.get(db[c]['ty'], 3)))
     n = 0
     try:
         for cid in todo:
@@ -170,7 +173,7 @@ def run(lang, kidx):
     st['updated'] = datetime.date.today().isoformat()
     json.dump(st, open(allp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     cells, changed = write_grid(out, db)
-    gb = [v for v in db.values() if v.get('gb')]
+    gb = [v for v in db.values() if gbv(v)]
     print(f'[{lang}] 관광지 {len(db):,}곳 (경북 {len(gb):,}곳) · 이번에 소개글 {filled}건 · 남은 소개글 경북 {sum(1 for v in gb if not v.get("od")):,}곳 / 전체 {sum(1 for v in db.values() if not v.get("od")):,}곳'
           f' · 국문과 이어진 곳 {linked:,} · 칸 {cells}개(바뀐 칸 {changed}) · 호출 {api.calls}번' + (f' · 멈춘 이유 : {why}' if why else ''), flush=True)
 
