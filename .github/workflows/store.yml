@@ -50,13 +50,6 @@ jobs:
           STORE_BUDGET: '900'
           PYTHONUNBUFFERED: '1'
         run: python scripts/store_fetch.py ${{ github.event.inputs.mode || 'auto' }}
-      - name: 우체국 좌표 (파일이 바뀌었을 때만)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 60
-        env:
-          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
-          PYTHONUNBUFFERED: '1'
-        run: python scripts/post_geocode.py
       - name: 저장
         if: always()
         run: python scripts/git_save.py store
