@@ -241,7 +241,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('.pop a,.it a.hp'
 $('fTy').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t,v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);v?on.add(t):on.delete(t);load()};
 let tm=0;map.on('moveend',()=>{clearTimeout(tm);tm=setTimeout(load,200)});
 // 추천 코스 : 경북 시군별 하루 코스 (손으로 고른 곳 + 가운데 곳 근처 맛집)
-//   이동 시간·도로 모양 : 추천 코스는 카카오 길찾기로 미리 계산해 둔 것 · 사람이 고친 구간은 오픈스트리트맵 공개 길찾기(OSRM)로 그 자리에서
+//   구간은 직선거리만 보여 줌 (길찾기 결과를 저장하거나 외부 길찾기 서버를 부르지 않음) · 실제 길·시간은 카카오맵 길찾기 링크로
 //   내 코스 : 이 브라우저에 저장(localStorage) · 공유 링크(#course=...)로 다른 사람도 같은 코스를 봄
 let CRS=null,crsOn=false,crsCur=null,crsEdit=null;const CL=L.layerGroup(),LEGC=new Map(),OSR=new Map();
 const toR=s=>({id:s[0],t:s[1],ty:s[2],x:s[3],y:s[4],img:s[5],a:s[6]||'',o:s[7]||'',hp:/^https?:\/\//.test(s[8]||'')?s[8]:'',u:s[10]||{},tel:s[11]||'',lunch:s[12]});
@@ -253,7 +253,7 @@ const CF={m:'지역',v:''},TH={역사:'🏯 역사',자연:'🌿 자연',바다:
   MB={SJ:['전통파','ISTJ ISFJ ESTJ ESFJ','오래된 것, 차근차근'],SP:['체험파','ISTP ISFP ESTP ESFP','직접 해 보는 재미'],NF:['감성파','INFJ INFP ENFJ ENFP','풍경과 분위기'],NT:['탐구파','INTJ INTP ENTJ ENTP','알고 보면 더 재밌는 곳']};
 const MY={get(){try{return JSON.parse(localStorage.getItem('sg_mycrs')||'[]')}catch(e){return []}},set(a){try{localStorage.setItem('sg_mycrs',JSON.stringify(a));return true}catch(e){return false}}};
 async function loadCRS(){if(CRS)return CRS;CRS=await fetch('data/tour_courses.json').then(r=>r.ok?r.json():null).catch(()=>null);
-  if(CRS)for(const c of CRS.c)(c.legs||[]).forEach((l,i)=>{if(c.s[i+1])LEGC.set(c.s[i][0]+'>'+c.s[i+1][0],l)});return CRS}
+  return CRS}
 async function crsList(){if(!CRS){$('crs').innerHTML='<p class="sub">코스를 불러오는 중…</p>';await loadCRS()}
   if(!CRS){$('crs').innerHTML='<p class="sub">코스 자료를 못 불러왔어요</p>';return}
   CL.clearLayers();crsCur=null;crsEdit=null;const me=sggN($('fSgg').selectedOptions[0]?.textContent);if(CF.m==='지역'&&!CF.v&&me&&CRS.c.some(c=>c.sgg===me))CF.v=me;
@@ -267,12 +267,8 @@ async function crsList(){if(!CRS){$('crs').innerHTML='<p class="sub">코스를 �
   <div class="copt">${opts.map(([k,l])=>`<button type="button" data-v="${esc(k)}" aria-pressed="${CF.v===k}">${esc(l)}</button>`).join('')}</div>
   ${CF.m==='MBTI'?`<p class="sub">${CF.v?`${MB[CF.v][1]} · ${MB[CF.v][2]}`:'내 MBTI가 들어 있는 쪽을 골라 보세요 · 재미로 보는 분류예요'}</p>`:''}
   ${L2.map(c=>`<div class="cl" data-k="${CRS.c.indexOf(c)}"><span><b>${esc(c.sgg)} · ${esc(c.t)}</b><small>${path(c)}</small><small class="ctag">${tag(c)}</small></span></div>`).join('')||'<p class="sub">맞는 코스가 없어요</p>'}`}
-// 구간 : 미리 계산한 카카오 값 → 300m 안은 걸어서 → 아니면 OSRM (한 번 물어본 건 기억)
-function legOf(a,b){const k=a.id+'>'+b.id;if(LEGC.has(k))return LEGC.get(k);const m=dm(a,b);if(m<=300)return ['walk',Math.max(1,Math.round(m*1.2/70)),+(m/1000).toFixed(1)];
-  if(OSR.has(k))return OSR.get(k);
-  OSR.set(k,null);fetch(`https://router.project-osrm.org/route/v1/driving/${a.x},${a.y};${b.x},${b.y}?overview=simplified&geometries=geojson`).then(r=>r.json()).then(d=>{
-    const r=d&&d.code==='Ok'&&d.routes[0];OSR.set(k,r?['car',Math.max(1,Math.round(r.duration/60)),+(r.distance/1000).toFixed(1),r.geometry.coordinates.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),'osm']:['car',null,null,null,'osm']);
-  }).catch(()=>OSR.set(k,['car',drive(m),null,null,'guess'])).finally(()=>{if(crsCur)crsRender(false)});return null}
+// 구간 : 두 곳 사이 직선거리 (사실 그대로) · 길과 시간은 링크로 카카오맵에서
+function legOf(a,b){return ['line',null,+(dm(a,b)/1000).toFixed(1)]}
 function crsShow(k){const c=CRS.c[k];if(!c)return;window.__T&&__T('추천 코스',{코스:c.sgg+' '+c.t,보기:CF.m});crsCur={...c,kind:'rec'};crsEdit=null;crsRender(true)}
 function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map(toR);CL.clearLayers();let n=0;const nos=R.map(r=>r.lunch?'🍚':String(++n));
   const LG=R.slice(0,-1).map((r,i)=>legOf(r,R[i+1]));
@@ -284,7 +280,7 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
   let tot=0,src=new Set(),wait=0;const kk=r=>encodeURIComponent(clean(r.t));
   const leg=i=>{if(i>=R.length-1)return '';const a=R[i],b=R[i+1],lg=LG[i],m=dm(a,b);
     const link=`<a href="https://map.kakao.com/link/from/${kk(a)},${a.y},${a.x}/to/${kk(b)},${b.y},${b.x}" target="_blank" rel="noopener">길찾기 ↗</a>`;
-    if(!lg){wait++;return `<div class="cg">⏳ 길 찾는 중… · ${link}</div>`}
+    if(lg[0]==='line'){tot+=lg[2];return `<div class="cg">📏 직선 ${lg[2]}km · ${link}</div>`}
     if(lg[0]==='walk')return `<div class="cg">🚶 걸어서 약 ${lg[1]}분 · ${link}</div>`;
     if(lg[1]==null)return `<div class="cg">🥾 차가 못 들어가는 길이에요 · 걸어서 약 ${Math.max(5,Math.round(m*1.4/67/5)*5)}분 (${(m*1.4/1000).toFixed(1)}km 어림) · ${link}</div>`;
     tot+=lg[1];src.add(lg[4]||'kakao');return `<div class="cg">🚗 차로 약 ${lg[1]}분${lg[2]?` · ${lg[2]}km`:''}${lg[4]==='osm'?' <i class="osm">오픈스트리트맵</i>':lg[4]==='guess'?' (어림)':''} · ${link}</div>`};
@@ -293,7 +289,7 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
   const title=c.kind==='rec'?`${esc(c.sgg)} · ${esc(c.t)}`:esc(c.t);
   const bar=E?`<div class="ebar">${c.kind==='new'?'🧭 새 코스 짜는 중 · 가고 싶은 동네로 지도를 옮기고, 관광지·맛집을 눌러 <b>＋ 코스에 넣기</b>':'✏️ 고치는 중 · 지도에서 관광지·맛집을 누르면 <b>＋ 코스에 넣기</b>가 나와요'}<div><button type="button" class="cbtn pri" id="cSave">저장하기</button><button type="button" class="cbtn" id="cCancel">그만두기</button></div></div>`
     :`<div><button type="button" class="cbtn" id="cEdit">✏️ 고치기</button>${c.kind!=='rec'?`<button type="button" class="cbtn" id="cShare">🔗 공유 링크</button>`:''}<button type="button" class="cbtn" id="cSum">🖨 한 장 요약</button>${c.kind==='my'?`<button type="button" class="cbtn" id="cDel">🗑 지우기</button>`:''}${c.kind==='shared'?`<button type="button" class="cbtn" id="cKeep">★ 내 코스로 저장</button>`:''}</div>`;
-  $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.length?`${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동만 약 ${tot}분${how?` (${how} 기준)`:''}${wait?' · 길 찾는 중':''}`:'아직 넣은 곳이 없어요'}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
+  $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.length?`${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 곳 사이 직선거리 합 ${(+tot.toFixed(1))}km (실제 길·시간은 각 구간 길찾기로)`:'아직 넣은 곳이 없어요'}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
 // 고치기 : 넣기(덜 돌아가는 자리에)·빼기·순서
 function addStop(r){if(!crsEdit||crsEdit.some(x=>x[0]===r.id))return;const row=toRow({...r,lunch:r.ty==='39'?1:0}),R=crsEdit.map(toR);let best=R.length,bc=1e18;
   // 새로 짜는 코스는 누른 순서대로 뒤에 붙임 · 추천 코스를 고칠 때는 덜 돌아가는 자리에 끼우되 출발점(1번)은 그대로
@@ -338,13 +334,13 @@ async function crsSum(){const c=crsCur;if(!c)return;const R=c.s.map(toR);if(!R.l
     svg+=`<polyline points="${line.map(p=>X(p)+','+Y(p)).join(' ')}" fill="none" stroke="#d7262b" stroke-width="3.5" stroke-linejoin="round" ${line.length>2?'':'stroke-dasharray="6 6"'}/>`});
   R.forEach((r,i)=>{const cx=X([r.x,r.y]),cy=Y([r.x,r.y]);svg+=`<circle cx="${cx}" cy="${cy}" r="12" fill="${r.lunch?'#f2a600':'#d7262b'}" stroke="#fff" stroke-width="3"/><text x="${cx}" y="${+cy+4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${r.lunch?'밥':nos[i]}</text><text x="${+cx+16}" y="${+cy-10}" font-size="12" font-weight="700" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(clean(r.t).slice(0,14))}</text>`});
   svg+='</svg>';
-  let tot=0;const legTxt=i=>{const l=LG[i],m=dm(R[i],R[i+1]);if(!l)return '이동 시간 계산 중';if(l[0]==='walk')return `🚶 걸어서 약 ${l[1]}분`;
+  let tot=0;const legTxt=i=>{const l=LG[i],m=dm(R[i],R[i+1]);if(!l)return '';if(l[0]==='line'){tot+=l[2];return `📏 직선 ${l[2]}km`}if(l[0]==='walk')return `🚶 걸어서 약 ${l[1]}분`;
     if(l[1]==null)return `🥾 차가 못 들어가는 길 · 걸어서 약 ${Math.max(5,Math.round(m*1.4/67/5)*5)}분`;tot+=l[1];return `🚗 차로 약 ${l[1]}분${l[2]?` · ${l[2]}km`:''}`};
   const info=r=>{const u=r.u||{},tel=(u.i||r.tel||'').trim(),a=[];if(tel)a.push('☎ '+tel);if(u.t)a.push('이용 '+u.t);if(u.r)a.push('쉬는 날 '+u.r);if(r.ty==='39'?u.m:u.f)a.push((r.ty==='39'?'대표 메뉴 ':'요금 ')+(r.ty==='39'?u.m:u.f));
     return a.map(x=>esc(String(x).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,90))).join(' · ')};
   const rows=R.map((r,i)=>`<div class="srow"><span class="no${r.lunch?' l':''}">${nos[i]}</span>${r.img?`<img src="${esc(r.img)}" alt="" referrerpolicy="no-referrer">`:'<span></span>'}<span><b>${r.lunch?'점심 · ':''}${esc(clean(r.t))}</b><small>${TY[r.ty]||''} · ${esc(r.a)}</small>${info(r)?`<small>${info(r)}</small>`:''}</span></div>${i<R.length-1?`<div class="sleg">${legTxt(i)}</div>`:''}`).join('');
   const title=c.kind==='rec'?`${c.sgg} · ${c.t}`:c.t,d=new Date(),day=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;
-  $('sumBody').innerHTML=`<h2>${esc(title)}</h2><p class="sd">${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 차로 이동 약 ${tot}분 (예상) · ${day} 내땅 보이소에서 만듦</p>${svg}${rows}
+  $('sumBody').innerHTML=`<h2>${esc(title)}</h2><p class="sd">${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 곳 사이 직선거리 합 ${(+tot.toFixed(1))}km · ${day} 내땅 보이소에서 만듦</p>${svg}${rows}
     <div class="snote">※ 이동 시간은 미리 계산해 둔 <b>예상 시간</b>이에요. 실제 여행에서는 <b>꼭 내비게이션을 찍고</b> 가세요!<br>※ 이용시간·쉬는 날·요금은 관광공사 자료 기준이라 바뀔 수 있어요. 출발 전에 전화로 한 번 확인해 주세요.</div>
     <div class="sfoot"><span id="sQR"></span><span>휴대폰 카메라로 찍으면 이 코스가 지도와 함께 열려요<br>한국관광공사 국문 관광정보(공공누리) · 내땅 보이소</span></div>`;
   $('sumModal').hidden=false;window.__T&&__T('코스 요약',{코스:title});
