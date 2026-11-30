@@ -1,9 +1,9 @@
 name: 자료 점검
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '7 23 * * *'   # 아침 8시쯤
-    - cron: '7 5 * * *'    # 오후 2시쯤
+  # schedule:   # 브이월드가 해외(GitHub) 서버 요청을 막아서 잠시 끔 · 점검 위치 정한 뒤 다시 켬
+  #   - cron: '7 23 * * *'   # 아침 8시쯤
+  #   - cron: '7 5 * * *'    # 오후 2시쯤
 permissions:
   contents: write
 concurrency:
@@ -12,6 +12,9 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      RELAY_URL: ${{ secrets.RELAY_URL }}         # 서울 중계소 (국토부·소상공인·브이월드가 해외 서버를 막아서)
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
