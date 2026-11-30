@@ -1,0 +1,31 @@
+name: 어린이집 모으기
+on:
+  schedule:
+    # 매주 화요일 낮 12시 19분(한국시간) : 전국 어린이집을 통째로 다시 받음 (시군구마다 한 번 = 250번 남짓, 하루 1,000번 한도 안)
+    - cron: '19 3 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: childcare-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 어린이집 받기
+        env:
+          CHILDCARE_KEY: ${{ secrets.CHILDCARE_KEY }}
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/childcare_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py childcare
