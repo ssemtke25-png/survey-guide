@@ -141,7 +141,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 @media (prefers-reduced-motion:reduce){.gd.go .gf svg{animation:none!important}}
 @media (max-width:860px){.gd .gf svg{width:46px;height:58px}.gd .gf figure:nth-child(2) svg{width:52px;height:66px}.gd ol{font-size:13.5px}}
 .dkc{border-color:#0047a0;color:#0047a0}.dkc:hover{background:#eef4fc}.dkp .dk{margin:0;padding:0;border:0}.dkp .dk h3{font-size:16px}
-.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}</style>
+.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}.osmn{position:absolute;z-index:550;left:50%;bottom:44px;transform:translateX(-50%);background:#fff7e0;color:#6b4300;border:1px solid #f2c94c;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}</style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
 </head>
@@ -181,6 +181,13 @@ const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxZoo
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
 const BASE=KEY?L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,TO):null;
 const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,TO),L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Hybrid/{z}/{y}/{x}.png`,TO)]).addTo(map):null;
+// 브이월드 지도 그림이 줄줄이 안 오면 오픈스트리트맵으로 바탕만 보여 줌 (키 필요 없음) · 브이월드가 살아나면 저절로 되돌아감
+{let bad=0,osm=null,bn=null;
+  const on=()=>{if(osm)return;osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,zIndex:0,attribution:'© OpenStreetMap'}).addTo(map);
+    bn=document.createElement('div');bn.className='osmn';bn.textContent='브이월드 지도가 지금 오지 않아 오픈스트리트맵으로 보여 드려요 · 목록·정보는 그대로 쓸 수 있어요';document.querySelector('.mapbox').appendChild(bn)},
+    off=()=>{if(!osm)return;map.removeLayer(osm);osm=null;if(bn)bn.remove()};
+  const w=l=>l&&l.on('tileload',()=>{bad=0;off()}).on('tileerror',()=>{if(++bad>=8)on()});
+  if(KEY){w(BASE);SAT.getLayers().forEach(w)}}
 {const c=L.control({position:'topright'});c.onAdd=()=>{const d=L.DomUtil.create('div','bm');d.innerHTML='<button type="button" data-m="b" aria-pressed="false">일반</button><button type="button" data-m="s" aria-pressed="true">위성</button>';
   L.DomEvent.disableClickPropagation(d);d.onclick=e=>{const b=e.target.closest('button');if(!b||!KEY)return;const sat=b.dataset.m==='s';
     if(sat){map.removeLayer(BASE);SAT.addTo(map)}else{map.removeLayer(SAT);BASE.addTo(map)}[...d.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};return d};c.addTo(map)}
