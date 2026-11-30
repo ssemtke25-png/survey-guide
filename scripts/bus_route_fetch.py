@@ -7,9 +7,11 @@ import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 �
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 KEY = os.environ.get('DATA_GO_KR_KEY', '')
 BUDGET = int(os.environ.get('ROUTE_BUDGET', '9000'))
+MINUTES = float(os.environ.get('ROUTE_MINUTES', '70'))   # 이 시간이 지나면 저장하고 다음 실행으로 (뒤 단계가 돌 시간 남기기)
+T0 = time.time()
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'
-BASES = ['https://apis.data.go.kr/1613000/BusRouteInfoInqireService',   # 403 이면 다음 주소로
-         'http://apis.data.go.kr/1613000/BusRouteInfoInqireService']
+BASES = ['http://apis.data.go.kr/1613000/BusRouteInfoInqireService',    # https 는 접속(핸드셰이크)이 자주 늦어서 http 먼저
+         'https://apis.data.go.kr/1613000/BusRouteInfoInqireService']
 BASE = BASES[0]
 BUSF = os.path.join(ROOT, 'data/life/src/bus.json.gz')
 OUTF = os.path.join(ROOT, 'data/life/src/busroutes.json.gz')
@@ -21,12 +23,13 @@ class Stop(Exception): pass
 def call(op, **p):
     global calls, BASE
     if calls >= BUDGET: raise Stop('오늘 호출 한도')
+    if time.time() - T0 > MINUTES * 60: raise Stop(f'{MINUTES:.0f}분 지남')
     q = dict(serviceKey=KEY, _type='json', numOfRows=1000, pageNo=1); q.update(p)
     u = f'{BASE}/{op}?' + urllib.parse.urlencode(q, safe='%')
-    for t in range(3):
-        calls += 1
+    for t in range(5):
+        calls += 1; time.sleep(0.12)   # 너무 빨리 부르면 서버 세션이 모자라요(99)
         try:
-            raw = urllib.request.urlopen(u, timeout=30).read().decode('utf-8', 'replace')
+            raw = urllib.request.urlopen(u, timeout=20).read().decode('utf-8', 'replace')
         except Exception as e:
             if '429' in str(e): raise Stop('429 한도 초과')
             if '403' in str(e) or '401' in str(e):
@@ -36,7 +39,7 @@ def call(op, **p):
                     BASE = BASES[BASES.index(BASE) + 1]; print('  다른 주소로 다시 :', BASE, flush=True)
                     return call(op, **p)
                 raise Stop('403 거절 : 마이페이지 활용신청에서 「버스노선정보」 승인 상태를 확인해 주세요')
-            print('  재시도', op, e, flush=True); time.sleep(3); continue
+            print('  재시도', op, e, flush=True); time.sleep(4 * (t + 1)); continue
         if not raw.lstrip().startswith('{'):
             if 'LIMITED' in raw or 'EXCEEDS' in raw: raise Stop('한도 초과')
             if 'SERVICE_KEY' in raw or 'NOT_REGISTERED' in raw or 'ACCESS_DENIED' in raw:
@@ -44,11 +47,13 @@ def call(op, **p):
             print('  이상한 응답', raw[:200], flush=True); time.sleep(3); continue
         d = json.loads(raw)['response']
         if d['header'].get('resultCode') not in ('00', '0'):
-            print('  오류', d['header'], flush=True); time.sleep(2); continue
+            # 99 '가용한 세션이 존재하지 않습니다' : 국토부 서버가 바쁨 → 조금 길게 쉬었다가
+            busy = str(d['header'].get('resultCode')) == '99'
+            print('  오류', d['header'], ('· 서버가 바빠서 ' + str(8 * (t + 1)) + '초 쉬어요') if busy else '', flush=True); time.sleep(8 * (t + 1) if busy else 2); continue
         it = (d.get('body') or {}).get('items') or {}
         it = it.get('item', []) if isinstance(it, dict) else []
         return it if isinstance(it, list) else [it], int((d.get('body') or {}).get('totalCount') or 0)
-    raise Stop(f'{op} 응답을 세 번 다 못 받음')   # 빈 결과로 넘기지 않음 (도시를 끝낸 걸로 치지 않게)
+    raise Stop(f'{op} 응답을 다섯 번 다 못 받음')   # 빈 결과로 넘기지 않음 (도시를 끝낸 걸로 치지 않게)
 
 def all_pages(op, **p):
     items, tot = call(op, **p); pg = 1
