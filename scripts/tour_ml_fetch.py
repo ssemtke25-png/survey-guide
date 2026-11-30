@@ -4,9 +4,9 @@
 # 사용법
 #   python scripts/tour_ml_fetch.py            ← 언어마다 : 목록이 오래됐으면(25일) 다시 받고, 소개글은 한도 안에서 조금씩 (경북 먼저)
 #   python scripts/tour_ml_fetch.py list       ← 목록을 지금 다시 받기
-#   TOUR_LANGS=en,ja,zh 처럼 언어를 고를 수 있음 (기본 en,ja)
+#   TOUR_LANGS=en,ja,zh 처럼 언어를 고를 수 있음 (기본 en,ja,zh,zt)
 #
-# 결과 (언어마다 : en 영어 · ja 일본어 · zh 중국어 간체)
+# 결과 (언어마다 : en 영어 · ja 일본어 · zh 중국어 간체 · zt 중국어 번체)
 #   data/tour/{언어}/all.json            ← 전체 목록 + 소개글 (다음 실행이 이어서 씀)
 #   data/tour/{언어}/g/{위도}_{경도}.json ← 사이트용 0.1도 칸 파일 : [번호, 이름, 종류(국문 코드), 경도, 위도, 사진, 주소, 소개, 홈페이지, 전화, 같은 곳의 국문 번호]
 #   * 외국어판은 관광지 번호가 국문과 달라서, 같은 종류·80m 안의 국문 관광지를 찾아 '국문 번호'로 이어 둠 (화면에서 언어를 바꿀 때 씀)
@@ -14,10 +14,10 @@ import os, sys, json, time, datetime, glob, re, math, urllib.request, urllib.par
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'
-SERVICES = {'en': 'EngService2', 'ja': 'JpnService2', 'zh': 'ChsService2'}
-LANGS = [l for l in os.environ.get('TOUR_LANGS', 'en,ja').replace(' ', '').split(',') if l in SERVICES]
+SERVICES = {'en': 'EngService2', 'ja': 'JpnService2', 'zh': 'ChsService2', 'zt': 'ChtService2'}   # zh 중국어 간체 · zt 중국어 번체
+LANGS = [l for l in os.environ.get('TOUR_LANGS', 'en,ja,zh,zt').replace(' ', '').split(',') if l in SERVICES]
 BUDGET = int(os.environ.get('TOUR_ML_BUDGET', '950'))     # 언어마다 이번 실행에서 쓸 호출 수 (개발계정 하루 1,000번 안쪽)
-MINUTES = float(os.environ.get('TOUR_ML_MINUTES', '45'))  # 언어마다 이만큼 돌면 받은 데까지 저장
+MINUTES = float(os.environ.get('TOUR_ML_MINUTES', '25'))  # 언어마다 이만큼 돌면 받은 데까지 저장
 # 외국어판 종류 코드 → 국문 코드 (관광지 76→12 · 문화시설 78→14 · 레포츠 75→28 · 음식점 82→39)
 TYPES = {'76': '12', '78': '14', '75': '28', '82': '39'}
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'data', 'tour')
