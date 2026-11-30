@@ -12,6 +12,8 @@ import os, sys, json, time, datetime, glob, re, urllib.request, urllib.parse
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'
 BUDGET = int(os.environ.get('TOUR_BUDGET', '900'))     # 이번 실행에서 쓸 호출 수 (개발계정 하루 한도 안쪽)
+MINUTES = float(os.environ.get('TOUR_MINUTES', '95'))  # 이만큼 돌면 받은 데까지 저장하고 멈춤 (작업 시간 제한 120분에 걸려 통째로 날아가지 않게)
+T0 = time.time()
 TYPES = {'12': '관광지', '14': '문화시설', '28': '레포츠', '39': '음식점'}
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'tour')
 ALL = os.path.join(OUT, 'all.json')
@@ -25,6 +27,7 @@ class OutOfBudget(Exception): pass
 def call(op, **params):
     global calls, VER
     if calls >= BUDGET: raise OutOfBudget()
+    if time.time() - T0 > MINUTES * 60: print(f'{MINUTES:.0f}분이 지나 받은 데까지 저장해요.'); raise OutOfBudget()
     base, n = VERS[VER]
     q = {'serviceKey': KEY, 'MobileOS': 'ETC', 'MobileApp': 'naeddang', '_type': 'json'}
     q.update(params)
