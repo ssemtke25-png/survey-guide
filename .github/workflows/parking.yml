@@ -1,0 +1,28 @@
+name: 공영주차장 모으기
+on:
+  schedule:
+    # 매주 월요일 낮 12시 29분(한국시간) : 전국 공영주차장을 통째로 다시 받음 (몇십 번 호출이면 끝)
+    - cron: '29 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: parking-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 공영주차장 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/parking_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py parking
