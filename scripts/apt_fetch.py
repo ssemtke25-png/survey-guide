@@ -13,7 +13,7 @@ import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 �
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'
-KEEP = 36                                              # 파일에 남겨 둘 개월 수
+KEEP = int(os.environ.get('APT_KEEP', '60'))           # 파일에 남겨 둘 개월 수 (5년)
 BUDGET = int(os.environ.get('APT_BUDGET', '9000'))      # 하루 호출 한도(10,000) 안에서 이번 실행에 쓸 양
 URLS = ['https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev',  # 상세판
         'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade',        # 일반판 (상세판이 안 될 때)
@@ -23,6 +23,7 @@ URL = URLS[0]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'apt')
 PROG = os.path.join(OUT, '_progress.json')
 CODES = os.path.join(OUT, '_codes.json')
+META = os.path.join(OUT, '_keep.json')
 
 # 전국 시군구 코드 (법정동코드 앞 5자리, 2024.8 기준. 구가 있는 시는 구 단위, 출장소 제외)
 SGG = [
@@ -180,7 +181,7 @@ def codes():
     return out
 
 def save_sgg(sgg, new_rows, yms):
-    # 읍면동별 파일로 나눠 저장. 이번에 받은 달은 갈아 끼우고, 36개월보다 오래된 건 버림
+    # 읍면동별 파일로 나눠 저장. 이번에 받은 달은 갈아 끼우고, KEEP 개월보다 오래된 건 버림
     keep = set(months(KEEP)); d = os.path.join(OUT, sgg); os.makedirs(d, exist_ok=True)
     old = []
     for f in glob.glob(os.path.join(d, '*.json')):
@@ -225,16 +226,16 @@ def write_summary():
         last12 = set(yms[-12:]); pick = lambda r: {k: r.get(k) for k in ('n', 'umd', 'jb', 'a', 'f', 'p', 'd')}
         hi = sorted([r for r in rows if r['ym'] in last12], key=lambda r: r['p'], reverse=True)[:5]
         rc = sorted(rows, key=lambda r: r['d'], reverse=True)[:8]
-        # 거래 많은 단지 : 최근 3·6·12개월 거래 수 [단지, 읍면동코드, 읍면동, 지번, 건축년도, 3개월, 6개월, 12개월] (기간마다 위 10곳씩 모음)
-        cx = {}; LAST = {5: set(yms[-3:]), 6: set(yms[-6:]), 7: set(yms[-12:])}
+        # 거래 많은 단지 : 기간별 거래 수 [단지, 읍면동코드, 읍면동, 지번, 건축년도, 3개월, 6개월, 1·2·3·4·5년] (기간마다 위 10곳씩 모음)
+        cx = {}; LAST = {j: set(yms[-n:]) for j, n in zip(range(5, 12), (3, 6, 12, 24, 36, 48, 60))}
         for r in rows:
             if not r.get('n'): continue
             k = (r.get('umdCd', ''), r.get('jb', ''), r['n'])
-            v = cx.setdefault(k, [r['n'], r.get('umdCd', ''), r.get('umd', ''), r.get('jb', ''), r.get('by', ''), 0, 0, 0])
-            for j in (5, 6, 7):
+            v = cx.setdefault(k, [r['n'], r.get('umdCd', ''), r.get('umd', ''), r.get('jb', ''), r.get('by', ''), 0, 0, 0, 0, 0, 0, 0])
+            for j in range(5, 12):
                 if r['ym'] in LAST[j]: v[j] += 1
         tc = {}
-        for j in (5, 6, 7):
+        for j in range(5, 12):
             for v in sorted(cx.values(), key=lambda v: -v[j])[:10]:
                 if v[j]: tc[(v[1], v[3], v[0])] = v
         out[os.path.basename(d)] = {'c': [cnt[y] for y in yms], 'm': [med(per[y]) for y in yms], 'hi': [pick(r) for r in hi], 'r': [pick(r) for r in rc],
@@ -259,48 +260,65 @@ def write_names():
     json.dump({'updated': datetime.date.today().isoformat(), 'rows': rows},
               open(os.path.join(OUT, 'names.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
+def one(sgg, ys):
+    rows = []
+    for ym in ys:
+        rows += [rec(it, ym) for it in fetch(sgg, ym)]; time.sleep(0.15)
+    return save_sgg(sgg, rows, set(ys)), len(rows)
+
 def main():
     if not KEY and ARG != 'summary': raise SystemExit('DATA_GO_KR_KEY 가 없어요')
     os.makedirs(OUT, exist_ok=True)
     if ARG == 'summary': write_summary(); write_names(); print('요약·단지 목록만 다시 만들었어요'); return
     prog = json.load(open(PROG, encoding='utf-8')) if os.path.exists(PROG) else None
+    have = glob.glob(os.path.join(OUT, '[0-9]' * 5))
+    filled = (json.load(open(META, encoding='utf-8')).get('keep', 36) if os.path.exists(META) else 36) if have else 0
+    recent = months(3 if datetime.date.today().day == 5 else 2)
     if ARG == 'auto':
         if not prog:
-            have = glob.glob(os.path.join(OUT, '[0-9]' * 5))
             if not have: prog = {'months': months(KEEP), 'done': []}   # 아직 하나도 못 모았으면 처음부터
+            # 보관 기간을 늘렸으면 (3년 → 5년) 모자란 옛날 달을 이어서 채움
+            elif filled < KEEP: prog = {'months': months(KEEP)[filled:], 'done': [], 'kind': 'old'}
             # 매일 : 이번 달·지난달만 다시 받음 (신고가 계약 후 30일 안에 들어오므로) · 매달 5일 : 최근 3개월
-            else: prog = {'months': months(3 if datetime.date.today().day == 5 else 2), 'done': []}
+            else: prog = {'months': recent, 'done': []}
     else:
         prog = {'months': months(int(ARG)), 'done': []}   # 새로 시작
     yms = prog['months']
     try:
         known = json.load(open(CODES, encoding='utf-8'))['codes'] if os.path.exists(CODES) else SGG
         known = [c for c in dict.fromkeys(known + SGG) if c not in DEAD]   # 목록에 새로 넣은 코드도 함께 · 없어진 코드는 빼고
+        # 옛날 달을 채우는 중이어도 최근 거래는 매일 먼저 갱신 (실거래는 하루라도 늦으면 안 됨)
+        if ARG == 'auto' and prog.get('kind') == 'old':
+            print(f'최근 {len(recent)}개월 먼저 갱신', flush=True)
+            for sgg in [c for c in known if os.path.isdir(os.path.join(OUT, c))]:
+                if calls + len(recent) > BUDGET: raise OutOfBudget()
+                one(sgg, recent)
+            print(f'최근 갱신 끝 (호출 {calls}번) · 이어서 옛날 {len(yms)}개월 채우기 ({yms[-1]}~{yms[0]})', flush=True)
         todo = [c for c in known if c not in prog['done']]
         print(f'{len(yms)}개월 · 남은 시군구 {len(todo)}곳 · 이번 실행 호출 한도 {BUDGET}')
         extra_done = False
         while todo:
             sgg = todo.pop(0)
-            # 아직 한 번도 못 받은 시군구(새로 생긴 코드 등)는 최근 2개월이 아니라 36개월을 통째로
+            # 아직 한 번도 못 받은 시군구(새로 생긴 코드 등)는 최근 몇 달이 아니라 보관 기간 전체를 통째로
             ys = yms if os.path.isdir(os.path.join(OUT, sgg)) or len(yms) >= KEEP else months(KEEP)
             if calls + len(ys) > BUDGET: raise OutOfBudget()
-            rows = []
-            for ym in ys:
-                rows += [rec(it, ym) for it in fetch(sgg, ym)]; time.sleep(0.15)
-            n = save_sgg(sgg, rows, set(ys)); prog['done'].append(sgg)
+            n, got = one(sgg, ys); prog['done'].append(sgg)
             json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
-            print(sgg, '새로', len(rows), '건 · 보관', n, '건 · 누적 호출', calls)
+            print(sgg, '새로', got, '건 · 보관', n, '건 · 누적 호출', calls)
             if not extra_done:   # 진짜 코드로 첫 응답을 확인한 뒤에 새 코드 찾기
                 extra_done = True; todo += [c for c in codes() if c not in SGG and c not in DEAD and c not in prog['done'] and c not in todo]
     except ServerDown as e:
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
-        print('국토부 서버가 응답을 못 하고 있어요(HTTP_ERROR 04). 받은 데까지 저장하고, 내일 새벽에 이어서 받아요.', str(e)[:120])
+        print('국토부 서버가 응답을 못 하고 있어요(HTTP_ERROR 04). 받은 데까지 저장하고, 다음 실행에서 이어서 받아요.', str(e)[:120])
         write_index(); write_summary(); write_names(); return
     except OutOfBudget:
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
         print(f'이번엔 여기까지 (호출 {calls}번). 끝낸 시군구 {len(prog["done"])}곳. 다음 실행에서 이어서 받아요.')
         write_index(); write_summary(); write_names(); return
     os.remove(PROG) if os.path.exists(PROG) else None
+    if prog.get('kind') == 'old' or len(yms) >= KEEP or not filled:
+        json.dump({'keep': KEEP, 'done': datetime.date.today().isoformat()}, open(META, 'w', encoding='utf-8'))
+        print(f'보관 기간 {KEEP}개월을 다 채웠어요')
     cnt = write_index(); write_summary(); write_names()
     print('다 받았어요. 시군구', len(cnt), '곳 · 거래', sum(cnt.values()), '건 · 호출', calls, '번')
     if not sum(cnt.values()): raise SystemExit('받은 거래가 0건이에요. 위의 첫 응답 예시를 확인해 주세요.')
