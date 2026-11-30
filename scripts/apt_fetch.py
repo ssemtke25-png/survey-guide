@@ -225,7 +225,20 @@ def write_summary():
         last12 = set(yms[-12:]); pick = lambda r: {k: r.get(k) for k in ('n', 'umd', 'jb', 'a', 'f', 'p', 'd')}
         hi = sorted([r for r in rows if r['ym'] in last12], key=lambda r: r['p'], reverse=True)[:5]
         rc = sorted(rows, key=lambda r: r['d'], reverse=True)[:8]
-        out[os.path.basename(d)] = {'c': [cnt[y] for y in yms], 'm': [med(per[y]) for y in yms], 'hi': [pick(r) for r in hi], 'r': [pick(r) for r in rc]}
+        # 거래 많은 단지 : 최근 3·6·12개월 거래 수 [단지, 읍면동코드, 읍면동, 지번, 건축년도, 3개월, 6개월, 12개월] (기간마다 위 10곳씩 모음)
+        cx = {}; LAST = {5: set(yms[-3:]), 6: set(yms[-6:]), 7: set(yms[-12:])}
+        for r in rows:
+            if not r.get('n'): continue
+            k = (r.get('umdCd', ''), r.get('jb', ''), r['n'])
+            v = cx.setdefault(k, [r['n'], r.get('umdCd', ''), r.get('umd', ''), r.get('jb', ''), r.get('by', ''), 0, 0, 0])
+            for j in (5, 6, 7):
+                if r['ym'] in LAST[j]: v[j] += 1
+        tc = {}
+        for j in (5, 6, 7):
+            for v in sorted(cx.values(), key=lambda v: -v[j])[:10]:
+                if v[j]: tc[(v[1], v[3], v[0])] = v
+        out[os.path.basename(d)] = {'c': [cnt[y] for y in yms], 'm': [med(per[y]) for y in yms], 'hi': [pick(r) for r in hi], 'r': [pick(r) for r in rc],
+                                    'tc': sorted(tc.values(), key=lambda v: -v[7])}
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'sgg': out},
               open(os.path.join(OUT, 'summary.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
