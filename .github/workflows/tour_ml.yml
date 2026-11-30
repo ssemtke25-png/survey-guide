@@ -9,8 +9,8 @@ on:
         description: 'auto (보통) / list (목록 지금 다시 받기)'
         default: 'auto'
       langs:
-        description: '언어 (en 영어 · ja 일본어 · zh 중국어 간체, 쉼표로)'
-        default: 'en,ja'
+        description: '언어 (en 영어 · ja 일본어 · zh 중국어 간체 · zt 중국어 번체, 쉼표로)'
+        default: 'en,ja,zh,zt'
 permissions:
   contents: write
 concurrency:
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,9 +28,9 @@ jobs:
       - name: 외국어 관광지 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          TOUR_LANGS: ${{ github.event.inputs.langs || 'en,ja' }}
+          TOUR_LANGS: ${{ github.event.inputs.langs || 'en,ja,zh,zt' }}
           TOUR_ML_BUDGET: '950'
-          TOUR_ML_MINUTES: '45'
+          TOUR_ML_MINUTES: '25'   # 언어마다 25분 × 4개 = 100분 (보통은 언어마다 10분 안쪽)
           PYTHONUNBUFFERED: '1'
         run: python scripts/tour_ml_fetch.py ${{ github.event.inputs.mode || 'auto' }}
       - name: 저장
@@ -38,7 +38,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          for d in en ja zh; do [ -d "data/tour/$d" ] && git add -A "data/tour/$d"; done
+          for d in en ja zh zt; do if [ -d "data/tour/$d" ]; then git add -A "data/tour/$d"; fi; done
           git diff --cached --quiet && exit 0
           git commit -q -m "외국어 관광지 갱신 $(date +%Y-%m-%d)"
           git pull --rebase -q
