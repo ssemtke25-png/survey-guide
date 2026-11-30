@@ -15,7 +15,9 @@ ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'
 KEEP = 36                                              # 파일에 남겨 둘 개월 수
 BUDGET = int(os.environ.get('APT_BUDGET', '9000'))      # 하루 호출 한도(10,000) 안에서 이번 실행에 쓸 양
 URLS = ['https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev',  # 상세판
-        'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade']        # 일반판 (상세판이 안 될 때)
+        'https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade',        # 일반판 (상세판이 안 될 때)
+        'http://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev',   # 포털 안내 주소는 http → https 가 막힐 때
+        'http://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade']
 URL = URLS[0]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'apt')
 PROG = os.path.join(OUT, '_progress.json')
@@ -102,7 +104,7 @@ def call(sgg, ym, page, rows=1000, probe=False):
     if not code and ('<returnReasonCode>04<' in txt or 'HTTP_ERROR' in txt) and not probe:
         # 첫 호출부터 04면 상세판 쪽 문제일 수 있어서 일반판으로 바꿔 한 번 더 해 봄
         if call.first and URL != URLS[-1]:
-            print('상세판이 04(HTTP_ERROR) → 일반판으로 바꿔서 다시 받아요'); URL = URLS[URLS.index(URL) + 1]; return call(sgg, ym, page, rows)
+            URL = URLS[URLS.index(URL) + 1]; print('04(HTTP_ERROR) → 다른 주소로 다시 받아요:', URL); return call(sgg, ym, page, rows)
         call.down = getattr(call, 'down', 0) + 1
         if call.down >= 3: raise ServerDown(txt[:200])
         time.sleep(20); return call(sgg, ym, page, rows, probe)
