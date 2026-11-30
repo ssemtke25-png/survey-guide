@@ -1,0 +1,45 @@
+name: 외국어 관광지 모으기
+on:
+  schedule:
+    # 매일 오전 11시 47분(한국시간) : 국문 수집(10시 53분) 뒤에 · 언어마다 하루 한도가 따로라 서로 안 겹침
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'auto (보통) / list (목록 지금 다시 받기)'
+        default: 'auto'
+      langs:
+        description: '언어 (en 영어 · ja 일본어 · zh 중국어 간체, 쉼표로)'
+        default: 'en,ja'
+permissions:
+  contents: write
+concurrency:
+  group: tour-ml-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 외국어 관광지 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          TOUR_LANGS: ${{ github.event.inputs.langs || 'en,ja' }}
+          TOUR_ML_BUDGET: '950'
+          TOUR_ML_MINUTES: '45'
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/tour_ml_fetch.py ${{ github.event.inputs.mode || 'auto' }}
+      - name: 저장
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          for d in en ja zh; do [ -d "data/tour/$d" ] && git add -A "data/tour/$d"; done
+          git diff --cached --quiet && exit 0
+          git commit -q -m "외국어 관광지 갱신 $(date +%Y-%m-%d)"
+          git pull --rebase -q
+          git push -q
