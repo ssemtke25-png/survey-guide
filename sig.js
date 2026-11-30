@@ -6,7 +6,7 @@
 .sigb svg{width:18px;height:18px}.sigb:hover{color:#17203a;border-color:#17203a}
 .mapwrap .tip{bottom:calc(40px + env(safe-area-inset-bottom))!important}.mapbox .legend{bottom:36px!important}
 .sayb{position:fixed;z-index:6000;background:#17203a;color:#fff;font:700 13px/1.45 sans-serif;padding:8px 12px;border-radius:12px;max-width:250px;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.sayb.on{opacity:1}.sayb::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#17203a}
+.sayb.on{opacity:1}.sayb::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#17203a}.sayb.dn::after{bottom:auto;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#17203a}
 svg.msc,.gd figure svg,.wxmsc svg{cursor:pointer}
 .poke{animation:poke .65s ease}@keyframes poke{0%{transform:translateY(0) rotate(0)}25%{transform:translateY(-12px) rotate(-8deg)}55%{transform:translateY(0) rotate(7deg)}80%{transform:translateY(-4px) rotate(-3deg)}100%{transform:none}}
 .spin{animation:spin .7s ease}@keyframes spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}`;
@@ -27,7 +27,9 @@ svg.msc,.gd figure svg,.wxmsc svg{cursor:pointer}
     bub.textContent = txt; bub.classList.add('on');
     const r = el.getBoundingClientRect(), w = bub.offsetWidth, h = bub.offsetHeight;
     bub.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    bub.style.top = Math.max(8, r.top - h - 10) + 'px';
+    // 위 공간이 모자라면(화면 맨 위·탭 머리 밑) 캐릭터 아래쪽에 띄움
+    const up = r.top - h - 10 >= 56; bub.classList.toggle('dn', !up);
+    bub.style.top = (up ? r.top - h - 10 : Math.min(innerHeight - h - 8, r.bottom + 10)) + 'px';
     clearTimeout(tmr); tmr = setTimeout(() => bub.classList.remove('on'), 2600);
   }
   function move(el, cls) { if (reduce) return; el.classList.remove('poke', 'spin'); void el.getBoundingClientRect(); el.classList.add(cls || 'poke'); setTimeout(() => el.classList.remove(cls || 'poke'), 800) }
