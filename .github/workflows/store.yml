@@ -15,10 +15,16 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      RELAY_URL: ${{ secrets.RELAY_URL }}         # 서울 중계소 (국토부·소상공인·브이월드가 해외 서버를 막아서)
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'
         with:
           python-version: '3.12'
       - name: 버스 번호 받기 (정류장별 노선)
@@ -28,6 +34,16 @@ jobs:
           ROUTE_BUDGET: '9000'
           PYTHONUNBUFFERED: '1'
         run: python scripts/bus_route_fetch.py ${{ github.event.inputs.mode == 'new' && 'new' || 'auto' }}
+      - name: 관공서·경찰·소방 받기
+        continue-on-error: true
+        env:
+          SAFETY_KEY: ${{ secrets.SAFETY_KEY }}
+          POI_POLICE: ''
+          POI_FIRE: ''
+          PYTHONUNBUFFERED: '1'
+        run: |
+          python -m pip install -q pyproj
+          python scripts/poi_fetch.py ${{ github.event.inputs.mode == 'new' && 'new' || 'auto' }}
       - name: 생활 시설 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
@@ -38,15 +54,9 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 60
         env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
           PYTHONUNBUFFERED: '1'
         run: python scripts/post_geocode.py
       - name: 저장
         if: always()
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A data/life
-          git diff --cached --quiet && exit 0
-          git commit -q -m "생활 시설 갱신 $(date +%Y-%m-%d)"
-          git pull --rebase -q
-          git push -q
+        run: python scripts/git_save.py store
