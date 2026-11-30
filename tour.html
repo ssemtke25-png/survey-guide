@@ -325,14 +325,16 @@ $('bCrs').onclick=()=>{crsMode(!crsOn);if(crsOn)crsList()};
 $('fSgg').addEventListener('change',()=>{if(crsOn&&CRS&&!crsEdit){const n=sggN($('fSgg').selectedOptions[0]?.textContent);CF.m='지역';CF.v=CRS.c.some(c=>c.sgg===n)?n:'';crsList()}});
 // 카카오맵으로 열기 : 카카오가 공개한 카카오맵 길찾기 주소(URL Scheme)에 코스 좌표만 실어 보냄
 //   1번 출발 → 경유(최대 5곳) → 도착 · 7곳이 넘으면 7곳씩 나눔(앞 묶음의 끝이 다음 묶음의 출발)
+//   PC는 카카오맵 웹 길찾기 바로가기(/link/by/car/이름,위도,경도/…, 경유 최대 5곳) · 휴대폰은 앱 주소
 //   카카오 자료는 받지도 저장하지도 않음 · 대중교통은 경유지가 안 돼서 자동차 길로 엶(앱에서 도보로 바꿀 수 있음)
 const kmURL=P=>{const q=p=>`${(+p.y).toFixed(6)},${(+p.x).toFixed(6)}`;let u='sp='+q(P[0]);P.slice(1,-1).forEach((p,i)=>u+=`&vp${i?i+1:''}=${q(p)}`);return `https://m.map.kakao.com/scheme/route?${u}&ep=${q(P[P.length-1])}&by=car`};
+const kmWeb=P=>'https://map.kakao.com/link/by/car/'+P.map(p=>`${encodeURIComponent(clean(p.t).replace(/[,/]/g,' ').replace(/\s+/g,' ').trim()||'지점')},${(+p.y).toFixed(6)},${(+p.x).toFixed(6)}`).join('/');
 async function kmOpen(){const c=crsCur;if(!c)return;const R=c.s.map(toR);if(R.length<2)return;const parts=[];for(let i=0;i<R.length-1;i+=6)parts.push([i,Math.min(i+6,R.length-1)]);
   const mob=matchMedia('(pointer:coarse)').matches;let n=0;const nos=R.map(r=>r.lunch?'점심':String(++n)+'번');
   window.__T&&__T('카카오맵 열기',{종류:c.kind==='rec'?'추천':'내 코스'});
-  if(mob&&parts.length===1)return void window.open(kmURL(R),'_blank','noopener');
-  $('kmBody').innerHTML=`<h3>🗺 카카오맵으로 열기</h3><small>${mob?'눌러서 차례로 여세요.':'휴대폰 카메라로 찍으면 카카오맵 앱에 이 순서대로 길이 그려져요.'} 거리와 시간은 카카오맵에서 나와요.</small>`+
-    parts.map(([a,b],k)=>`<div class="kp">${mob?'':`<span class="kq" id="kq${k}"></span>`}<span><b>${parts.length>1?`${k+1}부 · `:''}${nos[a]} 출발 → ${nos[b]} 도착</b><small>${R.slice(a,b+1).map(r=>esc(clean(r.t).slice(0,10))).join(' → ')}</small>${mob?`<a class="kgo" href="${kmURL(R.slice(a,b+1))}" target="_blank" rel="noopener">카카오맵 열기 ↗</a>`:''}</span></div>`).join('')+
+  if(parts.length===1)return void window.open(mob?kmURL(R):kmWeb(R),'_blank','noopener');
+  $('kmBody').innerHTML=`<h3>🗺 카카오맵으로 열기</h3><small>눌러서 차례로 여세요.${mob?'':' 휴대폰 카메라로 QR을 찍으면 카카오맵 앱으로 열려요.'} 거리와 시간은 카카오맵에서 나와요.</small>`+
+    parts.map(([a,b],k)=>`<div class="kp">${mob?'':`<span class="kq" id="kq${k}"></span>`}<span><b>${parts.length>1?`${k+1}부 · `:''}${nos[a]} 출발 → ${nos[b]} 도착</b><small>${R.slice(a,b+1).map(r=>esc(clean(r.t).slice(0,10))).join(' → ')}</small><a class="kgo" href="${mob?kmURL(R.slice(a,b+1)):kmWeb(R.slice(a,b+1))}" target="_blank" rel="noopener">카카오맵 열기 ↗</a></span></div>`).join('')+
     `${parts.length>1?'<small>카카오맵은 경유지를 5곳까지만 넣을 수 있어서 나눴어요.</small>':''}<button type="button" class="kx" id="kmX">닫기</button>`;
   $('kmModal').hidden=false;$('kmX').onclick=()=>$('kmModal').hidden=true;
   if(!mob)try{const qr=await qrLoad();parts.forEach(([a,b],k)=>{const q=qr(0,'M');q.addData(kmURL(R.slice(a,b+1)));q.make();$('kq'+k).innerHTML=q.createSvgTag({cellSize:3,margin:1,scalable:true})})}catch(e){}}
