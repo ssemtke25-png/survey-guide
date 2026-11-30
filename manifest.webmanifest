@@ -1,7 +1,7 @@
 {
  "name": "내땅 보이소",
  "short_name": "내땅 보이소",
- "description": "개인이 공개 자료로 만든 비공식 안내 사이트예요. 지도에서 내 땅을 콕 누르면 공시지가·용도지역·측량 수수료와 신청하는 곳까지 알려 드려요.",
+ "description": "개인이 만든 비공식 사이트예요",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

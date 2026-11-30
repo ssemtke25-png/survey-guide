@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://api.vworld.kr" crossorigin><link rel="dns-prefetch" href="https://api.vworld.kr">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>내땅 보이소 - 지도에서 콕 누르면 공시지가·용도지역·측량 수수료</title>
-<meta name="description" content="개인이 공개 자료로 만든 비공식 안내 사이트 · 내땅 보이소 : 지도에서 내 땅을 누르면 공시지가와 연도별 추이, 용도지역, 지적측량 예상 수수료(경계복원·분할·지적현황·등록전환), 관할 LX 지사와 신청 방법을 한 번에 알려 드려요.">
+<title>내땅 보이소</title>
+<meta name="description" content="개인이 만든 비공식 사이트예요">
 <meta name="keywords" content="내땅 보이소,내땅보이소,땅 측량 길잡이,지적측량 수수료,경계복원측량 비용,분할측량 비용,측량 수수료 계산,공시지가 조회,용도지역 확인,LX 지사">
 <!-- 네이버 서치어드바이저 소유 확인 코드 : 받은 코드로 아래 줄의 content 값을 바꾸세요 -->
 <meta name="naver-site-verification" content="">
 <link rel="canonical" href="https://ssemtke25-png.github.io/survey-guide/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="내땅 보이소">
-<meta property="og:title" content="내땅 보이소 - 지도에서 콕 누르면 공시지가·용도지역·측량 수수료">
-<meta property="og:description" content="개인이 공개 자료로 만든 비공식 안내 사이트예요 · 지도에서 내 땅을 누르면 공시지가, 용도지역, 지적측량 예상 수수료와 신청하는 곳까지 알려 드려요.">
+<meta property="og:title" content="내땅 보이소">
+<meta property="og:description" content="개인이 만든 비공식 사이트예요">
 <meta property="og:url" content="https://ssemtke25-png.github.io/survey-guide/">
 <meta property="og:image" content="https://ssemtke25-png.github.io/survey-guide/og.png?v=2">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -1305,7 +1305,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='140';
+const PAGEV='142';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1373,7 +1373,7 @@ fetch('data/verify/status.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).
 if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:false,tip:t=>{try{tip(t)}catch(e){}}})}</script>
 <script>
 // 켜고 끈 것 기억 : 지도 버튼(용도지역·도시계획·지번·전통시장·CCTV)과 위성/일반을 이 브라우저에 적어 두고 다음에 그대로
-(()=>{const ID=['bUse','bPlan','bJibun','bMkt','bCctv'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+(()=>{const ID=['bUse','bPlan','bJibun','bMkt'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
   const $b=id=>document.getElementById(id),on=id=>$b(id)&&$b(id).getAttribute('aria-pressed')==='true',sat=()=>$b('bLayer')&&$b('bLayer').textContent.trim()==='일반';
   const save=()=>{const o={};ID.forEach(id=>{if($b(id)&&!$b(id).hidden)o[id]=on(id)});if($b('bLayer'))o.sat=sat();T=o;try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
   let restoring=true;
@@ -1386,5 +1386,6 @@ if(window.WX&&window.__map){WX.attach(window.__map,{top:'calc(118px + env(safe-a
   addEventListener('wx',e=>{const w=WX.wet(e.detail),b=document.getElementById('wxNote');if(!b)return;
     b.innerHTML=w.length?`${window.MASCOT?`<span class="wxm">${MASCOT.malttuk(w[0].snow?'snow':'rain')}</span>`:''}<b>${w[0].snow?'🌨️':'☔'} ${w.map(x=>x.day+' '+(x.snow?'눈':'비')).join(' · ')} 소식이 있어요</b>비나 눈이 오면 측량 일정이 미뤄질 수 있어요. 신청할 때 날짜를 한 번 더 확인하세요.`:'';b.hidden=!w.length})}
 </script>
+<script src="sig.js"></script>
 </body>
 </html>
