@@ -60,9 +60,14 @@ SGG = [
     '51110', '51130', '51150', '51170', '51190', '51210', '51230', '51720', '51730', '51750', '51760', '51770', '51780', '51790', '51800', '51810', '51820', '51830',
     # 전북특별자치도
     '52111', '52113', '52130', '52140', '52180', '52190', '52210', '52710', '52720', '52730', '52740', '52750', '52770', '52790', '52800',
+    # 전남광주통합특별시 (2026.7.1 출범 · 광주 29·전남 46 코드는 말소되고 12로 시작하는 새 코드)
+    '12110', '12130', '12150', '12170', '12190', '12210', '12240', '12270', '12300', '12330',
+    '12710', '12720', '12730', '12740', '12750', '12760', '12770', '12780', '12790', '12800', '12810', '12820', '12830', '12840', '12850', '12860', '12870',
 ]
 # 행정구역이 바뀐 곳의 새 코드 후보 (실제로 거래가 나오는 코드만 보탬)
 CAND = [f'2{n}' for n in range(8101, 8300)] + [f'4159{d}' for d in range(1, 10)]
+# 2026.7 행정구역 개편으로 없어진 코드 (새 코드로 받으므로 건너뜀) : 광주·전남, 인천 중구·동구·서구, 화성시(구 4개로 나뉨)
+DEAD = {'28110', '28140', '28260', '41590'} | {c for c in SGG if c[:2] in ('29', '46')}
 
 calls = 0
 
@@ -257,20 +262,23 @@ def main():
     yms = prog['months']
     try:
         known = json.load(open(CODES, encoding='utf-8'))['codes'] if os.path.exists(CODES) else SGG
+        known = [c for c in dict.fromkeys(known + SGG) if c not in DEAD]   # 목록에 새로 넣은 코드도 함께 · 없어진 코드는 빼고
         todo = [c for c in known if c not in prog['done']]
         print(f'{len(yms)}개월 · 남은 시군구 {len(todo)}곳 · 이번 실행 호출 한도 {BUDGET}')
         extra_done = False
         while todo:
             sgg = todo.pop(0)
-            if calls + len(yms) > BUDGET: raise OutOfBudget()
+            # 아직 한 번도 못 받은 시군구(새로 생긴 코드 등)는 최근 2개월이 아니라 36개월을 통째로
+            ys = yms if os.path.isdir(os.path.join(OUT, sgg)) or len(yms) >= KEEP else months(KEEP)
+            if calls + len(ys) > BUDGET: raise OutOfBudget()
             rows = []
-            for ym in yms:
+            for ym in ys:
                 rows += [rec(it, ym) for it in fetch(sgg, ym)]; time.sleep(0.15)
-            n = save_sgg(sgg, rows, set(yms)); prog['done'].append(sgg)
+            n = save_sgg(sgg, rows, set(ys)); prog['done'].append(sgg)
             json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
             print(sgg, '새로', len(rows), '건 · 보관', n, '건 · 누적 호출', calls)
             if not extra_done:   # 진짜 코드로 첫 응답을 확인한 뒤에 새 코드 찾기
-                extra_done = True; todo += [c for c in codes() if c not in SGG and c not in prog['done'] and c not in todo]
+                extra_done = True; todo += [c for c in codes() if c not in SGG and c not in DEAD and c not in prog['done'] and c not in todo]
     except ServerDown as e:
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
         print('국토부 서버가 응답을 못 하고 있어요(HTTP_ERROR 04). 받은 데까지 저장하고, 내일 새벽에 이어서 받아요.', str(e)[:120])

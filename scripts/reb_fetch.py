@@ -2,7 +2,7 @@
 #   브라우저에서는 못 부름(CORS·JSONP 없음) → Actions 가 한 달에 한 번 받아서 파일로 둠
 #   지금 받는 것 : (월) 지역별 지가변동률 A_2024_00903 · 항목 100001(변동률) · 최근 36개월 · 전국 모든 지역
 #   처음 실행은 '시험' : 응답 모양을 로그에 찍고, 받은 그대로 data/reb/_probe.json 에도 남김
-import datetime, json, os, sys, time, urllib.parse, urllib.request
+import glob, datetime, json, os, sys, time, urllib.parse, urllib.request
 
 KEY = os.environ.get('REB_KEY', '').strip()
 API = 'https://www.reb.or.kr/r-one/openapi/SttsApiTblData.do'
@@ -105,14 +105,19 @@ def main():
     ms = sorted(months)
     # 지역 단계 : CLS_FULLNM 의 '>' 수 (0 시도·전국 · 1 시군구 · 2 이상 읍면동) → 시도별 파일로 나눠 저장 (사이트는 한 파일만 받음)
     by, top = {}, {}
+    GROUP = {'전국', '수도권', '지방', '대도시', '시지역', '군지역'}   # 한 줄짜리 묶음 : 파일 없이 land_rate.json 에만
     for k, g in reg.items():
         full = g['full'] or g['nm']; parts = [x.strip() for x in str(full).split('>') if x.strip()]
-        sido = parts[0] if parts else g['nm']
+        if not parts: continue   # 이름 없는 코드 = 없어진 옛 지역 (중간에 값이 끊김)
+        sido = parts[0]
         rec = {'nm': g['nm'], 'full': full, 'lv': max(len(parts) - 1, 0), 'v': [g['v'].get(m) for m in ms]}
-        by.setdefault(sido, {})[k] = rec
         if rec['lv'] <= 1: top[k] = rec
+        if sido in GROUP: continue
+        by.setdefault(sido, {})[k] = rec
     os.makedirs(os.path.join(OUT, 'land'), exist_ok=True)
     meta = {'updated': now.isoformat(), 'src': '한국부동산원 전국지가변동률조사 (월, 지역별 지가변동률)', 'unit': '%', 'months': ms}
+    for f in glob.glob(os.path.join(OUT, 'land', '*.json')):   # 예전에 잘못 만든 파일 정리
+        if os.path.basename(f)[:-5] not in by: os.remove(f)
     for sido, R in by.items():
         json.dump(dict(meta, regions=R), open(os.path.join(OUT, 'land', f'{sido}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(dict(meta, regions=top, files=sorted(by)), open(os.path.join(OUT, 'land_rate.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

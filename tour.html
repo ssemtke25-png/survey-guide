@@ -139,6 +139,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 .gd.go .gf figure:nth-child(1) svg{animation:gdhop .6s ease 1}.gd.go .gf figure:nth-child(2) svg{animation:gdhop .6s ease .15s 1}.gd.go .gf figure:nth-child(3) svg{animation:gdhop .6s ease .3s 1}
 @media (prefers-reduced-motion:reduce){.gd.go .gf svg{animation:none!important}}
 @media (max-width:860px){.gd .gf svg{width:46px;height:58px}.gd .gf figure:nth-child(2) svg{width:52px;height:66px}.gd ol{font-size:13.5px}}
+.dkc{border-color:#0047a0;color:#0047a0}.dkc:hover{background:#eef4fc}.dkp .dk{margin:0;padding:0;border:0}.dkp .dk h3{font-size:16px}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -151,7 +152,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 </header>
 <div class="filters">
   <span><label for="fSido">지역</label><select id="fSido"></select> <select id="fSgg"><option value="">시군구 고르기</option></select></span>
-  <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span> <button class="chip mkc" id="bMkt" aria-pressed="true">🏮 전통시장</button> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 추천 코스</button>
+  <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span> <button class="chip mkc" id="bMkt" aria-pressed="true">🏮 전통시장</button> <button class="chip dkc" id="bDokdo" type="button" title="독도로 가기 · 경상북도 울릉군 울릉읍 독도리">🏝️ 독도</button> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 추천 코스</button>
 </div>
 <nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광</span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
@@ -182,7 +183,7 @@ const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${
 window.__tourMap=map;map.attributionControl.setPrefix(false);map.attributionControl.addAttribution('관광정보 한국관광공사');
 // 지역 고르기 : 시군구 경계 파일에서 시도·시군구 목록과 범위를 만듦
 const G=await fetch('data/sgg.geojson').then(r=>r.ok?r.json():null).catch(()=>null);const BB={},bySido={};
-const ORDER=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+const ORDER=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남광주','전남','경북','경남','제주'];
 const GB=['포항시남구','포항시북구','경주시','김천시','안동시','구미시','영주시','영천시','상주시','문경시','경산시','의성군','청송군','영양군','영덕군','청도군','고령군','성주군','칠곡군','예천군','봉화군','울진군','울릉군'];
 if(G)for(const f of G.features){const p=f.properties;const b=L.geoJSON(f).getBounds();BB[p.c]=b;(bySido[p.s]=bySido[p.s]||[]).push(p)}
 const sidos=Object.keys(bySido).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));
@@ -389,7 +390,9 @@ draw()})();
 <script>if(window.WX&&window.__lmap)WX.attach(window.__lmap,{top:'10px',left:'54px'})</script>
 <script src="market.js"></script>
 <script src="dokdo.js"></script>
-<script>if(window.DOKDO&&window.__lmap)DOKDO.layer(window.__lmap)</script>
+<script>if(window.DOKDO&&window.__lmap){const m=window.__lmap,pop=()=>L.popup({maxWidth:340,className:'dkp'}).setLatLng(DOKDO.LL).setContent(DOKDO.card()).openOn(m);
+  DOKDO.layer(m,{zoom:15,onGo:()=>setTimeout(pop,350)});
+  document.getElementById('bDokdo').onclick=()=>{window.__T&&__T('독도 단추');m.setView(DOKDO.LL,15);setTimeout(pop,350)}}</script>
 <script>if(window.MARKET&&window.__lmap)window.__mkt=MARKET.layer(window.__lmap,document.getElementById('bMkt'),{on:true})</script>
 <script>
 // 켜고 끈 것 기억 : 관광지·문화시설·레포츠·맛집·전통시장 칩

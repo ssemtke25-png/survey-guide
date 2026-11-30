@@ -162,17 +162,19 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
     </div>
     <h3>월별 거래량 <small>최근 3년 · 진한 막대가 고른 기간</small></h3>
     <svg id="chart" role="img" aria-label="월별 거래량 막대그래프"></svg>
+    <div id="rebBox"></div>
     <h3 id="rkT">거래 많은 곳</h3>
     <table class="rank"><tbody id="rk"></tbody></table>
     <h3>가장 비싼 거래 <small>최근 1년</small></h3>
     <table><thead><tr><th>단지</th><th>전용</th><th class="r">금액</th></tr></thead><tbody id="hi"></tbody></table>
     <h3>최근 거래</h3>
     <table><thead><tr><th>계약일</th><th>단지</th><th>전용·층</th><th class="r">금액</th></tr></thead><tbody id="rc"></tbody></table>
-    <div class="foot" id="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 국토교통부 아파트 매매 실거래가 공개 자료 · 해제된 거래 제외 · 평당 = 3.3㎡ 기준 · 참고용</div>
+    <div class="foot" id="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 국토교통부 아파트 매매 실거래가 공개 자료 · 땅값 변동률은 한국부동산원 자료 · 해제된 거래 제외 · 평당 = 3.3㎡ 기준 · 참고용</div>
   </aside>
 </main>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="reb.js"></script>
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -186,8 +188,10 @@ const M=D.months,NM=M.length,feats=G.features,geoCodes=new Set(feats.map(f=>f.pr
 // 지도 한 칸(시군구)에 들어갈 자료 코드 : 같은 코드 + (구가 새로 생긴 시) 같은 앞 4자리 코드
 const keysOf={};for(const f of feats){const c=f.properties.c;keysOf[c]=Object.keys(D.sgg).filter(k=>k===c||(c[4]==='0'&&k.slice(0,4)===c.slice(0,4)&&!geoCodes.has(k)))}
 const S={sido:'',per:12,met:'c',sel:null};
+// 아직 자료가 없는 칸 (모으는 중이거나 3년간 거래가 없는 곳) : '거래 없음'과 구분해서 보여 줌
+const NOD=c=>!D.sample&&!(keysOf[c]||[]).length,NODS={fillColor:'#fff',fillOpacity:.55,dashArray:'3 3',color:'#aab2c0'};
 const SIDO=[...new Set(feats.map(f=>f.properties.s))];
-const ORDER=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남','경북','경남','제주'];
+const ORDER=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남광주','전남','경북','경남','제주'];
 SIDO.sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)).forEach(s=>$('fSido').insertAdjacentHTML('beforeend',`<option>${s}</option>`));
 // 여러 시군구를 합친 요약 (평당 중위가격은 월별 중위값을 거래량으로 가중 평균한 근사값)
 function agg(codes,per){const keys=codes.flatMap(c=>keysOf[c]||[]),c=new Array(NM).fill(0),w=new Array(NM).fill(0);let hi=[],rc=[];
@@ -204,8 +208,8 @@ let val={},breaks=[];
 const colorOf=v=>{if(!v)return 'var(--q0)';let i=0;while(i<breaks.length&&v>breaks[i])i++;return `var(--q${i+1})`};
 const layer=L.geoJSON(G,{style:()=>({weight:.6,color:'#fff',fillOpacity:1}),onEachFeature:(f,l)=>{
   l.on('mousemove',e=>{const p=f.properties,v=val[p.c],h=$('hover');h.style.display='block';const pt=e.containerPoint;h.style.left=(pt.x+14)+'px';h.style.top=(pt.y+10)+'px';
-    h.innerHTML=`<b>${esc(p.s)} ${esc(p.n)}</b><br>${S.met==='c'?`거래 ${(v||0).toLocaleString()}건`:(v?`평당 ${Math.round(v).toLocaleString()}만원`:'거래 없음')}`;l.setStyle({weight:2,color:'#17203a'});l.bringToFront()});
-  l.on('mouseout',()=>{$('hover').style.display='none';l.setStyle({weight:S.sel===f.properties.c?2.5:.6,color:S.sel===f.properties.c?'#d7262b':'#fff'})});
+    h.innerHTML=`<b>${esc(p.s)} ${esc(p.n)}</b><br>${NOD(p.c)?'아직 자료가 없어요':S.met==='c'?`거래 ${(v||0).toLocaleString()}건`:(v?`평당 ${Math.round(v).toLocaleString()}만원`:'거래 없음')}`;l.setStyle({weight:2,color:'#17203a'});l.bringToFront()});
+  l.on('mouseout',()=>{$('hover').style.display='none';const c=f.properties.c,no=NOD(c)&&inSido(f);l.setStyle({weight:S.sel===c?2.5:.6,color:S.sel===c?'#d7262b':no?NODS.color:'#fff',dashArray:no&&S.sel!==c?NODS.dashArray:null})});
   l.on('click',()=>{S.sel=S.sel===f.properties.c?null:f.properties.c;draw()})}}).addTo(map);
 function inSido(f){return !S.sido||f.properties.s===S.sido}
 var draw=function(){
@@ -214,14 +218,15 @@ var draw=function(){
   val={};for(const c of codes){const a=agg([c],S.per);val[c]=S.met==='c'?a.cnt:a.med*PY}
   const vs=Object.values(val).filter(v=>v>0).sort((a,b)=>a-b),q=p=>vs[Math.min(vs.length-1,Math.floor(p*vs.length))];
   breaks=vs.length?[q(.2),q(.4),q(.6),q(.8)]:[];
-  layer.eachLayer(l=>{const f=l.feature,c=f.properties.c,on=inSido(f);l.setStyle({fillColor:on?colorOf(val[c]):'#f1f2f5',fillOpacity:on?1:.5,weight:S.sel===c?2.5:.6,color:S.sel===c?'#d7262b':'#fff'});if(S.sel===c)l.bringToFront()});
+  layer.eachLayer(l=>{const f=l.feature,c=f.properties.c,on=inSido(f),no=on&&NOD(c);l.setStyle({fillColor:no?NODS.fillColor:on?colorOf(val[c]):'#f1f2f5',fillOpacity:no?NODS.fillOpacity:on?1:.5,weight:S.sel===c?2.5:.6,color:S.sel===c?'#d7262b':no?NODS.color:'#fff',dashArray:no&&S.sel!==c?NODS.dashArray:null});if(S.sel===c)l.bringToFront()});
   const fmt=v=>S.met==='c'?Math.round(v).toLocaleString()+'건':Math.round(v).toLocaleString()+'만원';
   const lo=[vs[0]||0,...breaks],hi2=[...breaks,vs[vs.length-1]||0];
-  $('legend').innerHTML=`<b>${S.met==='c'?`거래량 (${S.per===12?'1년':S.per+'개월'})`:'평당 중위가격'}</b>`+lo.map((v,i)=>`<div class="row"><i style="background:var(--q${i+1})"></i>${fmt(v)} ~ ${fmt(hi2[i])}</div>`).join('')+`<div class="row"><i style="background:var(--q0)"></i>거래 없음</div>`;
+  $('legend').innerHTML=`<b>${S.met==='c'?`거래량 (${S.per===12?'1년':S.per+'개월'})`:'평당 중위가격'}</b>`+lo.map((v,i)=>`<div class="row"><i style="background:var(--q${i+1})"></i>${fmt(v)} ~ ${fmt(hi2[i])}</div>`).join('')+`<div class="row"><i style="background:var(--q0)"></i>거래 없음</div>`+(codes.some(NOD)?`<div class="row"><i style="background:#fff;border:1px dashed #aab2c0"></i>아직 자료 없음</div>`:'');
   // 오른쪽 요약
   const target=S.sel?[S.sel]:codes,a=agg(target,S.per);
   $('wName').textContent=S.sel?nameOf[S.sel]:(S.sido||'전국');$('wBack').hidden=!S.sel;
-  const ym=s=>`${s.slice(0,4)}.${s.slice(4)}`;$('wPer').textContent=`${ym(M[NM-S.per])} ~ ${ym(M[NM-1])} 계약 · ${D.sample?'예시 데이터':esc(D.updated)+' 기준'}`;
+  const ym=s=>`${s.slice(0,4)}.${s.slice(4)}`;const nod=target.filter(NOD).length;$('wPer').textContent=S.sel&&nod?'아직 이 지역 자료가 없어요 · 매일 아침 자동으로 모아요':`${ym(M[NM-S.per])} ~ ${ym(M[NM-1])} 계약 · ${D.sample?'예시 데이터':esc(D.updated)+' 기준'}${nod?` · 자료 있는 곳 ${target.length-nod}/${target.length}`:''}`;
+  rebShow();
   const pct=(x,y)=>y?((x-y)/y*100):null,tag=p=>p==null?'':`<span class="${p>0?'up':p<0?'dn':''}">작년보다 ${p>0?'+':''}${p.toFixed(1)}%</span>`;
   $('sCnt').textContent=a.cnt.toLocaleString()+'건';$('sCntD').innerHTML=tag(pct(a.cnt,a.cntPrev));
   $('sMed').textContent=a.med?Math.round(a.med*PY).toLocaleString()+'만원':'-';$('sMedD').innerHTML=a.med?tag(pct(a.med,a.medPrev)):'';
@@ -254,6 +259,10 @@ for(const [id,key] of [['fPer','per'],['fMet','met']])$(id).onclick=e=>{const b=
   [...$(id).children].forEach(x=>x.setAttribute('aria-pressed',x===b));S[key]=key==='per'?+b.dataset.v:b.dataset.v;draw()};
 $('wBack').onclick=()=>{S.sel=null;draw()};
 $('rk').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(!tr)return;S.sel=tr.dataset.c;draw()};
+// 땅값 변동률 (한국부동산원) : 시군구를 고르면 시군구·시도·전국, 시도를 고르면 시도·전국
+let rebSeq=0;function rebShow(){const box=$('rebBox');if(!box||!window.REB)return;const my=++rebSeq,f=S.sel&&feats.find(x=>x.properties.c===S.sel);
+  const q=f?REB.forArea(f.properties):S.sido?REB.forSido(S.sido):null;if(!q){box.innerHTML='';return}
+  q.then(r=>{if(my===rebSeq)box.innerHTML=r?REB.html(r,'땅값 변동률'):''}).catch(()=>{})}
 addEventListener('resize',()=>{chart(agg(S.sel?[S.sel]:feats.filter(inSido).map(f=>f.properties.c),S.per))});
 // 시군구 이름 : 화면에서 칸이 충분히 클 때만 (작은 구는 확대하면 나옴)
 const NL=L.layerGroup().addTo(map);
@@ -277,7 +286,7 @@ function goHash(){const p=decodeURIComponent(location.hash.slice(1)).split(',').
   const f=hit.feature.properties;S.sido='';$('fSido').value='';S.sel=f.c;draw();map.fitBounds(hit.getBounds().pad(.6),{maxZoom:10});return true}
 addEventListener('hashchange',goHash);
 // ── 아파트 이름으로 찾기 : names.json(단지 목록)에서 찾고 → 그 동 파일에서 거래를 꺼내 보여 줌 ──
-const SIDO_FULL={'서울':'서울특별시','부산':'부산광역시','대구':'대구광역시','인천':'인천광역시','광주':'광주광역시','대전':'대전광역시','울산':'울산광역시','세종':'세종특별자치시','경기':'경기도','강원':'강원특별자치도','충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전남':'전라남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도'};
+const SIDO_FULL={'서울':'서울특별시','부산':'부산광역시','대구':'대구광역시','인천':'인천광역시','광주':'광주광역시','전남광주':'전남광주통합특별시','대전':'대전광역시','울산':'울산광역시','세종':'세종특별자치시','경기':'경기도','강원':'강원특별자치도','충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전남':'전라남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도'};
 let NAMES=null;const loadNames=()=>NAMES||(NAMES=get('data/apt/names.json').then(d=>d&&d.rows||[]));
 const sggName=c=>{const f=feats.find(f=>f.properties.c===c)||feats.find(f=>f.properties.c.slice(0,4)===c.slice(0,4));return f?f.properties:null};
 const norm=t=>String(t||'').replace(/\s|아파트|\(.*?\)/g,'').toLowerCase();
