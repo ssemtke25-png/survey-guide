@@ -63,7 +63,7 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .sfoot{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:12.5px;color:#555}.sfoot svg{width:92px;height:92px;flex:none}.sfoot>span:empty{display:none}#sKM{margin-left:auto}
 .sumBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.sumBtns button{border:1.5px solid #111;background:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}.sumBtns #sumPrint{background:#111;color:#fff}
 @media print{@page{size:A4;margin:12mm}body>*:not(#sumModal){display:none!important}#sumModal{position:static;background:none;padding:0;overflow:visible}.sumIn{max-width:none;padding:0;border-radius:0}.sumBtns{display:none}}
-.cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
+.cnote{background:#fff7e0;border-left:3px solid #f2a600;padding:7px 10px;margin:4px 0 10px;font-size:13.5px;line-height:1.5}.cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
 .cn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#d7262b;color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}.cn.l{background:#f2a600;font-size:15px}
 .it:first-of-type{border-top:0}
 .it:hover b{text-decoration:underline}
@@ -263,7 +263,7 @@ async function crsList(){if(!CRS){$('crs').innerHTML='<p class="sub">코스를 �
   const opts=CF.m==='지역'?[['','전체'],...sgs.map(x=>[x,x.replace(/(시|군)$/,'')])]:CF.m==='테마'?Object.entries(TH):CF.m==='나이'?Object.entries(AG):Object.entries(MB).map(([k,v])=>[k,v[0]]);
   const L2=CRS.c.filter(c=>!CF.v||(CF.m==='지역'?c.sgg===CF.v:CF.m==='테마'?c.th===CF.v:CF.m==='나이'?c.ag.includes(CF.v):c.mb.includes(CF.v)));
   const tag=c=>[TH[c.th],...c.ag.map(a=>AG[a])].join(' · '),path=c=>c.s.filter(x=>!x[12]).map(x=>esc(clean(x[1]))).join(' → ');
-  $('crs').innerHTML=`<h2>경북 추천 코스</h2><p class="sub">걷거나 차로 잠깐씩 옮겨 다닐 수 있게 가까운 곳끼리 묶었어요 · 추천 코스를 ✏️ 고쳐 쓰거나, 처음부터 내 코스를 짤 수 있어요</p><button type="button" class="cbtn pri" id="cNew">＋ 내 코스 새로 짜기</button>
+  $('crs').innerHTML=`<h2>경북 추천 코스</h2><p class="cnote">추천 코스는 현재 경북만 제공하고 있어요.</p><p class="sub">걷거나 차로 잠깐씩 옮겨 다닐 수 있게 가까운 곳끼리 묶었어요 · 추천 코스를 ✏️ 고쳐 쓰거나, 처음부터 내 코스를 짤 수 있어요</p><button type="button" class="cbtn pri" id="cNew">＋ 내 코스 새로 짜기</button>
   ${my.length?`<h3 class="myh">★ 내 코스</h3>${my.map((c,i)=>`<div class="cl" data-my="${i}"><span><b>${esc(c.t)}</b><small>${path(c)}</small></span></div>`).join('')}<h3 class="myh">추천 코스</h3>`:''}
   <div class="cseg">${['지역','테마','나이','MBTI'].map(m=>`<button type="button" data-m="${m}" aria-pressed="${CF.m===m}">${m}</button>`).join('')}</div>
   <div class="copt">${opts.map(([k,l])=>`<button type="button" data-v="${esc(k)}" aria-pressed="${CF.v===k}">${esc(l)}</button>`).join('')}</div>
@@ -320,7 +320,8 @@ $('crs').onclick=async e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m
   const l=e.target.closest('.cl[data-k]');if(l)return crsShow(+l.dataset.k);
   const st=e.target.closest('.cs');if(st&&crsCur){const r=toR((crsEdit||crsCur.s)[+st.dataset.i]);map.setView([r.y,r.x],Math.max(map.getZoom(),14));openPop(r,false)}};
 function crsMode(on){crsOn=on;$('bCrs').setAttribute('aria-pressed',on);closeDet();
-  if(on){CL.addTo(map);if($('fSido').value!=='경북'){$('fSido').value='경북';fillSgg()}}else{CL.remove();crsCur=null;crsEdit=null;load()}}
+  const sd=$('fSido');sd.disabled=on;sd.title=on?'추천 코스는 현재 경북만 제공하고 있어요':'';
+  if(on){CL.addTo(map);if(sd.value!=='경북'){sd.value='경북';fillSgg()}}else{CL.remove();crsCur=null;crsEdit=null;load()}}
 $('bCrs').onclick=()=>{crsMode(!crsOn);if(crsOn)crsList()};
 $('fSgg').addEventListener('change',()=>{if(crsOn&&CRS&&!crsEdit){const n=sggN($('fSgg').selectedOptions[0]?.textContent);CF.m='지역';CF.v=CRS.c.some(c=>c.sgg===n)?n:'';crsList()}});
 // 카카오맵으로 열기 : 카카오가 공개한 카카오맵 길찾기 주소(URL Scheme)에 코스 좌표만 실어 보냄
