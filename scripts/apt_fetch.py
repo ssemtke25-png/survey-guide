@@ -9,6 +9,7 @@
 #   data/apt/index.json                 ← 시군구별 건수 (나중에 대시보드용)
 #   data/apt/_progress.json             ← 이어 받기 목록 (다 끝나면 지워짐)
 import os, sys, json, time, datetime, glob, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'

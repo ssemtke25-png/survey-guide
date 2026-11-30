@@ -6,6 +6,7 @@
 #   결과 : data/verify/status.json (사이트에 "자료 점검 ✓" 표시) · data/verify/last.json (지난 값)
 #   하나라도 응답 없음·불일치면 실패로 끝남 → GitHub 이 저장소 주인에게 메일
 import datetime, json, os, re, sys, time, urllib.parse, urllib.request
+import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)

@@ -3,11 +3,14 @@
 #   결과 : data/life/src/busroutes.json.gz  → 생활 시설 모으기(auto)가 버스 칸 파일에 붙임
 #   하루 호출 한도 안에서 이어 받기 (data/life/_route_prog.json) · 매달 3일에 새로 시작
 import os, sys, json, gzip, time, datetime, urllib.request, urllib.parse, collections
+import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 KEY = os.environ.get('DATA_GO_KR_KEY', '')
 BUDGET = int(os.environ.get('ROUTE_BUDGET', '9000'))
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'
-BASE = 'http://apis.data.go.kr/1613000/BusRouteInfoInqireService'
+BASES = ['https://apis.data.go.kr/1613000/BusRouteInfoInqireService',   # 403 이면 다음 주소로
+         'http://apis.data.go.kr/1613000/BusRouteInfoInqireService']
+BASE = BASES[0]
 BUSF = os.path.join(ROOT, 'data/life/src/bus.json.gz')
 OUTF = os.path.join(ROOT, 'data/life/src/busroutes.json.gz')
 PROG = os.path.join(ROOT, 'data/life/_route_prog.json')
@@ -16,7 +19,7 @@ calls = 0
 class Stop(Exception): pass
 
 def call(op, **p):
-    global calls
+    global calls, BASE
     if calls >= BUDGET: raise Stop('오늘 호출 한도')
     q = dict(serviceKey=KEY, _type='json', numOfRows=1000, pageNo=1); q.update(p)
     u = f'{BASE}/{op}?' + urllib.parse.urlencode(q, safe='%')
@@ -26,7 +29,13 @@ def call(op, **p):
             raw = urllib.request.urlopen(u, timeout=30).read().decode('utf-8', 'replace')
         except Exception as e:
             if '429' in str(e): raise Stop('429 한도 초과')
-            if '403' in str(e) or '401' in str(e): raise Stop('403 거절 : 활용신청 승인이 아직 키에 반영 안 됐거나 포털 점검 중')
+            if '403' in str(e) or '401' in str(e):
+                body = e.read().decode('utf-8', 'replace')[:300].replace('\n', ' ') if hasattr(e, 'read') else ''
+                print('  403 응답 내용 :', BASE.split('//')[0], body or '(없음)', flush=True)
+                if BASE != BASES[-1]:
+                    BASE = BASES[BASES.index(BASE) + 1]; print('  다른 주소로 다시 :', BASE, flush=True)
+                    return call(op, **p)
+                raise Stop('403 거절 : 마이페이지 활용신청에서 「버스노선정보」 승인 상태를 확인해 주세요')
             print('  재시도', op, e, flush=True); time.sleep(3); continue
         if not raw.lstrip().startswith('{'):
             if 'LIMITED' in raw or 'EXCEEDS' in raw: raise Stop('한도 초과')

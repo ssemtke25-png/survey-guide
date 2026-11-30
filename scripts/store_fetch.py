@@ -11,6 +11,7 @@
 #   data/life/_store_progress.json   ← 이어 받기 기록 (다 끝나면 지워짐)
 #   * 바뀐 칸 파일만 덮어써서 저장소 기록이 불어나지 않게 함
 import os, sys, json, time, datetime, glob, re, urllib.request, urllib.parse
+import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 ARG = sys.argv[1] if len(sys.argv) > 1 else 'auto'

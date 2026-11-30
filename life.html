@@ -215,6 +215,8 @@ if(!goHash()){$('note').hidden=false;$('note').textContent='지도를 누르면 
 {const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
 </script>
 <script src="school.js"></script>
+<script src="dokdo.js"></script>
+<script>if(window.DOKDO&&window.__lmap)DOKDO.layer(window.__lmap)</script>
 <script>if(window.SCHOOL&&window.__lmap)SCHOOL.layer(window.__lmap,null,{on:true})</script>
 </body>
 </html>

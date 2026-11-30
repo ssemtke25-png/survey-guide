@@ -125,6 +125,20 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   .det .pop img{max-height:130px!important}.det .back{padding:3px 10px;margin-bottom:6px}
   aside{zoom:.85}
 }
+/* 처음 쓰는 분 안내 : 도로명주소 탐험대 친구들(주소·명판이·지점이) · 접으면 이 브라우저에 기억 */
+.gd{border-bottom:1px solid var(--line);padding:4px 0 14px;margin-bottom:12px}
+.gd .gf{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:2px 0 4px}
+.gd .gf figure{margin:0;text-align:center}.gd .gf svg{width:62px;height:78px;display:block}
+.gd .gf figcaption{font-size:12px;font-weight:800;color:var(--mut);margin-top:-2px}
+.gd .gf figure:nth-child(2) svg{width:70px;height:88px}
+.gd .gt{display:block;text-align:center;font-size:17px;margin:4px 0 8px}.gd .gt span{color:#d7262b}
+.gd ol{margin:0;padding-left:22px;font-size:14px;line-height:1.65}.gd ol b{white-space:nowrap}
+.gd .gx{display:block;margin:8px auto 0;border:0;background:none;color:var(--mut);font-size:12.5px;text-decoration:underline;cursor:pointer}
+.gdo{display:inline-block;margin:0 0 8px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--mut);cursor:pointer}
+@keyframes gdhop{0%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+.gd.go .gf figure:nth-child(1) svg{animation:gdhop .6s ease 1}.gd.go .gf figure:nth-child(2) svg{animation:gdhop .6s ease .15s 1}.gd.go .gf figure:nth-child(3) svg{animation:gdhop .6s ease .3s 1}
+@media (prefers-reduced-motion:reduce){.gd.go .gf svg{animation:none!important}}
+@media (max-width:860px){.gd .gf svg{width:46px;height:58px}.gd .gf figure:nth-child(2) svg{width:52px;height:66px}.gd ol{font-size:13.5px}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -145,7 +159,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   <aside>
     <div id="det" class="det" hidden></div>
     <div id="crs" hidden></div>
-    <div id="lst"><p class="cnt" id="cnt"></p>
+    <div id="lst"><div id="guide"></div><p class="cnt" id="cnt"></p>
     <div id="list"></div></div>
     <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 한국관광공사 국문 관광정보(공공누리) · 위치·소개는 관광공사 자료 기준이에요 · 맛집은 관광공사가 소개한 음식점이며 영업 여부는 바뀔 수 있어요 · 누르면 지도에서 보여 주고, 카카오맵으로 길찾기를 할 수 있어요</div>
   </aside>
@@ -348,10 +362,34 @@ load();
 // 오른쪽 칸 접기·펴기 (내 땅 탭과 같은 방식)
 {const b=document.getElementById('bSide');const set=off=>{document.body.classList.toggle('sideoff',off);b.textContent=off?'‹':'›';b.setAttribute('aria-label',off?'오른쪽 칸 펴기':'오른쪽 칸 접기');setTimeout(()=>window.__lmap&&window.__lmap.invalidateSize(),280)};b.onclick=e=>{e.stopPropagation();set(!document.body.classList.contains('sideoff'))};}
 </script>
+<script>
+// 처음 쓰는 분 안내 (도로명주소 탐험대 친구들) · 접기/펴기는 이 브라우저에만 기억
+(function(){
+const B=(k,happy)=>{const K='#2B2B33',ln=d=>`<path d="${d}" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if(k==='jijeom')return `<rect x="55" y="104" width="10" height="42" rx="4" fill="#9AA5B4"/><rect x="16" y="24" width="88" height="82" rx="14" fill="${K}"/><rect x="23" y="31" width="74" height="68" rx="10" fill="#FFD166"/>${happy?ln('M40 60 q7 -9 14 0')+ln('M66 60 q7 -9 14 0'):`<circle cx="47" cy="60" r="5.5" fill="${K}"/><circle cx="73" cy="60" r="5.5" fill="${K}"/>`}${ln('M50 76 q10 12 20 0')}<circle cx="34" cy="74" r="6" fill="#E8734A" opacity=".5"/><circle cx="86" cy="74" r="6" fill="#E8734A" opacity=".5"/><path d="M45 15 l7 -9 M60 15 l0 -12 M75 15 l7 -9" stroke="#3EAE68" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  if(k==='myeongpan')return `<rect x="55" y="96" width="10" height="50" rx="4" fill="#9AA5B4"/><polygon points="4,60 18,36 102,36 116,60 102,84 18,84" fill="#1F6FB2"/><polygon points="13,60 24,42 96,42 107,60 96,78 24,78" fill="#EAF3FA"/>${happy?ln('M42 56 q7 -8 14 0')+ln('M64 56 q7 -8 14 0'):`<circle cx="49" cy="57" r="5" fill="${K}"/><circle cx="71" cy="57" r="5" fill="${K}"/>`}${ln('M50 68 q10 10 20 0')}<circle cx="36" cy="68" r="5" fill="#F5A8A0" opacity=".7"/><circle cx="84" cy="68" r="5" fill="#F5A8A0" opacity=".7"/>`;
+  return `<rect x="55" y="105" width="10" height="42" rx="4" fill="#9AA5B4"/><rect x="18" y="26" width="84" height="82" rx="18" fill="#1F6FB2"/><rect x="25" y="33" width="70" height="68" rx="13" fill="#EAF3FA"/>${happy?ln('M40 62 q7 -9 14 0')+ln('M66 62 q7 -9 14 0'):`<circle cx="47" cy="62" r="5.5" fill="${K}"/><circle cx="73" cy="62" r="5.5" fill="${K}"/>`}${ln('M50 78 q10 12 20 0')}<circle cx="35" cy="76" r="6" fill="#F5A8A0" opacity=".7"/><circle cx="85" cy="76" r="6" fill="#F5A8A0" opacity=".7"/><path d="M60 8 l14 14 h-8 v8 h-12 v-8 h-8 z" fill="#FFD166" stroke="#C9A03F" stroke-width="2"/>`};
+const F=(k,n,h)=>`<figure><svg viewBox="0 0 120 150" aria-hidden="true">${B(k,h)}</svg><figcaption>${n}</figcaption></figure>`;
+const box=document.getElementById('guide');if(!box)return;const KEY='sg_tourguide';let first=true;
+function draw(){let off=false;try{off=localStorage.getItem(KEY)==='off'}catch(e){}
+  if(off){box.className='';box.innerHTML='<button type="button" class="gdo" id="gdOpen">❓ 쓰는 법 보기</button>';return}
+  box.className='gd'+(first?' go':'');first=false;
+  box.innerHTML=`<div class="gf">${F('myeongpan','명판이')}${F('juso','주소',true)}${F('jijeom','지점이')}</div>
+  <b class="gt">어디 가 볼까요? <span>이렇게</span> 써 보세요</b>
+  <ol><li>위에서 <b>시·군·구</b>를 고르거나 지도를 옮기면, 그 화면의 관광지가 아래에 나와요</li>
+  <li>지도의 <b>사진·점</b>이나 아래 목록을 누르면 소개·이용 시간·<b>길찾기</b>가 나와요</li>
+  <li>위쪽 단추로 <b>관광지·문화시설·레포츠·맛집·🏮전통시장</b>을 켜고 끌 수 있어요</li>
+  <li><b>🚩 추천 코스</b>는 경북 시군별 하루 코스예요. ✏️ 고쳐 쓰거나 <b>내 코스</b>를 짜서 공유·인쇄할 수 있어요</li></ol>
+  <button type="button" class="gx" id="gdClose">안내 접기</button>`}
+box.addEventListener('click',e=>{if(e.target.id==='gdClose'){try{localStorage.setItem(KEY,'off')}catch(_){}draw()}else if(e.target.id==='gdOpen'){try{localStorage.removeItem(KEY)}catch(_){}first=true;draw()}});
+draw()})();
+</script>
 <script src="mascot.js"></script>
 <script src="weather.js"></script>
 <script>if(window.WX&&window.__lmap)WX.attach(window.__lmap,{top:'10px',left:'54px'})</script>
 <script src="market.js"></script>
+<script src="dokdo.js"></script>
+<script>if(window.DOKDO&&window.__lmap)DOKDO.layer(window.__lmap)</script>
 <script>if(window.MARKET&&window.__lmap)window.__mkt=MARKET.layer(window.__lmap,document.getElementById('bMkt'),{on:true})</script>
 <script>
 // 켜고 끈 것 기억 : 관광지·문화시설·레포츠·맛집·전통시장 칩

@@ -3,6 +3,7 @@
 #   받은 수가 지금 파일의 80%보다 적으면 덮어쓰지 않음 (API 오류로 지도가 비는 걸 막음)
 #   좌표가 빈 시장은 지금 파일에서 같은 이름·주소의 좌표를 이어 씀
 import json, os, re, sys, time, urllib.parse, urllib.request
+import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 OUT = 'data/market.json'

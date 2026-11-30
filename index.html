@@ -588,6 +588,7 @@ function infoHTML(){
   const p=S.parcel;
   return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
+    +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
     +(p&&p.lc?lcHTML(p.lc):'')
     +(p&&p.bld&&p.bld.length?bldHTML(p.bld):'')
@@ -1146,7 +1147,7 @@ function pieces(lines,pj){const land=pj.P.map(poly=>poly.map(r=>r.map(c=>pj.f(c[
   out=out.filter(pc=>pieceA(pc)>.05);
   out.sort((p,q)=>{const a=centroid(p[0]),b=centroid(q[0]);return Math.abs(b[1]-a[1])>3?b[1]-a[1]:a[0]-b[0]});return out}
 const NUM='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
-function redraw(){SP.layer.clearLayers();const pj=proj();if(!pj)return;
+function redraw(sync){SP.layer.clearLayers();const pj=proj();if(!pj)return;
   const live=SP.on&&SP.cur.length?SP.cur.concat(SP.hover?[SP.hover]:[]):null;
   const all=SP.lines.concat(live&&live.length>=2?[live]:[]),pcs=pieces(all,pj);
   const tot=pcs.reduce((s,p)=>s+pieceA(p),0),scale=tot>0&&S.area>0?S.area/tot:1,areas=pcs.map(p=>Math.round(pieceA(p)*scale*10)/10);
@@ -1159,7 +1160,10 @@ function redraw(){SP.layer.clearLayers();const pj=proj();if(!pj)return;
   if(live){L.polyline(SP.cur,{color:'#d7262b',weight:3,interactive:false}).addTo(SP.layer);
     if(SP.hover)L.polyline([SP.cur[SP.cur.length-1],SP.hover],{color:'#d7262b',weight:2,dashArray:'5 6',interactive:false}).addTo(SP.layer);
     SP.cur.forEach(pt=>L.circleMarker(pt,{radius:5,color:'#d7262b',weight:2,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(SP.layer))}
-  if(!live&&SP.lines.length&&many){S.cnt=pcs.length;S.parts=areas;S.partsEdited=true;S.fromDraw=true;if($('cnt'))$('cnt').value=S.cnt;renderParts();calc()}
+  const put=(n,a)=>{S.cnt=n;S.parts=a;S.partsEdited=true;S.fromDraw=true;if($('cnt'))$('cnt').value=S.cnt;renderParts();calc()};
+  if(!live&&SP.lines.length&&many)put(pcs.length,areas);
+  // 긋는 중에도 점을 찍을 때마다 오른쪽 칸에 바로 넣음 (마우스를 따라오는 점선은 빼고 · 마우스 움직일 때는 안 함 : 느린 PC 배려)
+  else if(live&&sync&&SP.cur.length>=2){const p2=pieces(SP.lines.concat([SP.cur]),pj);if(p2.length>=2){const t2=p2.reduce((s,p)=>s+pieceA(p),0),k2=t2>0&&S.area>0?S.area/t2:1;put(p2.length,p2.map(p=>Math.round(pieceA(p)*k2*10)/10))}}
   updBar(pcs.length)}
 let rs=0;const redrawSoon=()=>{if(!rs)rs=requestAnimationFrame(()=>{rs=0;redraw()})};
 function snap(ll){const g=window.__geom;if(!g)return ll;const P=g.type==='Polygon'?[g.coordinates]:g.coordinates,pt=map.latLngToContainerPoint(ll);let best=null,bd=14;
@@ -1168,23 +1172,23 @@ function snap(ll){const g=window.__geom;if(!g)return ll;const P=g.type==='Polygo
 function btn(id,show,txt){const b=$(id);b.hidden=!show;if(txt)b.textContent=txt}
 function updBar(n){const b=$('spbar');if(!b)return;const multi=S.kind==='split'||(S.kind==='stat'&&S.st==='area');b.hidden=!multi||SP.hid||(!SP.on&&!SP.lines.length);
   $('spmsg').textContent=SP.locked?`저장했어요 · ${n}필지 면적이 오른쪽 칸에 들어갔어요 (참고용 · 허가 대상인지 시·군·구에 문의하세요)`
-    :SP.on?(SP.cur.length?`점을 이어 찍어 주세요 · 끝내려면 더블클릭 또는 '선 끝내기'${n>=2?` (지금 ${n}조각)`:''}`:'선의 시작점을 찍어 주세요 · 땅 바깥이나 모서리에서 시작해요')
+    :SP.on?(SP.cur.length?`점을 이어 찍어 주세요 · 끝내려면 더블클릭 또는 '선 끝내기'${n>=2?` (지금 ${n}조각 · 찍은 점까지 오른쪽 칸에 들어가요)`:''}`:'선의 시작점을 찍어 주세요 · 땅 바깥이나 모서리에서 시작해요')
     :n>=2?`${n}조각으로 나눴어요 · 점을 끌어 옮길 수 있어요 · 참고용이에요. 건축허가·토지분할 허가 대상인지 시·군·구에 문의하세요`:'선이 땅을 끝에서 끝까지 가로지르지 않았어요. 선 양 끝을 땅 경계 밖까지 끌어 주거나, 지우고 다시 그어 주세요';
   btn('spEnd',SP.on,'선 끝내기');btn('spUndo',SP.on&&SP.cur.length>0,'한 점 취소');
   btn('spAdd',!SP.on&&!SP.locked,'선 더 긋기');btn('spSave',!SP.on&&SP.lines.length>0&&(n>=2||SP.locked),SP.locked?'수정하기':'저장');btn('spClr',!SP.on||SP.lines.length>0,SP.on&&!SP.lines.length?'취소':'지우기')}
 function finish(){if(SP.cur.length>=2)SP.lines.push(SP.cur.slice());SP.cur=[];SP.hover=null;SP.on=false;map.doubleClickZoom.enable();redraw()}
-SP.tap=ll=>{ll=snap(ll);const last=SP.cur[SP.cur.length-1];if(last&&map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(ll))<4)return;SP.cur.push(ll);redraw()};
+SP.tap=ll=>{ll=snap(ll);const last=SP.cur[SP.cur.length-1];if(last&&map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(ll))<4)return;SP.cur.push(ll);redraw(true)};
 map.on('mousemove',e=>{if(SP.on&&SP.cur.length){SP.hover=snap(e.latlng);redrawSoon()}});
 map.on('dblclick',e=>{if(SP.on){L.DomEvent.stop(e);finish()}});
 map.on('contextmenu',e=>{if(SP.on){finish()}});
-document.addEventListener('keydown',e=>{if(!SP.on)return;if(e.key==='Escape'||e.key==='Enter'){finish()}else if(e.key==='Backspace'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();SP.cur.pop();redraw()}});
+document.addEventListener('keydown',e=>{if(!SP.on)return;if(e.key==='Escape'||e.key==='Enter'){finish()}else if(e.key==='Backspace'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();SP.cur.pop();redraw(true)}});
 SP.hide=()=>{SP.hid=true;updBar(0)};
 SP.start=()=>{SP.hid=false;if(!window.__geom)return tip('먼저 지도에서 땅을 눌러 주세요');if(!window.polygonClipping)return tip('분할 기능을 불러오지 못했어요. 새로고침해 주세요');
   SP.on=true;SP.cur=[];SP.hover=null;SP.locked=false;map.doubleClickZoom.disable();map.fitBounds(L.geoJSON(window.__geom).getBounds(),{padding:[70,70],maxZoom:20});redraw();tip('여러 번 찍어 선을 긋고, 더블클릭으로 끝내요')};
 SP.clear=()=>{SP.on=false;SP.cur=[];SP.hover=null;SP.locked=false;SP.lines=[];SP.layer.clearLayers();map.doubleClickZoom.enable();if(S.fromDraw){S.fromDraw=false;S.partsEdited=false}updBar(0)};
 $('spEnd').onclick=finish;
 $('spX').onclick=()=>{if(SP.on){SP.on=false;SP.cur=[];SP.hover=null;map.doubleClickZoom.enable();redraw()}SP.hide()};
-$('spUndo').onclick=()=>{SP.cur.pop();redraw()};
+$('spUndo').onclick=()=>{SP.cur.pop();redraw(true)};
 $('spAdd').onclick=()=>SP.start();
 $('spSave').onclick=()=>{if(SP.locked){SP.locked=false;redraw();return}SP.locked=true;redraw();tip('분할 면적을 저장했어요');if(__MOB()&&window.__setSheet){window.__setSheet(2);setTimeout(()=>{if($('parts'))$('parts').scrollIntoView({behavior:'smooth',block:'center'})},300)}};
 $('spClr').onclick=()=>{if(SP.on&&!SP.lines.length){SP.clear();return}SP.clear();renderParts();calc()};
@@ -1269,11 +1273,12 @@ $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sQ').value.trim();if
     // 전통시장 이름도 함께 (data/market.json · 지금 보는 지도에서 가까운 순 5곳)
     let mk=[];if(isName&&window.MARKET){const qq=q.replace(/\s/g,'');mk=(await MARKET.all()).filter(m=>m.n.replace(/\s/g,'').includes(qq.replace(/전통시장$|시장$/,''))&&(/시장|장$/.test(q)||m.n.replace(/\s/g,'')===qq)).map(m=>Object.assign({d2:(m.x-c0.lng)**2+(m.y-c0.lat)**2},m)).sort((a,b)=>a.d2-b.d2).slice(0,5)}
     const mkHTML=mk.map((m,i)=>`<button type="button" data-m="${i}">🏮 ${esc(m.n)} <small style="color:var(--mut);font-size:12px">전통시장 · ${esc(MARKET.cycTxt(m))}</small><small style="display:block;color:var(--mut);font-size:12px">${esc(m.a)}</small></button>`).join('');
-    if(!items.length&&!mk.length){box.innerHTML='<button type="button" disabled>찾는 주소가 없어요. 시·군과 동·리를 함께 넣어 보세요</button>';return}
-    box.innerHTML=mkHTML+items.map((it,i)=>{const a=it.address||{};if(hit==='place'){const ad=a.road||a.parcel||'';return `<button type="button" data-i="${i}">${esc(it.title||'')}${it.category?` <small style="color:var(--mut);font-size:12px">${esc(String(it.category).split('>').pop().trim())}</small>`:''}${ad?`<small style="display:block;color:var(--mut);font-size:12px">${esc(ad)}</small>`:''}</button>`}
+    const dk=window.DOKDO&&DOKDO.hit(q)?`<button type="button" data-dk="1">🏝️ 독도 <small style="color:var(--mut);font-size:12px">동도·서도</small><small style="display:block;color:var(--mut);font-size:12px">경상북도 울릉군 울릉읍 독도리</small></button>`:'';
+    if(!items.length&&!mk.length&&!dk){box.innerHTML='<button type="button" disabled>찾는 주소가 없어요. 시·군과 동·리를 함께 넣어 보세요</button>';return}
+    box.innerHTML=dk+mkHTML+items.map((it,i)=>{const a=it.address||{};if(hit==='place'){const ad=a.road||a.parcel||'';return `<button type="button" data-i="${i}">${esc(it.title||'')}${it.category?` <small style="color:var(--mut);font-size:12px">${esc(String(it.category).split('>').pop().trim())}</small>`:''}${ad?`<small style="display:block;color:var(--mut);font-size:12px">${esc(ad)}</small>`:''}</button>`}
       const main=(hit==='road'?a.road||a.parcel:a.parcel||a.road)||it.title||'',sub=hit==='road'?a.parcel:a.road;
       return `<button type="button" data-i="${i}">${esc(main)}${sub?`<small style="display:block;color:var(--mut);font-size:12px">${hit==='road'?'지번 ':'도로명 '}${esc(sub)}</small>`:''}</button>`}).join('');
-    box.onclick=ev=>{const bm=ev.target.closest('button[data-m]');if(bm){const m=mk[+bm.dataset.m];box.hidden=true;if(window.__mkt&&!window.__mkt.on)window.__mkt.set(true);map.setView([m.y,m.x],17);L.popup({maxWidth:300}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m)).openOn(map);return}
+    box.onclick=ev=>{if(ev.target.closest('button[data-dk]')){box.hidden=true;map.setView(DOKDO.LL,16);return}const bm=ev.target.closest('button[data-m]');if(bm){const m=mk[+bm.dataset.m];box.hidden=true;if(window.__mkt&&!window.__mkt.on)window.__mkt.set(true);map.setView([m.y,m.x],17);L.popup({maxWidth:300}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m)).openOn(map);return}
       const b=ev.target.closest('button[data-i]');if(!b)return;const it=items[+b.dataset.i];box.hidden=true;
       const x=+it.point.x,y=+it.point.y,id=hit==='place'?'':String(it.id||'');window.__searchRoad=(it.address&&it.address.road)||'';map.setView([y,x],18);pick(y,x,/^\d{19}$/.test(id)?id:null)};
   }catch(err){box.innerHTML=`<button type="button" disabled>${esc(err.message)}</button>`}};
@@ -1286,7 +1291,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='128';
+const PAGEV='130';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1341,6 +1346,8 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 <script src="cctv.js"></script>
 <script src="market.js"></script>
 <script src="school.js"></script>
+<script src="dokdo.js"></script>
+<script>if(window.DOKDO&&window.__map)DOKDO.layer(window.__map)</script>
 <script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
 <script>
 // 자료 점검 결과 (하루 두 번 · scripts/verify.py) : 기준필지를 공식 자료와 맞춰 본 결과를 한 줄로

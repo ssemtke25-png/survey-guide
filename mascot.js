@@ -29,7 +29,7 @@
       + `<path d="M40 18q56-52 112 0q-9-7-18 0q-10-8-19 0q-9-8-19 0q-10-8-19 0q-9-8-18 0q-10-8-19 0z" transform="translate(-20 0)" fill="#2f7d6d" ${S} stroke-linejoin="round"/>`;
     else if (sun) g += `<path d="M38 100l-18-18M82 100l18-18" ${S} stroke-linecap="round"/>`;
     else if (N) g += `<path d="M38 104l-14 12" ${S} stroke-linecap="round"/><path d="M82 104l10-14" ${S} stroke-linecap="round"/>` + ZZ(96, 40);
-    else g += `<path d="M38 104l-16-10" ${S} stroke-linecap="round"/><g class="wave"><path d="M82 104l16-18" ${S} stroke-linecap="round"/>${d === 'nation' ? `<path d="M99 88V36" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round"/><circle cx="99" cy="35" r="2.6" fill="#f0c03a"/>${FLAG(100, 37, .34)}<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>` : d === 'seol' || d === 'chuseok' ? `<g transform="translate(100 84) scale(1.45) translate(-100 -84)">${POUCH(100, 82)}</g>` : `<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>`}</g>`;
+    else g += `<path d="M38 104l-16-10" ${S} stroke-linecap="round"/><g class="wave"><path d="M82 104l16-18" ${S} stroke-linecap="round"/>${d === 'nation' ? `<path d="M99 88V36" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round"/><circle cx="99" cy="35" r="2.6" fill="#f0c03a"/>${FLAG(100, 37, .34)}<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>` : d === 'dokdo' ? DOKDO_SIGN : d === 'seol' || d === 'chuseok' ? `<g transform="translate(100 84) scale(1.45) translate(-100 -84)">${POUCH(100, 82)}</g>` : `<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>`}</g>`;
     return `<svg class="msc" viewBox="0 -14 120 164" aria-hidden="true">${g}</svg>`;
   }
   // 산타 모자 (cx, 모자 아랫단 y, 크기)
@@ -40,6 +40,14 @@
   // 저녁 6시 ~ 아침 6시는 잠옷 (비·눈 오는 밤은 비옷·털모자가 먼저)
   const isNight = () => { const h = new Date().getHours(); return h >= 18 || h < 6 };
   const nightW = w => (w === '' || w === 'sun') && isNight() ? 'night' : w;
+  // 독도 팻말 (10월 25일) : 왼쪽 서도(높음)·오른쪽 동도(낮음)
+  const DOKDO_SIGN = `<path d="M99 88V19" stroke="#8a6a3a" stroke-width="3" stroke-linecap="round"/>`
+    + `<rect x="80" y="-8" width="38" height="29" rx="3" fill="#fff" stroke="${K}" stroke-width="2.2"/>`
+    + `<text x="99" y="2" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="8" fill="${K}">독도</text>`
+    + `<path d="M82 13.5h34v5.5h-34z" fill="#9fd0f0"/>`
+    + `<path d="M85 14l4-10 3 2 2-2 3 10z" fill="#7a9a5e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>`
+    + `<path d="M100 14l3-6 3 1 2-1 4 6z" fill="#7a9a5e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>`
+    + `<circle cx="99" cy="84" r="5" fill="#f0c03a" stroke="${K}" stroke-width="2.5"/>`;
   // 복주머니
   const POUCH = (x, y) => `<path d="M${x - 9} ${y + 2}q-3 14 9 14q12 0 9-14q-4-4-9-4q-5 0-9 4z" fill="#e5484d" stroke="${K}" stroke-width="2.2"/><path d="M${x - 7} ${y}q7 4 14 0" stroke="#f0c03a" stroke-width="2.5" fill="none"/><path d="M${x - 2} ${y - 4}l-3-5M${x + 2} ${y - 4}l3-5" stroke="${K}" stroke-width="2" stroke-linecap="round"/><circle cx="${x}" cy="${y + 9}" r="2.5" fill="#f0c03a"/>`;
   // 태극기 (가로 60 × 세로 40 기준 · 태극 경계 양끝은 건·곤 대각선 위 · 빨강 위, 파랑 아래)
@@ -86,13 +94,14 @@
     t = t || new Date(); const md = ymd(t).slice(5);
     if (md === '12-24' || md === '12-25') return 'xmas';
     if (md === '04-25') return 'jijeok';
+    if (md === '10-25') return 'dokdo';
     if (NATION[md]) return 'nation';
     if (md === '06-06') return 'memorial';
     if (md === '01-01') return 'newyear';
     for (const k in LUNAR) for (const v of LUNAR[k]) { const g = Math.round((t - new Date(v + 'T00:00')) / 864e5); if (g >= -1 && g <= 1) return k }
     return '';
   }
-  const DAYMSG = { xmas: '메리 크리스마스! 🎄', jijeok: '오늘은 지적의 날이에요 📐', newyear: '새해 복 많이 받으세요!', seol: '새해 복 많이 받으세요!', chuseok: '풍성한 한가위 보내세요 🌕' };
+  const DAYMSG = { xmas: '메리 크리스마스! 🎄', jijeok: '오늘은 지적의 날이에요 📐', dokdo: '10월 25일, 독도의 날이에요 🏝️', newyear: '새해 복 많이 받으세요!', seol: '새해 복 많이 받으세요!', chuseok: '풍성한 한가위 보내세요 🌕' };
   // 연속 방문 : 이 브라우저에만 날짜·횟수를 적어 둠 (서버로 보내지 않음)
   let G = null;
   function greet() {
