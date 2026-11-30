@@ -1099,6 +1099,19 @@ async function landUse(p){
   if(u.length)p.uses=u}
 // 면적 (평면 근사, ㎡)
 function ringArea(r){const lat0=r[0][1]*Math.PI/180,kx=111320*Math.cos(lat0),ky=110574;let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]*kx)*(r[i][1]*ky)-(r[i][0]*kx)*(r[j][1]*ky);return Math.abs(a)/2}
+// 필지 안쪽 가운데 : 경계에서 가장 멀리 떨어진 점 (ㄱ자·초승달 모양 땅도 핀이 땅 안에 들어오게) → [위도, 경도]
+function innerPt(g){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;let best=P[0],ba=-1;
+  const ar=r=>{let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]);return Math.abs(a/2)};
+  for(const poly of P){const a=ar(poly[0]);if(a>ba){ba=a;best=poly}}
+  const la0=best[0].reduce((s,c)=>s+c[1],0)/best[0].length,kx=Math.cos(la0*Math.PI/180),xy=best.map(r=>r.map(c=>[c[0]*kx,c[1]]));
+  const inside=(x,y)=>{let ins=false;for(const r of xy)for(let i=0,j=r.length-1;i<r.length;j=i++){const [xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins};
+  const sd=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));const px=a[0]+t*dx-x,py=a[1]+t*dy-y;return px*px+py*py};
+  const dist=(x,y)=>{let m=Infinity;for(const r of xy)for(let i=0,j=r.length-1;i<r.length;j=i++)m=Math.min(m,sd(x,y,r[j],r[i]));return m};
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const c of xy[0]){x0=Math.min(x0,c[0]);x1=Math.max(x1,c[0]);y0=Math.min(y0,c[1]);y1=Math.max(y1,c[1])}
+  let bx=(x0+x1)/2,by=(y0+y1)/2,bd=inside(bx,by)?dist(bx,by):-1,sx=(x1-x0)/16,sy=(y1-y0)/16;
+  for(let i=0;i<=16;i++)for(let j=0;j<=16;j++){const x=x0+i*sx,y=y0+j*sy;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;bx=x;by=y}}
+  for(let k=0;k<3;k++){sx/=4;sy/=4;const cx=bx,cy=by;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const x=cx+i*sx,y=cy+j*sy;if(!inside(x,y))continue;const d=dist(x,y);if(d>bd){bd=d;bx=x;by=y}}}
+  return [by,bx/kx]}
 function polyArea(polys){return polys.reduce((s,p)=>s+ringArea(p[0])-p.slice(1).reduce((h,r)=>h+ringArea(r),0),0)}
 async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Event('parcelreset'));
   if(!KEY)return tip('브이월드 키(config.js)가 없어 땅을 고를 수 없어요. 아래 칸에 직접 넣어 주세요');
@@ -1113,8 +1126,8 @@ async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Eve
     S.parcel={pnu,addr:pr.addr||jb,jimok:m?m[1]:'',price:+pr.jiga||0,year:pr.gosi_year||'',sgg:(pr.addr||'').split(' ').slice(0,2).join(' ')};
     S.area=Math.round(polyArea(polys));S.parcel.mapAr=S.area;S.partsEdited=false;S.parcel.areaSrc='대기';if(S.parcel.price)S.price=S.parcel.price;
     if(pnu[10]==='2')S.land='임야';else if(S.land==='임야')S.land='토지';
-    window.__geom=g;S.parcel.center=[lat,lon];if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__split)window.__split.clear();
-    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=(lat&&lon)?L.latLng(lat,lon):gj.getBounds().getCenter();S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});const c=gj.getBounds().getCenter();lat=c.lat;lon=c.lng;S.parcel.center=[lat,lon]}
+    window.__geom=g;S.parcel.center=innerPt(g);if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__split)window.__split.clear();
+    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=L.latLng(...S.parcel.center);S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});[lat,lon]=S.parcel.center}
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);render();{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
     window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;if(window.MARKET&&tp.center)MARKET.near(tp.center[0],tp.center[1],15,3).then(M=>{tp.mkt=M;if(S.parcel===tp&&M.length)render()}).catch(()=>{});tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{});if(window.REB)REB.forAddr(tp.addr).then(r=>{tp.reb=r;if(S.parcel===tp&&r)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);
@@ -1309,7 +1322,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='143';
+const PAGEV='144';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
