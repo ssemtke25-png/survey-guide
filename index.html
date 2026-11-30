@@ -207,6 +207,7 @@ tr.sum td{font-weight:900}
 .jump a.on{background:var(--ink);color:#fff}
 .sh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-left:5px solid var(--red);padding-left:10px;margin:26px 0 8px;scroll-margin-top:60px}
 .sh h2{margin:0;font-size:19px;font-weight:900}.sh span{color:var(--mut);font-size:12.5px}
+.shx{margin-left:auto;align-self:center;border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:4px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}.shx:hover{background:var(--ink);color:#fff}
 .sh.a{border-color:#257de0}.sh.d{border-color:#b7791f}.sh.s{border-color:#0e7a4a}.sh.c{border-color:#b7791f}
 h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 @media(min-width:861px),(orientation:landscape){.side{position:relative}}
@@ -281,7 +282,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <div class="warn"><b>지도의 선은 참고용이에요 <button type="button" class="qm" data-g="cad" aria-label="연속지적도 설명">?</button></b>지도에 보이는 선은 연속지적도로, 법적 효력이 있는 지적도가 아니에요. 실제 경계는 지적측량을 해야 정확히 알 수 있어요.</div>
 
     <nav class="jump" id="jump" aria-label="이 칸 안에서 바로 가기"><a href="#secLand" data-s="secLand" class="on">🗺️ 땅 정보</a><a href="#secDeal" data-s="secDeal">💰 실거래</a><a href="#secArea" data-s="secArea">🏘️ 이 동네</a><a href="#secSurvey" data-s="secSurvey">📐 측량</a></nav>
-    <div class="sh" id="secLand"><h2>땅 정보</h2><span>지번·용도지역·공시지가·건물</span></div>
+    <div class="sh" id="secLand"><h2>땅 정보</h2><span>지번·용도지역·공시지가·건물</span><button type="button" class="shx" id="bUnpick" hidden title="고른 땅을 풀고 처음 화면으로">↺ 처음으로</button></div>
     <div class="infobox" id="landInfo"></div>
     <div class="vsl" id="vsLine" hidden></div>
 
@@ -664,6 +665,7 @@ function bindInputs(){
   if($('desig'))$('desig').onclick=e=>{const b=e.target.closest('button');if(b){S.desig=+b.dataset.d;render()}};
 }
 function render(){
+  {const u=document.getElementById('bUnpick');if(u)u.hidden=!S.parcel}
   if(window.__split){const multi=S.kind==='split'||(S.kind==='stat'&&S.st==='area');if(!multi&&(window.__split.lines.length||window.__split.on))window.__split.clear()}
   for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k===S.kind);
   $('landInfo').innerHTML=infoHTML();$('dealInfo').innerHTML=dealHTML();$('areaInfo').innerHTML=areaHTML();if($('costBox')&&!$('costBox').contains(document.activeElement))$('costBox').innerHTML=S.parcel?costHTML(S.parcel):'';$('pBox').innerHTML=pBoxHTML();bindInputs();sheetHead();
@@ -777,6 +779,8 @@ function renderContact(){
    <p class="hint" style="margin:8px 0 0">가는 길은 카카오맵으로 열려요. 신분증을 챙기시고, 대리인은 위임장이 필요해요. 방문하지 않고 <a href="https://baro.lx.or.kr" target="_blank" rel="noopener">LX 지적측량신청포털</a>로 신청해도 돼요.</p>`;
 }
 
+// 땅 정보 머리의 「처음으로」 : 지도에서 같은 땅을 한 번 더 누른 것과 같음
+$('bUnpick').onclick=()=>{$('bReset').click();window.__geom=null;S.deal=null;if(window.__split&&window.__split.clear)window.__split.clear();if(window.__map)window.__map.closePopup();window.__T&&__T('땅 선택 풀기',{어디서:'처음으로 단추'});tip('처음 화면이에요 · 지도에서 땅을 눌러 보세요')};
 $('bReset').onclick=()=>{window.dispatchEvent(new Event('parcelreset'));Object.assign(S,DEF,{parts:[]});S.desig=0;if(window.__hl)window.__hl.clearLayers();$('sQ').value='';tip('지도를 확대해서 내 땅을 눌러 주세요');render();document.querySelector('.side').scrollTop=0};
 // ───────── 여러 필지 담기 ─────────
 const BK='sg_basket';let BASKET=[];try{BASKET=JSON.parse(localStorage.getItem(BK)||'[]')}catch(e){}
@@ -1305,7 +1309,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='142';
+const PAGEV='143';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
