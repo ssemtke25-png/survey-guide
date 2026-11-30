@@ -1,0 +1,34 @@
+name: 아파트 단지 정보 모으기
+on:
+  schedule:
+    # 매일 (한국시간 새벽 5시 23분) : 기능마다 하루 5,000번 한도라 처음엔 며칠 걸려요 · 다 받으면 새 단지·오래된 단지만
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kapt-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    env:
+      PYTHONUTF8: '1'
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 단지 정보 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          KAPT_BUDGET: '4800'
+          KAPT_MINUTES: '150'
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/kapt_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py kapt
