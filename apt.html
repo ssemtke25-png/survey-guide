@@ -367,10 +367,12 @@ const vwFind=q=>vwJ('search',{service:'search',request:'search',version:'2.0',cr
 // 단지 대표 필지 경계 (그 자리에서 한 번 부르고 저장하지 않음)
 const vwLot=pnu=>vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',attrfilter:'pnu:=:'+pnu,size:'1',geometry:'true',attribute:'false',crs:'EPSG:4326'}).then(d=>{const r=d&&d.response;return r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[]});
 // 큰 단지는 필지가 여러 개(같은 본번, 다른 부번)라서 대표 필지 둘레를 한 번 더 물어 같은 본번 필지를 모두 그림
-const vwLots=async pnu=>{const one=await vwLot(pnu);if(!one||!one.length)return [];let b;try{b=L.geoJSON(one).getBounds().pad(1.5)}catch(e){return one}
+// 건축물대장 부속지번(data/apt/atch, 매일 모음)이 있으면 그 필지만 · 아직 못 받은 단지는 같은 본번으로 짐작
+const ATC={},atchOf=sgg=>ATC[sgg]||(ATC[sgg]=get(`data/apt/atch/${sgg}.json`).then(d=>d||{}));
+const vwLots=async(pnu,sgg,key)=>{const one=await vwLot(pnu);let set=null;if(sgg){const a=(await atchOf(sgg))[key];if(a&&a.length>1)set=new Set(a);else if(a&&a.length===1&&a[0]===pnu)return one}if(!one||!one.length)return [];let b;try{b=L.geoJSON(one).getBounds().pad(set?3:1.5)}catch(e){return one}
   const d=await vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',geomfilter:`BOX(${b.getWest().toFixed(6)},${b.getSouth().toFixed(6)},${b.getEast().toFixed(6)},${b.getNorth().toFixed(6)})`,size:'1000',geometry:'true',attribute:'true',crs:'EPSG:4326'});
   const r=d&&d.response,fs=r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[],k=pnu.slice(0,15);
-  const all=fs.filter(f=>String(f.properties&&f.properties.pnu||'').slice(0,15)===k);return all.length?all:one};
+  const all=fs.filter(f=>{const p=String(f.properties&&f.properties.pnu||'');return set?set.has(p):p.slice(0,15)===k});return all.length?all:one};
 let PIN=null,LOT=null;
 // 단지 보기 : 단지를 누르면 색칠 지도를 걷고 브이월드 지도·위성으로 그 자리까지 확대
 // 지도 그림은 이때만 받음 (탭을 열 때는 지금처럼 색칠 지도만) · 브이월드가 안 오면 지도는 오픈스트리트맵, 위성 단추는 숨김
@@ -427,7 +429,7 @@ async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파
   const pnu=pt&&/^\d{19}$/.test(String(pt.id||''))?String(pt.id):'';
   if(pt&&pt.point){const ll=[+pt.point.y,+pt.point.x];PIN=L.marker(ll,{interactive:false,icon:L.divIcon({className:'pin',html:`<span>${esc(n)}</span>`,iconSize:null}),zIndexOffset:2000}).addTo(map);
     if(!zEnter(ll))map.setView(ll,Math.max(map.getZoom(),10.5));
-    if(pnu&&ZM){const my=PIN;vwLots(pnu).then(fs=>{if(PIN!==my||!ZM||!fs||!fs.length)return;LOT=L.geoJSON(fs,{interactive:false,style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.08}}).addTo(map)})}}
+    if(pnu&&ZM){const my=PIN;vwLots(pnu,sgg,`${umd||''}|${jb}`).then(fs=>{if(PIN!==my||!ZM||!fs||!fs.length)return;LOT=L.geoJSON(fs,{interactive:false,style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.08}}).addTo(map)})}}
   else{zExit(true);if(lay[0])map.fitBounds(lay[0].getBounds(),{maxZoom:10.5})}
   // 면적별 최근가
   const grp={};rows.forEach(x=>{const k=Math.round(+x.a);(grp[k]=grp[k]||[]).push(x)});
