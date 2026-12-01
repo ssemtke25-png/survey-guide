@@ -129,6 +129,8 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 #cx .x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
 #cx .lk{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:var(--blue);text-decoration:none}
 #cxChart{width:100%;height:120px;display:block}
+.bm{display:flex;box-shadow:0 2px 8px rgba(0,0,0,.2);border-radius:8px;overflow:hidden}.bm button{border:0;background:#fff;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--mut)}.bm button+button{border-left:1px solid var(--line)}.bm button[aria-pressed=true]{background:var(--ink);color:#fff}.bm button[hidden]{display:none}.leaflet-right .zbm{margin-right:34px}
+.osmn{position:absolute;z-index:550;left:50%;bottom:44px;transform:translateX(-50%);background:#fff7e0;color:#6b4300;border:1px solid #f2c94c;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}
 .pin{pointer-events:none}.pin span{position:absolute;transform:translate(-50%,-100%);background:var(--red);color:#fff;font-weight:700;font-size:12.5px;padding:3px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .pin span::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--red);border-bottom:0}
 /* 단지 비교 : 지도 자리를 통째로 씀 (박스 겹치지 않게 선과 여백으로만 나눔) */
@@ -277,7 +279,7 @@ function chart(a){const sv=$('chart'),W=sv.clientWidth||420,H=150,pl=42,pb=20,pt
     h.innerHTML=`<b>${M[i].slice(0,4)}.${M[i].slice(4)}</b> 거래 ${a.c[i].toLocaleString()}건${a.m[i]?` · 평당 ${Math.round(a.m[i]*PY).toLocaleString()}만원`:''}`;
     const hw=h.offsetWidth;if(e.clientX+12+hw>innerWidth-8)h.style.left=Math.max(8,e.clientX-12-hw)+'px'};
   sv.onmouseleave=()=>{const h=$('hover');h.style.display='none';h.style.position='absolute'}}
-function fit(){const b=L.latLngBounds([]);layer.eachLayer(l=>{if(inSido(l.feature))b.extend(l.getBounds())});if(b.isValid())map.fitBounds(b,{padding:[16,16]})}
+function fit(){zExit(true);const b=L.latLngBounds([]);layer.eachLayer(l=>{if(inSido(l.feature))b.extend(l.getBounds())});if(b.isValid())map.fitBounds(b,{padding:[16,16]})}
 $('fSido').onchange=e=>{window.__T&&__T('아파트 지역',{시도:e.target.value||'전국'});S.sido=e.target.value;S.sel=null;draw();fit()};
 for(const [id,key] of [['fPer','per'],['fMet','met']])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='perX'){const m=$('perM'),rc=b.getBoundingClientRect();m.hidden=!m.hidden;m.style.left=Math.min(rc.left,innerWidth-110)+'px';m.style.top=(rc.bottom+4)+'px';if(!m.hidden)m.innerHTML=[24,36,48,60].map(v=>`<button type="button" data-v="${v}"${v>NM?' disabled title="자료를 모으는 중이에요"':''} aria-pressed="${S.per===v}">${PL(v)}${v>NM?' (모으는 중)':''}</button>`).join('');return}
@@ -327,7 +329,7 @@ function inPoly(ll,g){const pt=[ll.lng,ll.lat];let inside=false;for(const poly o
 map.on('zoomend moveend',names);
 const _draw=draw;draw=function(){_draw();names()};
 // 다른 탭에서 넘어올 때 : 주소 뒤 #위도,경도 → 그 자리 시군구를 골라 보여 줌
-function goHash(){const p=decodeURIComponent(location.hash.slice(1)).split(',').map(Number);if(p.length<2||!p.every(isFinite))return false;const ll=L.latLng(p[0],p[1]);let hit=null;
+function goHash(){const p=decodeURIComponent(location.hash.slice(1)).split(',').map(Number);if(p.length<2||!p.every(isFinite))return false;const ll=L.latLng(p[0],p[1]);if(ZM&&map.getCenter().distanceTo(ll)<300)return true;zExit(true);let hit=null;
   layer.eachLayer(l=>{if(!hit&&l.getBounds().contains(ll)&&inPoly(ll,l.feature.geometry))hit=l});if(!hit)return false;
   const f=hit.feature.properties;S.sido='';$('fSido').value='';S.sel=f.c;draw();map.fitBounds(hit.getBounds().pad(.6),{maxZoom:10});return true}
 addEventListener('hashchange',goHash);
@@ -356,20 +358,51 @@ async function cxFind(){const q=norm($('cxQ').value),box=$('cxL');if(q.length<2)
   box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;box.hidden=true;$('cxQ').value=hit[+b.dataset.i][0];cxShow(hit[+b.dataset.i])}}
 // 지번 → 좌표 (브이월드 주소 검색, JSONP)
 const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;let vseq=0;
-const vwFind=q=>new Promise(res=>{if(!KEY)return res(null);const cb='__cx'+(++vseq),sc=document.createElement('script'),t=setTimeout(()=>{delete window[cb];sc.remove();res(null)},7000);
-  window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();const it=d&&d.response&&d.response.result&&d.response.result.items;res(it&&it[0]?it[0]:null)};
-  sc.onerror=()=>{clearTimeout(t);res(null)};
-  sc.src='https://api.vworld.kr/req/search?'+new URLSearchParams({service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'1',page:'1',query:q,type:'address',category:'parcel',format:'json',errorformat:'json',key:KEY,domain:DOMAIN,callback:cb});document.head.appendChild(sc)});
-let PIN=null;
+const vwJ=(path,params)=>new Promise(res=>{if(!KEY)return res(null);const cb='__cx'+(++vseq),sc=document.createElement('script'),t=setTimeout(()=>{window[cb]=()=>delete window[cb];sc.remove();res(null)},7000);
+  window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();res(d)};
+  sc.onerror=()=>{clearTimeout(t);delete window[cb];sc.remove();res(null)};
+  sc.src=`https://api.vworld.kr/req/${path}?`+new URLSearchParams(Object.assign({format:'json',errorformat:'json',key:KEY,domain:DOMAIN,callback:cb},params));document.head.appendChild(sc)});
+const vwFind=q=>vwJ('search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'1',page:'1',query:q,type:'address',category:'parcel'}).then(d=>{const it=d&&d.response&&d.response.result&&d.response.result.items;return it&&it[0]?it[0]:null});
+// 단지 대표 필지 경계 (그 자리에서 한 번 부르고 저장하지 않음)
+const vwLot=pnu=>vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',attrfilter:'pnu:=:'+pnu,size:'1',geometry:'true',attribute:'false',crs:'EPSG:4326'}).then(d=>{const r=d&&d.response;return r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[]});
+let PIN=null,LOT=null;
+// 단지 보기 : 단지를 누르면 색칠 지도를 걷고 브이월드 지도·위성으로 그 자리까지 확대
+// 지도 그림은 이때만 받음 (탭을 열 때는 지금처럼 색칠 지도만) · 브이월드가 안 오면 지도는 오픈스트리트맵, 위성 단추는 숨김
+let ZM=false,ZK=(()=>{try{return localStorage.getItem('sg_aptbm')==='s'?'s':'b'}catch(e){return 'b'}})(),noSat=false;const ZL={};
+function zLayers(){if(ZL.b||!KEY)return;const TO={maxZoom:19,referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1},U=k=>`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/${k}`;
+  ZL.b=L.tileLayer(U('Base/{z}/{y}/{x}.png'),TO);const sat=L.tileLayer(U('Satellite/{z}/{y}/{x}.jpeg'),TO);ZL.s=L.layerGroup([sat,L.tileLayer(U('Hybrid/{z}/{y}/{x}.png'),TO)]);
+  let osm=null,note=null,bad=0;ZL.ok=0;ZL.bad=0;
+  const on=()=>{if(osm||!ZM)return;osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,zIndex:0}).addTo(map);
+    note=document.createElement('div');note.className='osmn';note.textContent='브이월드 지도가 지금 오지 않아 오픈스트리트맵으로 보여 드려요 · 거래 정보는 그대로예요';document.querySelector('.mapbox').appendChild(note)};
+  ZL.off=()=>{if(osm){map.removeLayer(osm);osm=null}if(note){note.remove();note=null}};
+  ZL.b.on('tileload',()=>{bad=0;ZL.off()}).on('tileerror',()=>{if(++bad>=8)on()});
+  sat.on('tileload',()=>{ZL.ok++;ZL.bad=0;ZL.off()}).on('tileerror',()=>{if(++ZL.bad>=6&&ZL.ok<1&&ZK==='s'&&ZM){noSat=true;zSet('b',true)}})}
+const ZC=L.control({position:'topright'});ZC.onAdd=()=>{const d=L.DomUtil.create('div','bm zbm');
+  d.innerHTML='<button type="button" data-z="b">지도</button><button type="button" data-z="s">위성</button><button type="button" data-z="x">← 전국</button>';
+  L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+  d.onclick=e=>{const b=e.target.closest('button[data-z]');if(!b)return;const z=b.dataset.z;if(z==='x'){window.__T&&__T('아파트 단지 보기 닫기');zExit()}else{window.__T&&__T('아파트 단지 보기',{바탕:z==='s'?'위성':'지도'});zSet(z)}};setTimeout(zBar,0);return d};
+function zBar(){const d=document.querySelector('.zbm');if(!d)return;d.querySelectorAll('button[data-z]').forEach(b=>{if(b.dataset.z!=='x')b.setAttribute('aria-pressed',String(b.dataset.z===ZK))});d.querySelector('[data-z="s"]').hidden=noSat}
+function zSet(k,auto){if(k==='s'&&noSat)k='b';if(!auto){ZK=k;try{localStorage.setItem('sg_aptbm',k)}catch(e){}}
+  const show=auto?'b':k;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));if(ZL[show])ZL[show].addTo(map);zBar()}
+function zEnter(ll){if(!KEY)return false;zLayers();
+  if(!ZM){ZM=true;noSat=false;ZL.ok=0;ZL.bad=0;map.removeLayer(layer);$('legend').style.display='none';$('hover').style.display='none';map.setMaxZoom(19);ZC.addTo(map)}
+  zSet(noSat?'b':ZK,noSat);map.setView(ll,17);return true}
+function zClear(){if(PIN){map.removeLayer(PIN);PIN=null}if(LOT){map.removeLayer(LOT);LOT=null}}
+function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));ZL.off&&ZL.off();ZC.remove();zClear();
+  layer.addTo(map);$('legend').style.display=(typeof CMPON!=='undefined'&&CMPON)?'none':'';map.setMaxZoom(11);if(!keep)fit()}
+// 손으로 많이 줄이면 색칠 지도로 저절로 돌아감
+map.on('zoomend',()=>{if(ZM&&map.getZoom()<12)zExit(true)});
 async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파트 단지 찾기');const [n,sgg,umd,umdNm,jb,by]=r,sp=sggName(sgg);
   const d=await get(`data/apt/${sgg}/${umd||'00000'}.json`),rows=(d&&d.rows||[]).filter(x=>!x.c&&x.jb===jb&&x.n===n).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   const addr=`${sp?SIDO_FULL[sp.s]+' '+sp.n.replace(/^(.+시)(.+구)$/,'$1 $2'):''} ${umdNm} ${jb}`.trim();
   // 지도 : 그 시군구를 고르고 단지 자리에 이름표
   const lay=[];layer.eachLayer(l=>{if(l.feature.properties.c===sgg||(sp&&l.feature.properties.c===sp.c))lay.push(l)});if(lay[0]){S.sel=lay[0].feature.properties.c;draw()}
-  const pt=await vwFind(addr);if(PIN)map.removeLayer(PIN);
-  if(pt&&pt.point){const ll=[+pt.point.y,+pt.point.x];PIN=L.marker(ll,{interactive:false,icon:L.divIcon({className:'pin',html:`<span>${esc(n)}</span>`,iconSize:null}),zIndexOffset:2000}).addTo(map);map.setView(ll,Math.max(map.getZoom(),10.5))}
-  else if(lay[0])map.fitBounds(lay[0].getBounds(),{maxZoom:10.5});
+  const pt=await vwFind(addr);zClear();
   const pnu=pt&&/^\d{19}$/.test(String(pt.id||''))?String(pt.id):'';
+  if(pt&&pt.point){const ll=[+pt.point.y,+pt.point.x];PIN=L.marker(ll,{interactive:false,icon:L.divIcon({className:'pin',html:`<span>${esc(n)}</span>`,iconSize:null}),zIndexOffset:2000}).addTo(map);
+    if(!zEnter(ll))map.setView(ll,Math.max(map.getZoom(),10.5));
+    if(pnu&&ZM){const my=PIN;vwLot(pnu).then(fs=>{if(PIN!==my||!ZM||!fs||!fs.length)return;LOT=L.geoJSON(fs,{interactive:false,style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.08}}).addTo(map)})}}
+  else{zExit(true);if(lay[0])map.fitBounds(lay[0].getBounds(),{maxZoom:10.5})}
   // 면적별 최근가
   const grp={};rows.forEach(x=>{const k=Math.round(+x.a);(grp[k]=grp[k]||[]).push(x)});
   const g=Object.keys(grp).map(Number).sort((a,b)=>a-b).map(k=>{const L2=grp[k],x=L2[0];return `<tr><td>${k}㎡ <span class="s">(${Math.round(k*0.3025)}평)</span></td><td class="r"><b>${eok(x.p)}</b></td><td class="s">${day(x.d)} · ${esc(x.f)}층</td><td class="r s">${L2.length}건</td></tr>`}).join('');

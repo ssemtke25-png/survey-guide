@@ -1354,7 +1354,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='160';
+const PAGEV='161';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1367,7 +1367,7 @@ const PAGEV='160';
   const go=(k,at)=>{const f=F[k];if(!at)return;if(!f.src){f.src=`${k}.html?v=${PAGEV}#${at}`}else if(f.dataset.at!==at){try{f.contentWindow.location.hash=at}catch(e){}}f.dataset.at=at;
     f._c0=null;clearTimeout(f._t);f._t=setTimeout(()=>{const m=subMap(k);if(m)f._c0=m.getCenter()},2500)};
   const show=v=>{if(v===last){return}
-    if(v==='land'){const m=subMap(last),f=F[last];if(m&&window.__map&&!(f._c0&&m.getCenter().distanceTo(f._c0)<50)){const c=m.getCenter(),lm=window.__map,z=last==='apt'?Math.max(lm.getZoom(),13):Math.max(m.getZoom(),11);
+    if(v==='land'){const m=subMap(last),f=F[last];if(m&&window.__map&&!(f._c0&&m.getCenter().distanceTo(f._c0)<50)){const c=m.getCenter(),lm=window.__map,z=last==='apt'?(m.getZoom()>=15?Math.min(m.getZoom(),19):Math.max(lm.getZoom(),13)):Math.max(m.getZoom(),11);
         if(lm.getCenter().distanceTo(c)>30||Math.abs(lm.getZoom()-z)>1)setTimeout(()=>{lm.invalidateSize();lm.setView(c,z)},0)}}
     else{// 가볼 만한 곳 바로가기(사진·이름·더보기)로 왔으면 그 자리, 아니면 떠나는 탭 자리
       const at=v==='tour'&&last==='land'&&window.__tourAt?window.__tourAt:here();window.__tourAt=null;go(v,at)}
