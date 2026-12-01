@@ -74,11 +74,11 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .note2{border-left:4px solid var(--blue);background:#eef3ff;border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.5}.note2 b{display:block;color:var(--blue);font-size:14.5px}.note2 button{margin-top:6px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;padding:6px 12px;cursor:pointer}
 .lcg{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px;font-size:13.5px}.lcg span{color:var(--mut);margin-right:6px;font-size:12.5px}
-.rvb{display:inline-block;vertical-align:middle;font-size:12.5px;font-weight:700;color:var(--blue);border:1.5px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:4px;text-decoration:none;white-space:nowrap}.rvb:hover{border-color:var(--blue)}
+.rvb{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 2px;font-size:15.5px;font-weight:800;color:#fff;background:var(--blue);border:0;border-radius:10px;padding:10px 14px;text-decoration:none;white-space:nowrap}.rvb:hover{filter:brightness(1.08)}
 .bl{padding:4px 0;border-top:1px dashed var(--line)}.bl:first-of-type{border-top:0}.bl span{color:var(--mut);font-size:13px}
 .mv summary{cursor:pointer;list-style:none}.mv summary::-webkit-details-marker{display:none}.mv table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.mv th{color:var(--mut);font-weight:400;text-align:left;border-bottom:1px solid var(--line);padding:3px 2px}.mv td{padding:3px 2px;border-bottom:1px dashed var(--line);vertical-align:top}.mv td:not(:nth-child(2)),.mv th{white-space:nowrap}.mv td:nth-child(2){padding:3px 6px}
 .cost{padding:2px 0 14px}.sh .mock,.costh .mock{color:var(--red);font-weight:800;font-size:13px}h2.costh{color:var(--ink);font-size:16px;margin:18px 0 4px}.dealk{font-size:13.5px;color:var(--mut);margin:4px 0 0}.dealk b{color:var(--ink)}.cost .dealin em{flex-basis:100%;font-style:normal;font-size:12.5px;color:#b7791f;font-weight:700}.cnote{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--mut);line-height:1.6}
-.cost .dealin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;font-size:13.5px;color:var(--mut)}.cost .dealin input{flex:1;min-width:120px;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;font-weight:700;text-align:right;color:var(--ink)}.cost .dealin small{flex-basis:100%;font-size:12px}
+.cost .dmode{display:flex;gap:4px;margin:0 0 8px}.dmode button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:8px;padding:6px 0;font-weight:800;font-size:14px;cursor:pointer;color:var(--mut)}.dmode button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}.dealin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 6px;font-size:13.5px;color:var(--mut)}.cost .dealin input{flex:1;min-width:120px;max-width:220px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-size:15px;font-weight:700;text-align:right;color:var(--ink)}.cost .dealin small{flex-basis:100%;font-size:12px}
 .crow{display:grid;grid-template-columns:104px 1fr;column-gap:8px;padding:6px 0;border-top:1px dashed var(--line);align-items:baseline}.crow span{color:var(--mut);font-size:13.5px}.crow b{font-size:17px}.crow small{grid-column:2;color:var(--mut);font-size:12px;line-height:1.5}
 #wxNote{overflow:hidden}#wxNote .wxm{float:right;width:54px;margin:-4px 0 0 8px}#wxNote .wxm .msc{width:54px;height:auto}
 .mscbox{text-align:center;padding:14px 12px 16px}.mscs{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin-bottom:4px}.msc{width:92px;height:auto}.mscs .msc:last-child{width:76px}
@@ -287,7 +287,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <div class="infobox" id="landInfo"></div>
     <div class="vsl" id="vsLine" hidden></div>
 
-    <div class="sh d" id="secDeal"><h2>실거래</h2><span>아파트 실거래·땅값 변동률·중개보수</span></div>
+    <div class="sh d" id="secDeal"><h2>실거래</h2><span>아파트 실거래·땅값 변동률·중개보수(매매·전월세)</span></div>
     <div class="infobox" id="dealInfo"></div>
     <div id="costBox"></div>
 
@@ -559,6 +559,15 @@ const FARM=/^(전|답|과수원|목장용지)$/;
 function brokerFee(v,house){if(!house)return {fee:Math.round(v*.009),how:'0.9% 이내 협의'};
   const T=[[5e7,.006,25e4],[2e8,.005,8e5],[9e8,.004,0],[12e8,.005,0],[15e8,.006,0],[1e99,.007,0]],t=T.find(x=>v<x[0]);let f=Math.round(v*t[1]);if(t[2])f=Math.min(f,t[2]);
   return {fee:f,how:`주택 요율 ${(t[1]*100).toFixed(1)}%${t[2]?` · 한도 ${won(t[2])}`:''}`}}
+// 전월세(임대차) 중개보수 상한 : 공인중개사법 시행규칙 별표 1·시·도 조례 (2021.10 개편 뒤 전국 같은 표) · 부가세 별도
+//   주택 : 5천만 미만 0.5%(한도 20만) · 1억 미만 0.4%(한도 30만) · 6억 미만 0.3% · 12억 미만 0.4% · 15억 미만 0.5% · 15억 이상 0.6%
+//   월세 거래금액 = 보증금 + 월세×100 (이게 5천만 미만이면 보증금 + 월세×70)
+//   오피스텔(전용 85㎡ 이하·부엌·화장실 등) 0.4% · 그 밖(토지·상가 등) 0.9% 이내 협의
+function rentBase(dep,mon){if(!mon)return dep;const b=dep+mon*100;return b<5e7?dep+mon*70:b}
+function rentFee(v,K){if(K.k==='house'){const T=[[5e7,.005,2e5],[1e8,.004,3e5],[6e8,.003,0],[12e8,.004,0],[15e8,.005,0],[1e99,.006,0]],t=T.find(x=>v<x[0]);let f=Math.round(v*t[1]);if(t[2])f=Math.min(f,t[2]);
+    return {fee:f,how:`주택 임대차 요율 ${(t[1]*100).toFixed(1)}%${t[2]?` · 한도 ${won(t[2])}`:''}`}}
+  if(K.k==='ofs')return {fee:Math.round(v*.004),how:'오피스텔 0.4% 이내 (요건을 못 갖추면 0.9%)'};
+  return {fee:Math.round(v*.009),how:'0.9% 이내 협의'}}
 function acqTax(v,farm,house){if(house){const r=v<=6e8?1:v<=9e8?(v*2/3e8-3):3,R=Math.round(r*100)/100;return {tax:Math.round(v*R/100*1.1),how:`1주택 기준 ${(R*1.1).toFixed(2)}% (취득세 ${R}%+지방교육세) · 전용 85㎡ 넘으면 농특세 0.2% 더`}}
   return farm?{tax:Math.round(v*.034),how:'농지 3.4% (취득세 3%·농특세 0.2%·지방교육세 0.2%) · 2년 이상 자경 농민은 1.6%'}:{tax:Math.round(v*.046),how:'4.6% (취득세 4%·농특세 0.2%·지방교육세 0.4%)'}}
 // 찍은 땅이 무엇인지 : 아파트·주택(땅 포함 한 덩어리)·오피스텔·그 밖의 건물·농지·토지
@@ -569,21 +578,28 @@ function dealKind(p){const bu=(p.bld||[]).map(x=>(x.use||'')+' '+(x.name||'')).j
   if(FARM.test(p.jimok||''))return {k:'farm',lab:`농지(${p.jimok})`,shed:(p.bld||[]).length>0};   // 농지 위 창고 등은 땅이 주인 → 농지 세율, 건물값만 4.6%
   if((p.bld||[]).length)return {k:'bldg',lab:((p.bld[0].use||'건물').replace(/제[12]종/,''))};
   return {k:'land',lab:p.jimok?`토지(${p.jimok})`:'토지'}}
+function rentTag(K){return K.k==='house'?'주택 임대차 요율 0.3~0.6% (금액별)':K.k==='ofs'?'0.4% 이내 (전용 85㎡ 이하·부엌·화장실 갖춘 경우, 아니면 0.9%)':'0.9% 이내 협의'}
 function rateTag(K){return K.k==='house'?'주택 요율 0.4~0.7% (금액별) · 땅 포함 금액':K.k==='ofs'?'0.5% 이내 (전용 85㎡ 이하·부엌·화장실 갖춘 경우, 아니면 0.9%)':'0.9% 이내 협의'}
-function costRows(p,v){const K=dealKind(p);if(!v)return '';
+function costRows(p,v){const K=dealKind(p),M=S.dmode||'sale';
+  if(M!=='sale'){const mon=M==='wolse'&&S.deal&&S.deal.pnu===p.pnu?(S.deal.r||0):0;if(!v&&!mon)return '';const b=rentBase(v,mon),B=rentFee(b,K);
+    return `${mon?`<div class="crow"><span>거래 금액</span><b>${won(b)}</b><small>보증금 + 월세×${v+mon*100<5e7?70:100} (월세는 이렇게 바꿔 계산해요)</small></div>`:''}<div class="crow"><span>중개보수</span><b>최대 ${won(B.fee)}</b><small>${B.how} · 부가세 별도 · 집주인·세입자 각각</small></div><p class="hint">전세·월세는 취득세가 없어요.</p>`}
+  if(!v)return '';
   let B;if(K.k==='house')B=brokerFee(v,true);else if(K.k==='ofs')B={fee:Math.round(v*.005),how:'0.5% 이내 (요건을 못 갖추면 0.9%)'};else B=brokerFee(v,false);
   const A=K.k==='house'?acqTax(v,false,true):acqTax(v,K.k==='farm',false);
   return `<div class="crow"><span>중개보수</span><b>최대 ${won(B.fee)}</b><small>${B.how} · 부가세 별도 · 파는 사람·사는 사람 각각</small></div>
   <div class="crow"><span>취득세</span><b>${won(A.tax)}</b><small>${A.how}${K.k==='ofs'?' · 오피스텔은 주택 외 세율':''}${K.shed?' · 땅 위 건물(창고 등) 값은 4.6%로 따로 계산돼요':''}</small></div>`}
-function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0;
+function costHTML(p){const K=dealKind(p),v=S.deal&&S.deal.pnu===p.pnu?S.deal.v:0,r=S.deal&&S.deal.pnu===p.pnu?(S.deal.r||0):0,M=S.dmode||'sale';
   return `<h2 class="sub2 costh" id="secCost">중개보수 및 취득세 <span class="mock">모의계산</span></h2>
-  <div class="cost"><div class="dealk">이 땅 : <b>${esc(K.lab)}</b> · 사고팔 때(매매) 기준${K.k==='house'?' · 집과 땅을 한 덩어리로 계산해요':''}</div>
-  <label class="dealin">거래 금액<input id="dealV" type="text" inputmode="numeric" placeholder="예) 150,000,000" value="${v?v.toLocaleString():''}"><span>원</span><em>* ${rateTag(K)}</em></label>
+  <div class="cost"><div class="dmode" role="group" aria-label="거래 방식">${[['sale','매매'],['jeonse','전세'],['wolse','월세']].map(([k,l])=>`<button type="button" data-dm="${k}" aria-pressed="${M===k}">${l}</button>`).join('')}</div>
+  <div class="dealk">이 땅 : <b>${esc(K.lab)}</b> · ${M==='sale'?'사고팔 때(매매) 기준':M==='jeonse'?'전세 기준':'월세 기준'}${K.k==='house'&&M==='sale'?' · 집과 땅을 한 덩어리로 계산해요':''}</div>
+  <label class="dealin">${M==='sale'?'거래 금액':'보증금'}<input id="dealV" type="text" inputmode="numeric" placeholder="${M==='sale'?'예) 150,000,000':M==='jeonse'?'예) 100,000,000':'예) 10,000,000'}" value="${v?v.toLocaleString():''}"><span>원</span>${M!=='wolse'?`<em>* ${M==='sale'?rateTag(K):rentTag(K)}</em>`:''}</label>
+  ${M==='wolse'?`<label class="dealin">월세<input id="dealR" type="text" inputmode="numeric" placeholder="예) 500,000" value="${r?r.toLocaleString():''}"><span>원</span><em>* ${rentTag(K)}</em></label>`:''}
   <div id="costRows">${costRows(p,v)}</div>
   ${K.mix?'<p class="hint">상가주택이면 주택 면적이 더 클 때 주택 요율, 상가 면적이 더 클 때 0.9% 이내예요.</p>':''}
   <ul class="cnote">
    <li>* 중개보수는 시·도 조례·공인중개사법 시행규칙의 상한이라 협의해서 낮출 수 있어요</li>
    <li>* 주택 매매 : 5천만 원 미만 0.6%(한도 25만 원) · 2억 미만 0.5%(한도 80만 원) · 9억 미만 0.4% · 12억 미만 0.5% · 15억 미만 0.6% · 15억 이상 0.7%</li>
+   <li>* 주택 전세·월세 : 5천만 원 미만 0.5%(한도 20만 원) · 1억 미만 0.4%(한도 30만 원) · 6억 미만 0.3% · 12억 미만 0.4% · 15억 미만 0.5% · 15억 이상 0.6% · 월세는 보증금 + 월세×100 (5천만 원 미만이면 ×70)</li>
    <li>* 취득세 : 토지·건물 4.6% · 농지 3.4% (2년 이상 자경 농민 1.6%) · 주택 1~3%와 지방교육세 · 감면·주택 수에 따라 달라져요</li>
    <li>* 2026년 기준 요율이에요. 감면·중과(다주택 등)는 빠져 있고, 법이 바뀌면 달라질 수 있어요</li>
    <li>* 정확한 세금은 <a href="https://www.wetax.go.kr" target="_blank" rel="noopener">위택스 ↗</a>나 시·군·구 세무과에서 확인하세요</li>
@@ -597,7 +613,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
   <small>같은 땅을 한 번 더 누르면 처음 화면으로 돌아와요</small></div>`}
 function infoHTML(){
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기 ↗</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -644,9 +660,12 @@ function pBoxHTML(){
   <p class="hint" style="margin:0">모르면 '일반 땅'. 도시개발·구획정리로 새로 만든 땅은 '좌표 지역'(경계점좌표등록부)인 경우가 많아요.</p></div>`;
 }
 // 거래 금액 넣으면 그 자리에서 다시 계산 (입력칸은 그대로 두고 아래 줄만 바꿈)
-document.addEventListener('input',e=>{if(e.target.id!=='dealV'||!S.parcel)return;const raw=e.target.value.replace(/[^\d]/g,''),v=Math.min(+raw||0,1e13);
-  S.deal={pnu:S.parcel.pnu,v};const pos=e.target.value.length-e.target.selectionStart;e.target.value=v?v.toLocaleString():'';try{const q=Math.max(0,e.target.value.length-pos);e.target.setSelectionRange(q,q)}catch(_){}
+document.addEventListener('input',e=>{const id=e.target.id;if((id!=='dealV'&&id!=='dealR')||!S.parcel)return;const raw=e.target.value.replace(/[^\d]/g,''),n=Math.min(+raw||0,1e13);
+  const o=S.deal&&S.deal.pnu===S.parcel.pnu?S.deal:{pnu:S.parcel.pnu,v:0,r:0};S.deal=Object.assign({},o,id==='dealV'?{v:n}:{r:n});const v=S.deal.v;const pos=e.target.value.length-e.target.selectionStart;e.target.value=n?n.toLocaleString():'';try{const q=Math.max(0,e.target.value.length-pos);e.target.setSelectionRange(q,q)}catch(_){}
   const r=$('costRows');if(r)r.innerHTML=costRows(S.parcel,v)});
+// 매매·전세·월세 고르기 (고른 방식은 다른 땅을 눌러도 그대로)
+document.addEventListener('click',e=>{const b=e.target.closest('.dmode button[data-dm]');if(!b||!S.parcel)return;S.dmode=b.dataset.dm;
+  if(S.deal&&S.deal.pnu===S.parcel.pnu)S.deal={pnu:S.parcel.pnu,v:0,r:0};const c=$('costBox');if(c)c.innerHTML=costHTML(S.parcel);window.__T&&__T('중개보수 방식',{방식:b.textContent})});
 function bindInputs(){
   $('landInfo').onclick=e=>{const b=e.target.closest('.bar[data-hv]');if(b&&$('hv')){$('hv').textContent=b.dataset.hv;for(const x of b.parentNode.children)x.classList.toggle('on',x===b)}};
   $('lands').onclick=e=>{const b=e.target.closest('button');if(b){S.land=b.dataset.l;render()}};
@@ -1335,7 +1354,7 @@ if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='158';
+const PAGEV='160';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
