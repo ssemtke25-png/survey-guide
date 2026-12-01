@@ -366,6 +366,11 @@ const vwJ=(path,params)=>new Promise(res=>{if(!KEY)return res(null);const cb='__
 const vwFind=q=>vwJ('search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'1',page:'1',query:q,type:'address',category:'parcel'}).then(d=>{const it=d&&d.response&&d.response.result&&d.response.result.items;return it&&it[0]?it[0]:null});
 // 단지 대표 필지 경계 (그 자리에서 한 번 부르고 저장하지 않음)
 const vwLot=pnu=>vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',attrfilter:'pnu:=:'+pnu,size:'1',geometry:'true',attribute:'false',crs:'EPSG:4326'}).then(d=>{const r=d&&d.response;return r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[]});
+// 큰 단지는 필지가 여러 개(같은 본번, 다른 부번)라서 대표 필지 둘레를 한 번 더 물어 같은 본번 필지를 모두 그림
+const vwLots=async pnu=>{const one=await vwLot(pnu);if(!one||!one.length)return [];let b;try{b=L.geoJSON(one).getBounds().pad(1.5)}catch(e){return one}
+  const d=await vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',geomfilter:`BOX(${b.getWest().toFixed(6)},${b.getSouth().toFixed(6)},${b.getEast().toFixed(6)},${b.getNorth().toFixed(6)})`,size:'1000',geometry:'true',attribute:'true',crs:'EPSG:4326'});
+  const r=d&&d.response,fs=r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[],k=pnu.slice(0,15);
+  const all=fs.filter(f=>String(f.properties&&f.properties.pnu||'').slice(0,15)===k);return all.length?all:one};
 let PIN=null,LOT=null;
 // 단지 보기 : 단지를 누르면 색칠 지도를 걷고 브이월드 지도·위성으로 그 자리까지 확대
 // 지도 그림은 이때만 받음 (탭을 열 때는 지금처럼 색칠 지도만) · 브이월드가 안 오면 지도는 오픈스트리트맵, 위성 단추는 숨김
@@ -379,20 +384,25 @@ function zLayers(){if(ZL.b||!KEY)return;const TO={maxZoom:19,referrerPolicy:'no-
   ZL.b.on('tileload',()=>{bad=0;ZL.off()}).on('tileerror',()=>{if(++bad>=8)on()});
   sat.on('tileload',()=>{ZL.ok++;ZL.bad=0;ZL.off()}).on('tileerror',()=>{if(++ZL.bad>=6&&ZL.ok<1&&ZK==='s'&&ZM){noSat=true;zSet('b',true)}})}
 const ZC=L.control({position:'topright'});ZC.onAdd=()=>{const d=L.DomUtil.create('div','bm zbm');
-  d.innerHTML='<button type="button" data-z="b">지도</button><button type="button" data-z="s">위성</button><button type="button" data-z="x">← 전국</button>';
+  d.innerHTML='<button type="button" data-z="b">지도</button><button type="button" data-z="s">위성</button><button type="button" data-z="x">← 색칠 지도</button>';
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
   d.onclick=e=>{const b=e.target.closest('button[data-z]');if(!b)return;const z=b.dataset.z;if(z==='x'){window.__T&&__T('아파트 단지 보기 닫기');zExit()}else{window.__T&&__T('아파트 단지 보기',{바탕:z==='s'?'위성':'지도'});zSet(z)}};setTimeout(zBar,0);return d};
 function zBar(){const d=document.querySelector('.zbm');if(!d)return;d.querySelectorAll('button[data-z]').forEach(b=>{if(b.dataset.z!=='x')b.setAttribute('aria-pressed',String(b.dataset.z===ZK))});d.querySelector('[data-z="s"]').hidden=noSat}
 function zSet(k,auto){if(k==='s'&&noSat)k='b';if(!auto){ZK=k;try{localStorage.setItem('sg_aptbm',k)}catch(e){}}
   const show=auto?'b':k;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));if(ZL[show])ZL[show].addTo(map);zBar()}
-function zEnter(ll){if(!KEY)return false;zLayers();
+function zEnter(ll,noView){if(!KEY)return false;zLayers();SC.remove();
   if(!ZM){ZM=true;noSat=false;ZL.ok=0;ZL.bad=0;map.removeLayer(layer);$('legend').style.display='none';$('hover').style.display='none';map.setMaxZoom(19);ZC.addTo(map);document.body.classList.add('zmode')}
-  zSet(noSat?'b':ZK,noSat);map.setView(ll,17);return true}
+  zSet(noSat?'b':ZK,noSat);if(!noView)map.setView(ll,17);return true}
+// 색칠 지도(첫 화면)에서도 위성으로 : 지금 보는 곳(고른 시군구가 있으면 그 시군구)을 위성으로 확대 · 거기서 아파트를 누르면 그 단지가 열림
+const SC=L.control({position:'topright'});SC.onAdd=()=>{const d=L.DomUtil.create('div','bm');d.innerHTML='<button type="button">🛰️ 위성으로 보기</button>';L.DomEvent.disableClickPropagation(d);
+  d.onclick=()=>{if(!KEY)return;window.__T&&__T('아파트 위성으로 보기');let b=null;if(S.sel)layer.eachLayer(l=>{if(l.feature.properties.c===S.sel)b=l.getBounds()});
+    const c=map.getCenter(),z=map.getZoom();ZK='s';try{localStorage.setItem('sg_aptbm','s')}catch(e){}zEnter(c,true);if(b)map.fitBounds(b,{maxZoom:15});else map.setView(c,Math.max(z,12))};return d};
+if(KEY)SC.addTo(map);
 function zClear(){if(PIN){map.removeLayer(PIN);PIN=null}if(LOT){map.removeLayer(LOT);LOT=null}}
 function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));ZL.off&&ZL.off();ZC.remove();zClear();document.body.classList.remove('zmode');
-  layer.addTo(map);$('legend').style.display=(typeof CMPON!=='undefined'&&CMPON)?'none':'';map.setMaxZoom(11);if(!keep)fit()}
+  SC.addTo(map);layer.addTo(map);$('legend').style.display=(typeof CMPON!=='undefined'&&CMPON)?'none':'';map.setMaxZoom(11);if(!keep)fit()}
 // 손으로 많이 줄이면 색칠 지도로 저절로 돌아감
-map.on('zoomend',()=>{if(ZM&&map.getZoom()<12)zExit(true)});
+map.on('zoomend',()=>{if(ZM&&map.getZoom()<9)zExit(true)});
 // 단지 보기에서 지도를 누르면 : 그 자리 필지(브이월드, 한 번 묻고 저장 안 함) → 지번으로 아파트 이름 목록에서 찾아 그 단지를 엶
 //   대표 지번이 아닌 필지를 누르면 같은 동·같은 본번 단지를 찾음 (거래가 많은 단지 먼저)
 let zTipT=0;const zTip=t=>{let n=document.querySelector('.ztip');if(!n){n=document.createElement('div');n.className='osmn ztip';document.querySelector('.mapbox').appendChild(n)}n.textContent=t;n.hidden=false;clearTimeout(zTipT);zTipT=setTimeout(()=>n.hidden=true,3200)};
@@ -417,7 +427,7 @@ async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파
   const pnu=pt&&/^\d{19}$/.test(String(pt.id||''))?String(pt.id):'';
   if(pt&&pt.point){const ll=[+pt.point.y,+pt.point.x];PIN=L.marker(ll,{interactive:false,icon:L.divIcon({className:'pin',html:`<span>${esc(n)}</span>`,iconSize:null}),zIndexOffset:2000}).addTo(map);
     if(!zEnter(ll))map.setView(ll,Math.max(map.getZoom(),10.5));
-    if(pnu&&ZM){const my=PIN;vwLot(pnu).then(fs=>{if(PIN!==my||!ZM||!fs||!fs.length)return;LOT=L.geoJSON(fs,{interactive:false,style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.08}}).addTo(map)})}}
+    if(pnu&&ZM){const my=PIN;vwLots(pnu).then(fs=>{if(PIN!==my||!ZM||!fs||!fs.length)return;LOT=L.geoJSON(fs,{interactive:false,style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.08}}).addTo(map)})}}
   else{zExit(true);if(lay[0])map.fitBounds(lay[0].getBounds(),{maxZoom:10.5})}
   // 면적별 최근가
   const grp={};rows.forEach(x=>{const k=Math.round(+x.a);(grp[k]=grp[k]||[]).push(x)});
