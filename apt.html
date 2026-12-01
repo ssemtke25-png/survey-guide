@@ -131,6 +131,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 #cxChart{width:100%;height:120px;display:block}
 .bm{display:flex;box-shadow:0 2px 8px rgba(0,0,0,.2);border-radius:8px;overflow:hidden}.bm button{border:0;background:#fff;padding:7px 13px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--mut)}.bm button+button{border-left:1px solid var(--line)}.bm button[aria-pressed=true]{background:var(--ink);color:#fff}.bm button[hidden]{display:none}.leaflet-right .zbm{margin-right:34px}
 .osmn{position:absolute;z-index:550;left:50%;bottom:44px;transform:translateX(-50%);background:#fff7e0;color:#6b4300;border:1px solid #f2c94c;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}
+.zmode .leaflet-container{cursor:pointer}.ztip[hidden]{display:none}
 .pin{pointer-events:none}.pin span{position:absolute;transform:translate(-50%,-100%);background:var(--red);color:#fff;font-weight:700;font-size:12.5px;padding:3px 9px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .pin span::after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--red);border-bottom:0}
 /* 단지 비교 : 지도 자리를 통째로 씀 (박스 겹치지 않게 선과 여백으로만 나눔) */
@@ -385,13 +386,25 @@ function zBar(){const d=document.querySelector('.zbm');if(!d)return;d.querySelec
 function zSet(k,auto){if(k==='s'&&noSat)k='b';if(!auto){ZK=k;try{localStorage.setItem('sg_aptbm',k)}catch(e){}}
   const show=auto?'b':k;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));if(ZL[show])ZL[show].addTo(map);zBar()}
 function zEnter(ll){if(!KEY)return false;zLayers();
-  if(!ZM){ZM=true;noSat=false;ZL.ok=0;ZL.bad=0;map.removeLayer(layer);$('legend').style.display='none';$('hover').style.display='none';map.setMaxZoom(19);ZC.addTo(map)}
+  if(!ZM){ZM=true;noSat=false;ZL.ok=0;ZL.bad=0;map.removeLayer(layer);$('legend').style.display='none';$('hover').style.display='none';map.setMaxZoom(19);ZC.addTo(map);document.body.classList.add('zmode')}
   zSet(noSat?'b':ZK,noSat);map.setView(ll,17);return true}
 function zClear(){if(PIN){map.removeLayer(PIN);PIN=null}if(LOT){map.removeLayer(LOT);LOT=null}}
-function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));ZL.off&&ZL.off();ZC.remove();zClear();
+function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));ZL.off&&ZL.off();ZC.remove();zClear();document.body.classList.remove('zmode');
   layer.addTo(map);$('legend').style.display=(typeof CMPON!=='undefined'&&CMPON)?'none':'';map.setMaxZoom(11);if(!keep)fit()}
 // 손으로 많이 줄이면 색칠 지도로 저절로 돌아감
 map.on('zoomend',()=>{if(ZM&&map.getZoom()<12)zExit(true)});
+// 단지 보기에서 지도를 누르면 : 그 자리 필지(브이월드, 한 번 묻고 저장 안 함) → 지번으로 아파트 이름 목록에서 찾아 그 단지를 엶
+//   대표 지번이 아닌 필지를 누르면 같은 동·같은 본번 단지를 찾음 (거래가 많은 단지 먼저)
+let zTipT=0;const zTip=t=>{let n=document.querySelector('.ztip');if(!n){n=document.createElement('div');n.className='osmn ztip';document.querySelector('.mapbox').appendChild(n)}n.textContent=t;n.hidden=false;clearTimeout(zTipT);zTipT=setTimeout(()=>n.hidden=true,3200)};
+let zSeq=0;map.on('click',async e=>{if(!ZM)return;const my=++zSeq,ll=e.latlng;zTip('찾는 중…');
+  const d=await vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',geomfilter:`POINT(${ll.lng.toFixed(7)} ${ll.lat.toFixed(7)})`,size:'1',geometry:'false',attribute:'true',crs:'EPSG:4326'});
+  if(my!==zSeq)return;const r=d&&d.response,f=r&&r.status==='OK'&&r.result&&r.result.featureCollection&&r.result.featureCollection.features[0];
+  const pnu=String(f&&f.properties&&f.properties.pnu||'');if(!/^\d{19}$/.test(pnu))return zTip('이 자리 필지를 찾지 못했어요');
+  const sgg=pnu.slice(0,5),umd=pnu.slice(5,10),san=pnu[10]==='2',bon=+pnu.slice(11,15),bu=+pnu.slice(15,19),jb=(san?'산':'')+bon+(bu?'-'+bu:'');
+  const rows=await loadNames();if(my!==zSeq)return;const same=rows.filter(x=>x[1]===sgg&&x[2]===umd);
+  let hit=same.filter(x=>x[4]===jb);if(!hit.length)hit=same.filter(x=>String(x[4]).replace(/^산/,'').split('-')[0]===String(bon));
+  if(!hit.length)return zTip('이 땅에는 아파트 거래 자료가 없어요');
+  hit.sort((a,b)=>(b[6]||0)-(a[6]||0));document.querySelector('.ztip').hidden=true;window.__T&&__T('아파트 지도에서 단지 고르기');$('cxQ').value=hit[0][0];cxShow(hit[0])});
 // 「내 땅에서 이 단지 땅 보기」 : 탭 안이면 내 땅 탭으로 옮겨 그 필지를 바로 고름 (따로 열렸으면 링크대로)
 document.addEventListener('click',e=>{const k=e.target.closest('a.lk[href^="./#p="]');if(!k)return;let P=null;try{P=window.parent!==window&&window.parent.__showTab&&window.parent.__pickPnu?window.parent:null}catch(x){}
   if(!P)return;e.preventDefault();window.__T&&__T('아파트 → 내 땅');P.__showTab('land');P.__pickPnu(k.getAttribute('href').slice(5))});
