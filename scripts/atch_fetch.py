@@ -47,7 +47,8 @@ def call(sgg, bjd, plat, bun, ji, page=1):
     try: d = json.loads(txt)
     except ValueError:
         if 'LIMITED' in txt or 'EXCEEDS' in txt: raise Stop('오늘 호출 한도에 닿았어요')
-        raise SystemExit(f'응답이 JSON이 아니에요 (활용신청·인증키 확인) : {txt[:300]}')
+        if re.search(r'SERVICE_KEY|NOT_REGISTERED|UNREGISTERED|인증', txt): raise SystemExit(f'인증키·활용신청 확인 : {txt[:300]}')
+        print('  빈 응답·JSON 아님 → 이 단지는 내일 다시', sgg, bjd, bun, ji, repr(txt[:80]), flush=True); raise Skip('JSON 아님')
     r = d.get('response', d); h = r.get('header', {}) or {}; b = r.get('body', {}) or {}
     code = str(h.get('resultCode', ''))
     if code not in ('00', '0', '000', '0000'):
@@ -117,6 +118,8 @@ def main():
             if done % 200 == 0: print(f'  {done:,}곳 · 호출 {calls:,}번 · {(time.time()-t0)/60:.0f}분', flush=True)
     except Stop as e:
         why = str(e)
+    except BaseException as e:   # 예상 못 한 오류로 끝나도 그때까지 받은 건 저장
+        why = f'오류로 멈춤 : {e}'
     for sgg in changed:
         with open(os.path.join(OUT, f'{sgg}.json'), 'w', encoding='utf-8') as f:
             json.dump(dict(sorted(have[sgg].items())), f, ensure_ascii=False, separators=(',', ':'))
