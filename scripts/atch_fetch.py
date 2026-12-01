@@ -13,7 +13,7 @@ import os, sys, json, time, re, glob, urllib.request, urllib.parse, urllib.error
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 BUDGET = int(os.environ.get('ATCH_BUDGET', '9000'))
-MINUTES = float(os.environ.get('ATCH_MINUTES', '100'))
+MINUTES = float(os.environ.get('ATCH_MINUTES', '300'))
 URL = 'https://apis.data.go.kr/1613000/BldRgstHubService/getBrAtchJibunInfo'
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'data', 'apt')
 OUT = os.path.join(ROOT, 'atch')
@@ -28,7 +28,7 @@ def call(sgg, bjd, plat, bun, ji, page=1):
     if time.time() - t0 > MINUTES * 60: raise Stop(f'{MINUTES:.0f}분이 지나 멈춰요')
     q = urllib.parse.urlencode({'serviceKey': KEY, 'sigunguCd': sgg, 'bjdongCd': bjd, 'platGbCd': plat, 'bun': bun, 'ji': ji,
                                 'numOfRows': 100, 'pageNo': page, '_type': 'json'})
-    for t in range(4):
+    for t in range(2):   # 서버가 바쁠 때(503) 오래 붙잡지 않고 넘김 → 넘긴 단지는 다음 날 다시
         try:
             calls += 1
             with urllib.request.urlopen(URL + '?' + q, timeout=40) as r: txt = r.read().decode('utf-8', 'replace'); break
@@ -39,9 +39,9 @@ def call(sgg, bjd, plat, bun, ji, page=1):
             reason = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', body))[:200]
             if e.code == 429: raise Stop('오늘 호출 한도에 닿았어요')
             if 400 <= e.code < 500: raise SystemExit(f'HTTP {e.code} (활용신청·인증키 확인) {reason}')
-            print('  재시도', sgg, bjd, bun, ji, e.code, reason[:80], flush=True); time.sleep(5 + 10 * t)
+            print('  재시도', sgg, bjd, bun, ji, e.code, reason[:60], flush=True); time.sleep(3)
         except Exception as e:
-            print('  재시도', sgg, bjd, bun, ji, e, flush=True); time.sleep(3 + 5 * t)
+            print('  재시도', sgg, bjd, bun, ji, e, flush=True); time.sleep(3)
     else: raise Skip('응답이 계속 없어요')
     if call.first: print('첫 응답 예시:', txt[:400], flush=True); call.first = False
     try: d = json.loads(txt)
@@ -111,7 +111,7 @@ def main():
                 page += 1
             except Skip:
                 fails += 1; proc += 1
-                if fails >= 25: raise Stop('건축물대장 서버가 계속 응답하지 않아 멈춰요 (다음 날 이어서)')
+                if fails >= 60: raise Stop('건축물대장 서버가 계속 응답하지 않아 멈춰요 (다음 날 이어서)')
                 continue
             fails = 0
             have.setdefault(sgg, {})[k] = out; changed.add(sgg); done += 1; proc += 1
