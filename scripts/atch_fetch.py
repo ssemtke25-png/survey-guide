@@ -20,6 +20,7 @@ OUT = os.path.join(ROOT, 'atch')
 calls, t0 = 0, time.time()
 
 class Stop(Exception): pass
+class Skip(Exception): pass   # 한 단지만 계속 안 될 때 : 적지 않고 넘어감 (다음 날 다시 물음)
 
 def call(sgg, bjd, plat, bun, ji, page=1):
     global calls
@@ -38,10 +39,10 @@ def call(sgg, bjd, plat, bun, ji, page=1):
             reason = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', body))[:200]
             if e.code == 429: raise Stop('오늘 호출 한도에 닿았어요')
             if 400 <= e.code < 500: raise SystemExit(f'HTTP {e.code} (활용신청·인증키 확인) {reason}')
-            print('  재시도', sgg, bjd, bun, ji, e.code, reason, flush=True); time.sleep(3 + 5 * t)
+            print('  재시도', sgg, bjd, bun, ji, e.code, reason[:80], flush=True); time.sleep(5 + 10 * t)
         except Exception as e:
             print('  재시도', sgg, bjd, bun, ji, e, flush=True); time.sleep(3 + 5 * t)
-    else: raise Stop('응답이 계속 없어 멈춰요')
+    else: raise Skip('응답이 계속 없어요')
     if call.first: print('첫 응답 예시:', txt[:400], flush=True); call.first = False
     try: d = json.loads(txt)
     except ValueError:
@@ -87,7 +88,7 @@ def main():
         seen.add((sgg, k)); todo.append((not sgg.startswith('47'), -(r[6] if len(r) > 6 and isinstance(r[6], int) else 0), sgg, umd, jb))
     todo.sort()
     print(f'단지 {len(rows):,}곳 · 이미 받은 곳 {sum(len(v) for v in have.values()):,} · 남은 곳 {len(todo):,}', flush=True)
-    changed, done, proc, why = set(), 0, 0, ''
+    changed, done, proc, fails, why = set(), 0, 0, 0, ''
     try:
         for _, _, sgg, umd, jb in todo:
             k = f'{umd}|{jb}'; pj = parse_jb(jb)
@@ -95,7 +96,8 @@ def main():
                 proc += 1; have.setdefault(sgg, {})[k] = []; changed.add(sgg); continue
             plat, bun, ji = pj; out = [pnu(sgg, umd, plat, bun, ji)]
             page = 1
-            while True:
+            try:
+              while True:
                 items, total = call(sgg, umd, plat, bun, ji, page)
                 for it in items:
                     a_sgg = str(it.get('atchSigunguCd') or sgg).strip() or sgg
@@ -106,8 +108,13 @@ def main():
                     if p not in out: out.append(p)
                 if page * 100 >= total: break
                 page += 1
+            except Skip:
+                fails += 1; proc += 1
+                if fails >= 25: raise Stop('건축물대장 서버가 계속 응답하지 않아 멈춰요 (다음 날 이어서)')
+                continue
+            fails = 0
             have.setdefault(sgg, {})[k] = out; changed.add(sgg); done += 1; proc += 1
-            if done % 500 == 0: print(f'  {done:,}곳 · 호출 {calls:,}번', flush=True)
+            if done % 200 == 0: print(f'  {done:,}곳 · 호출 {calls:,}번 · {(time.time()-t0)/60:.0f}분', flush=True)
     except Stop as e:
         why = str(e)
     for sgg in changed:
