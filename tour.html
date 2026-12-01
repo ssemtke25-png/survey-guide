@@ -23,7 +23,7 @@ header .home{margin-left:auto;font-size:13.5px;font-weight:700;color:var(--blue)
 .filters{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
 .filters label{font-size:13px;color:var(--mut);font-weight:700;margin-right:6px}
 .filters select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:700}
-.lng{position:relative;display:inline-flex}.lngb{border-color:#2b6cb0;color:#2b6cb0}.lngm{position:fixed;z-index:3000;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;flex-direction:column;min-width:120px;overflow:hidden}.lngm[hidden]{display:none}.lngm button{border:0;background:#fff;text-align:left;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}.lngm button+button{border-top:1px solid var(--line)}.lngm button[aria-current=true]{background:#eef4fb;color:#2b6cb0}.lnn{font-size:12px;color:#2b6cb0;background:#eef4fb;border-radius:8px;padding:6px 10px;margin:6px 0}
+.lng{position:relative;display:inline-flex}.lngb{border-color:#2b6cb0;color:#2b6cb0}.lngm{position:fixed;z-index:3000;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;flex-direction:column;min-width:120px;overflow:hidden}.lngm[hidden]{display:none}.lngm button{border:0;background:#fff;text-align:left;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}.lngm button+button{border-top:1px solid var(--line)}.lngm button[aria-current=true]{background:#eef4fb;color:#2b6cb0}.lsep{margin:14px 0 4px;padding-top:10px;border-top:2px solid var(--ink);font-size:13px;color:var(--mut)}.lnn{font-size:12px;color:#2b6cb0;background:#eef4fb;border-radius:8px;padding:6px 10px;margin:6px 0}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
 .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .chip[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
@@ -195,30 +195,48 @@ const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${
 window.__tourMap=map;map.attributionControl.setPrefix(false);map.attributionControl.addAttribution('관광정보 한국관광공사');
 // 지역 고르기 : 시군구 경계 파일에서 시도·시군구 목록과 범위를 만듦
 const G=await fetch('data/sgg.geojson').then(r=>r.ok?r.json():null).catch(()=>null);const BB={},bySido={};
-const ORDER=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남광주','전남','경북','경남','제주'];
-const GB=['포항시남구','포항시북구','경주시','김천시','안동시','구미시','영주시','영천시','상주시','문경시','경산시','의성군','청송군','영양군','영덕군','청도군','고령군','성주군','칠곡군','예천군','봉화군','울진군','울릉군'];
-if(G)for(const f of G.features){const p=f.properties;const b=L.geoJSON(f).getBounds();BB[p.c]=b;(bySido[p.s]=bySido[p.s]||[]).push(p)}
-const sidos=Object.keys(bySido).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));
-$('fSido').innerHTML=sidos.map(s=>`<option${s==='경북'?' selected':''}>${s}</option>`).join('');
-function fillSgg(){const s=$('fSido').value,L2=(bySido[s]||[]).slice();if(s==='경북')L2.sort((a,b)=>GB.indexOf(a.n)-GB.indexOf(b.n));
-  $('fSgg').innerHTML='<option value="">시군구 고르기</option>'+L2.map(p=>`<option value="${p.c}">${esc(p.n)}</option>`).join('')}
-fillSgg();
-$('fSido').onchange=()=>{fillSgg();const b=L.latLngBounds([]);(bySido[$('fSido').value]||[]).forEach(p=>b.extend(BB[p.c]));if(b.isValid())map.fitBounds(b)};
-$('fSgg').onchange=e=>{const b=BB[e.target.value];if(b)map.fitBounds(b,{maxZoom:13})};
-// 관광지 칸 파일 (0.1도) : 보이는 칸만 받음
+
 // 외국어 (관광공사 영문·일문·중문 간체·번체 서비스) : 국문 관광지 위에 같은 곳의 외국어 이름·주소·소개를 덮어 보여 줌
 //   소개글은 경북부터 채움 · 외국어 자료에만 있는 곳도 함께 보여 줌 · 고른 언어는 이 기기에 기억 (주소에 ?lang=en 으로도 열림)
 const LN={ko:'한국어',en:'English',ja:'日本語',zh:'简体中文',zt:'繁體中文'};
 let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang');if(q&&LN[q])return q;try{const v=localStorage.getItem('sg_lang');return LN[v]?v:'ko'}catch(e){return 'ko'}})();
-const TX={en:{ty:{'12':'Attraction','14':'Culture','28':'Leisure','39':'Food'},dir:'Directions (Kakao Map) →',hp:'Official website ↗',nop:'Description not available yet.',note:'English info from Korea Tourism Organization · descriptions for Gyeongsangbuk-do first',use:['Hours','Closed','Fee','Menu','Parking','Contact']},
-  ja:{ty:{'12':'観光地','14':'文化施設','28':'レジャー','39':'グルメ'},dir:'行き方 (カカオマップ) →',hp:'公式サイト ↗',nop:'紹介文はまだありません。',note:'日本語情報：韓国観光公社 · 紹介文は慶尚北道から',use:['利用時間','休業日','料金','メニュー','駐車','問い合わせ']},
-  zh:{ty:{'12':'景点','14':'文化设施','28':'休闲运动','39':'美食'},dir:'路线 (Kakao 地图) →',hp:'官方网站 ↗',nop:'暂无介绍。',note:'中文信息：韩国观光公社 · 介绍先提供庆尚北道',use:['开放时间','休息日','费用','菜单','停车','咨询']},
-  zt:{ty:{'12':'景點','14':'文化設施','28':'休閒運動','39':'美食'},dir:'路線 (Kakao 地圖) →',hp:'官方網站 ↗',nop:'暫無介紹。',note:'中文資訊：韓國觀光公社 · 介紹先提供慶尚北道',use:['開放時間','休息日','費用','菜單','停車','諮詢']}};
+const TX={en:{pick:'Choose city/county',lab:'Region',zoom:'Zoom in to see places',none:'No places on this screen',intro:'Tap a photo, dot or list item for details · Names, addresses and descriptions from Korea Tourism Organization',crs:'Recommended courses are in Korean only',cnt:(f,k)=>`${f} places in English · then ${k} in Korean`,ko:'Korean info only',ty:{'12':'Attraction','14':'Culture','28':'Leisure','39':'Food'},dir:'Directions (Kakao Map) →',hp:'Official website ↗',nop:'Description not available yet.',note:'English info from Korea Tourism Organization · descriptions for Gyeongsangbuk-do first',use:['Hours','Closed','Fee','Menu','Parking','Contact']},
+  ja:{pick:'市・郡を選ぶ',lab:'地域',zoom:'地図を拡大すると観光地が表示されます',none:'この画面には観光地がありません',intro:'写真・点・リストを押すと詳しい情報が出ます · 名称・住所・紹介は韓国観光公社の資料',crs:'おすすめコースは韓国語のみです',cnt:(f,k)=>`日本語 ${f}件 · 韓国語のみ ${k}件`,ko:'韓国語情報のみ',ty:{'12':'観光地','14':'文化施設','28':'レジャー','39':'グルメ'},dir:'行き方 (カカオマップ) →',hp:'公式サイト ↗',nop:'紹介文はまだありません。',note:'日本語情報：韓国観光公社 · 紹介文は慶尚北道から',use:['利用時間','休業日','料金','メニュー','駐車','問い合わせ']},
+  zh:{pick:'选择市/郡',lab:'地区',zoom:'放大地图即可看到景点',none:'此画面没有景点',intro:'点击照片、圆点或列表查看详情 · 名称、地址、介绍来自韩国观光公社',crs:'推荐路线仅有韩文',cnt:(f,k)=>`中文 ${f}处 · 仅韩文 ${k}处`,ko:'仅有韩文信息',ty:{'12':'景点','14':'文化设施','28':'休闲运动','39':'美食'},dir:'路线 (Kakao 地图) →',hp:'官方网站 ↗',nop:'暂无介绍。',note:'中文信息：韩国观光公社 · 介绍先提供庆尚北道',use:['开放时间','休息日','费用','菜单','停车','咨询']},
+  zt:{pick:'選擇市/郡',lab:'地區',zoom:'放大地圖即可看到景點',none:'此畫面沒有景點',intro:'點擊照片、圓點或列表查看詳情 · 名稱、地址、介紹來自韓國觀光公社',crs:'推薦路線僅有韓文',cnt:(f,k)=>`中文 ${f}處 · 僅韓文 ${k}處`,ko:'僅有韓文資訊',ty:{'12':'景點','14':'文化設施','28':'休閒運動','39':'美食'},dir:'路線 (Kakao 地圖) →',hp:'官方網站 ↗',nop:'暫無介紹。',note:'中文資訊：韓國觀光公社 · 介紹先提供慶尚北道',use:['開放時間','休息日','費用','菜單','停車','諮詢']}};
+// 지역 이름 : 시도·경북 시군은 표기를 직접 넣고, 그 밖의 시군구는 로마자 표기법(음운 변화는 반영 안 함)으로 바꿈
+const SDN={'서울':['Seoul','ソウル','首尔','首爾'],'부산':['Busan','釜山','釜山','釜山'],'대구':['Daegu','大邱','大邱','大邱'],'인천':['Incheon','仁川','仁川','仁川'],'광주':['Gwangju','光州','光州','光州'],'대전':['Daejeon','大田','大田','大田'],'울산':['Ulsan','蔚山','蔚山','蔚山'],'세종':['Sejong','世宗','世宗','世宗'],'경기':['Gyeonggi','京畿道','京畿道','京畿道'],'강원':['Gangwon','江原','江原','江原'],'충북':['Chungbuk','忠清北道','忠清北道','忠清北道'],'충남':['Chungnam','忠清南道','忠清南道','忠清南道'],'전북':['Jeonbuk','全北','全北','全北'],'전남광주':['Jeonnam·Gwangju','全南·光州','全南·光州','全南·光州'],'전남':['Jeonnam','全羅南道','全罗南道','全羅南道'],'경북':['Gyeongbuk','慶尚北道','庆尚北道','慶尚北道'],'경남':['Gyeongnam','慶尚南道','庆尚南道','慶尚南道'],'제주':['Jeju','済州','济州','濟州']};
+const GBN={'포항':['Pohang','浦項','浦项','浦項'],'경주':['Gyeongju','慶州','庆州','慶州'],'김천':['Gimcheon','金泉','金泉','金泉'],'안동':['Andong','安東','安东','安東'],'구미':['Gumi','亀尾','龟尾','龜尾'],'영주':['Yeongju','栄州','荣州','榮州'],'영천':['Yeongcheon','永川','永川','永川'],'상주':['Sangju','尚州','尚州','尚州'],'문경':['Mungyeong','聞慶','闻庆','聞慶'],'경산':['Gyeongsan','慶山','庆山','慶山'],'의성':['Uiseong','義城','义城','義城'],'청송':['Cheongsong','青松','青松','青松'],'영양':['Yeongyang','英陽','英阳','英陽'],'영덕':['Yeongdeok','盈徳','盈德','盈德'],'청도':['Cheongdo','清道','清道','清道'],'고령':['Goryeong','高霊','高灵','高靈'],'성주':['Seongju','星州','星州','星州'],'칠곡':['Chilgok','漆谷','漆谷','漆谷'],'예천':['Yecheon','醴泉','醴泉','醴泉'],'봉화':['Bonghwa','奉化','奉化','奉化'],'울진':['Uljin','蔚珍','蔚珍','蔚珍'],'울릉':['Ulleung','鬱陵','郁陵','鬱陵']};
+const LI={en:0,ja:1,zh:2,zt:3};
+const romaja=t=>{const I='g,kk,n,d,tt,r,m,b,pp,s,ss,,j,jj,ch,k,t,p,h'.split(','),V='a,ae,ya,yae,eo,e,yeo,ye,o,wa,wae,oe,yo,u,wo,we,wi,yu,eu,ui,i'.split(','),F=',k,k,k,n,n,n,t,l,k,m,l,l,l,p,l,m,p,p,t,t,ng,t,t,k,t,p,t'.split(',');let o='',pf='';
+  for(const ch of t){const c=ch.charCodeAt(0)-0xAC00;if(c<0||c>11171){o+=ch;pf='';continue}const i=Math.floor(c/588),v=Math.floor(c%588/28),f=c%28;let ini=I[i];if(i===5&&(pf==='l'||o===''))ini=o===''?'r':'l';o+=ini+V[v]+F[f];pf=F[f]}
+  return o.charAt(0).toUpperCase()+o.slice(1)};
+const sidoN=s=>LANG==='ko'||!SDN[s]?s:SDN[s][LI[LANG]];
+const sggL=n=>{if(LANG==='ko')return n;const m=n.match(/^(.+?)(시|군)(.*)$/)||n.match(/^(.+?)(구)()$/);if(!m)return romaja(n);const [ ,b,k,rest]=m,l=LI[LANG],g=GBN[b];
+  const ku=rest?rest.match(/^(.+)구$/):null;
+  if(LANG==='en')return `${g?g[0]:romaja(b)}-${k==='시'?'si':k==='군'?'gun':'gu'}${ku?' '+romaja(ku[1])+'-gu':''}`;
+  if(!g)return `${romaja(b)}-${k==='시'?'si':k==='군'?'gun':'gu'}${ku?' '+romaja(ku[1])+'-gu':''}`;
+  const KU={'남':['南区','南区','南區'],'북':['北区','北区','北區']};return g[l]+(k==='시'?'市':'郡')+(ku&&KU[ku[1]]?' '+KU[ku[1]][l-1]:'')};
 const tx=()=>TX[LANG]||null,tyN=t=>(tx()?tx().ty[t]:TY[t])||'';
 const FC={},fget=k=>{const c=LANG+'/'+k;return FC[c]||(FC[c]=fetch(`data/tour/${LANG}/g/${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]))};
 function lngUI(){$('bLng').textContent='🌐 '+(LANG==='ko'?'English':LN[LANG])+' ▾';document.documentElement.lang=LANG==='ko'?'ko':LANG==='zt'?'zh-Hant':LANG==='zh'?'zh-Hans':LANG;
   [...$('lngM').children].forEach(b=>b.setAttribute('aria-current',String(b.dataset.l===LANG)));
-  document.querySelectorAll('#fTy .chip').forEach(b=>{const t=b.dataset.t;b.lastChild.textContent=(tx()?tx().ty[t]:TY[t])})}
+  document.querySelectorAll('#fTy .chip').forEach(b=>{const t=b.dataset.t;b.lastChild.textContent=(tx()?tx().ty[t]:TY[t])});
+  if(typeof fillSido==='function'){fillSido();fillSgg()}const lb=document.querySelector('label[for="fSido"]');if(lb)lb.textContent=tx()?tx().lab:'지역';
+  const g=$('guide');if(g){g.hidden=!!tx();let n=$('lngIntro');if(!n){n=document.createElement('p');n.id='lngIntro';n.className='lnn';g.parentNode.insertBefore(n,g)}n.hidden=!tx();n.textContent=tx()?tx().intro:''}
+  const cb=$('bCrs');if(cb)cb.title=tx()?tx().crs:''}
+const ORDER=['서울','부산','대구','인천','광주','대전','울산','세종','경기','강원','충북','충남','전북','전남광주','전남','경북','경남','제주'];
+const GB=['포항시남구','포항시북구','경주시','김천시','안동시','구미시','영주시','영천시','상주시','문경시','경산시','의성군','청송군','영양군','영덕군','청도군','고령군','성주군','칠곡군','예천군','봉화군','울진군','울릉군'];
+if(G)for(const f of G.features){const p=f.properties;const b=L.geoJSON(f).getBounds();BB[p.c]=b;(bySido[p.s]=bySido[p.s]||[]).push(p)}
+const sidos=Object.keys(bySido).sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));
+function fillSido(){const v=$('fSido').value||'경북';$('fSido').innerHTML=sidos.map(s=>`<option value="${s}"${s===v?' selected':''}>${esc(sidoN(s))}</option>`).join('')}
+fillSido();
+function fillSgg(){const s=$('fSido').value,L2=(bySido[s]||[]).slice();if(s==='경북')L2.sort((a,b)=>GB.indexOf(a.n)-GB.indexOf(b.n));
+  const v=$('fSgg').value;$('fSgg').innerHTML=`<option value="">${tx()?tx().pick:'시군구 고르기'}</option>`+L2.map(p=>`<option value="${p.c}" data-ko="${esc(p.n)}"${p.c===v?' selected':''}>${esc(sggL(p.n))}</option>`).join('')}
+fillSgg();
+$('fSido').onchange=()=>{fillSgg();const b=L.latLngBounds([]);(bySido[$('fSido').value]||[]).forEach(p=>b.extend(BB[p.c]));if(b.isValid())map.fitBounds(b)};
+$('fSgg').onchange=e=>{const b=BB[e.target.value];if(b)map.fitBounds(b,{maxZoom:13})};
+// 관광지 칸 파일 (0.1도) : 보이는 칸만 받음
 const C={},get=k=>C[k]||(C[k]=fetch(`data/tour/g/${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]));
 const layer=L.layerGroup().addTo(map),mk={};let items=[],seq=0,want=null;
 // 설명창은 점·사진과 따로 지도에 띄움 → 지도를 옮기거나 확대해도 그대로 있고, 다른 곳을 누르거나 X를 눌러야 바뀜/닫힘
@@ -253,7 +271,7 @@ $('lngM').onclick=e=>{const b=e.target.closest('button[data-l]');if(!b)return;$(
 document.addEventListener('click',e=>{if(!e.target.closest('.lng')){$('lngM').hidden=true;$('bLng').setAttribute('aria-expanded','false')}});
 setTimeout(lngUI,0);
 async function load(){const z=map.getZoom(),my=++seq;
-  if(z<MINZ){layer.clearLayers();for(const k in mk)delete mk[k];items=[];$('note').hidden=false;$('note').textContent='지도를 조금 더 확대하면 관광지가 보여요';$('cnt').textContent='위에서 시군구를 고르거나 지도를 확대해 주세요';$('list').innerHTML='';return}
+  if(z<MINZ){layer.clearLayers();for(const k in mk)delete mk[k];items=[];$('note').hidden=false;$('note').textContent=tx()?tx().zoom:'지도를 조금 더 확대하면 관광지가 보여요';$('cnt').textContent='위에서 시군구를 고르거나 지도를 확대해 주세요';$('list').innerHTML='';return}
   $('note').hidden=true;const b=map.getBounds(),bp=b.pad(.5),ks=[];   // 화면보다 넓게 받아 둠 → 옮길 때 가장자리 표시가 미리 있음
   for(let i=Math.floor(bp.getSouth()*10);i<=Math.floor(bp.getNorth()*10);i++)for(let j=Math.floor(bp.getWest()*10);j<=Math.floor(bp.getEast()*10);j++)ks.push(`${i}_${j}`);
   const rows=(await Promise.all(ks.slice(0,160).map(get))).flat();if(my!==seq)return;
@@ -262,7 +280,7 @@ async function load(){const z=map.getZoom(),my=++seq;
   if(LANG!=='ko'){const fr=(await Promise.all(ks.slice(0,160).map(fget))).flat();if(my!==seq)return;const byK={};
     for(const f of fr){const o={t:f[1],a:f[6],o:f[7],hp:/^https?:\/\//.test(f[8]||'')?f[8]:'',tel:f[9]||''};if(f[10])byK[f[10]]=o;else base.push({id:'f'+f[0],t:f[1],ty:f[2],x:f[3],y:f[4],img:f[5],a:f[6],o:f[7],hp:o.hp,u:{},tel:o.tel,fx:1})}
     base=base.map(r=>{const o=byK[r.id];return o?{...r,ko:r.t,t:o.t||r.t,a:o.a||r.a,o:o.o||'',hp:o.hp||r.hp,fx:1}:r})}
-  items=base.filter(r=>on.has(r.ty)&&bp.contains([r.y,r.x])).sort((a,b)=>d2(a)-d2(b));const all=items;items=all.filter(r=>b.contains([r.y,r.x]));
+  items=base.filter(r=>on.has(r.ty)&&bp.contains([r.y,r.x])).sort((a,b)=>d2(a)-d2(b));const all=items;items=all.filter(r=>b.contains([r.y,r.x]));if(LANG!=='ko')items=items.filter(r=>r.fx).concat(items.filter(r=>!r.fx));
   // 멀리서는 점 → 조금 다가가면 점+이름 → 동네 크기(15)부터 사진
   //   칸과 고르는 순서(설명이 긴 곳 먼저)를 땅에 고정해서 지도를 옮겨도 사진·이름이 바뀌거나 깜빡이지 않게 · 이미 있는 표시는 그대로 둠
   const photoZ=z>=15,nameZ=z>=13,showName=z>=15,taken=new Set(),lab=new Set(),px=360/(256*Math.pow(2,z)),cs=Math.cos(c.lat*Math.PI/180),cw=56*px,ch=cw*cs,lw=120*px,lh=26*px*cs,want2=new Map();
@@ -277,8 +295,8 @@ async function load(){const z=map.getZoom(),my=++seq;
     else m=L.circleMarker([r.y,r.x],{radius:5,weight:1.5,color:'#fff',fillColor:COL[r.ty],fillOpacity:1});
     m._k=key;m.on('click',()=>openPop(r,m instanceof L.Marker));m.addTo(layer);mk[id]=m}
   if(want){const r=items.find(x=>x.id===want);if(r)openPop(r,!!(mk[want] instanceof L.Marker));want=null}
-  $('cnt').textContent=items.length?`이 화면에 ${items.length.toLocaleString()}곳 · 지도 가운데에서 가까운 순`:'이 화면에는 관광지 자료가 없어요';
-  $('list').innerHTML=items.slice(0,80).map(r=>`<div class="it" data-id="${esc(r.id)}">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni',textContent:'${NIE[r.ty]||'📍'}'}))">`:`<span class="ni">${NIE[r.ty]||'📍'}</span>`}<span class="tt"><b>${esc(r.t)}</b><small><span class="dot" style="background:${COL[r.ty]}"></span>${tyN(r.ty)} · ${esc(r.a)}</small>${r.u&&(r.u.t||r.u.r)?`<span class="uline">${r.u.t?'⏰ '+esc(r.u.t.slice(0,40)):''}${r.u.t&&r.u.r?' · ':''}${r.u.r?'쉬는 날 '+esc(r.u.r.slice(0,24)):''}</span>`:''}${r.o?`<span class="o">${esc(r.o)}</span>`:''}${r.hp?`<a class="hp" href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}</span></div>`).join('')+(items.length>80?`<p class="cnt">외 ${items.length-80}곳은 지도를 더 확대하면 보여요</p>`:'')}
+  {const T=tx(),nf=items.filter(r=>r.fx).length;$('cnt').textContent=T&&items.length?T.cnt(nf,items.length-nf):items.length?`이 화면에 ${items.length.toLocaleString()}곳 · 지도 가운데에서 가까운 순`:tx()?tx().none:'이 화면에는 관광지 자료가 없어요'}
+  $('list').innerHTML=items.slice(0,80).map((r,i,A)=>(tx()&&!r.fx&&(i===0||A[i-1].fx)?`<h4 class="lsep">${tx().ko}</h4>`:'')+`<div class="it" data-id="${esc(r.id)}">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni',textContent:'${NIE[r.ty]||'📍'}'}))">`:`<span class="ni">${NIE[r.ty]||'📍'}</span>`}<span class="tt"><b>${esc(r.t)}</b><small><span class="dot" style="background:${COL[r.ty]}"></span>${tyN(r.ty)} · ${esc(r.a)}</small>${r.u&&(r.u.t||r.u.r)?`<span class="uline">${r.u.t?'⏰ '+esc(r.u.t.slice(0,40)):''}${r.u.t&&r.u.r?' · ':''}${r.u.r?'쉬는 날 '+esc(r.u.r.slice(0,24)):''}</span>`:''}${r.o?`<span class="o">${esc(r.o)}</span>`:''}${r.hp?`<a class="hp" href="${esc(r.hp)}" target="_blank" rel="noopener">${hpName(r.hp)} ↗</a>`:''}</span></div>`).join('')+(items.length>80?`<p class="cnt">외 ${items.length-80}곳은 지도를 더 확대하면 보여요</p>`:'')}
 $('list').onclick=e=>{if(e.target.closest('a'))return;const it=e.target.closest('.it');if(!it)return;const m=mk[it.dataset.id];if(!m)return;want=it.dataset.id;const z=Math.max(map.getZoom(),14);if(map.getCenter().distanceTo(m.getLatLng())<1&&map.getZoom()===z){openPop(items.find(x=>x.id===it.dataset.id),m instanceof L.Marker);want=null}else map.setView(m.getLatLng(),z)};
 document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank');if(w){try{w.opener=null}catch(_){}}else location.href=a.href},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.pop a,.it a.hp');if(a&&window.__T)__T('관광 링크',{어디로:a.textContent.includes('홈페이지')?'공식 홈페이지':'카카오맵'})},true);
@@ -300,7 +318,7 @@ async function loadCRS(){if(CRS)return CRS;CRS=await fetch('data/tour_courses.js
   return CRS}
 async function crsList(){if(!CRS){$('crs').innerHTML='<p class="sub">코스를 불러오는 중…</p>';await loadCRS()}
   if(!CRS){$('crs').innerHTML='<p class="sub">코스 자료를 못 불러왔어요</p>';return}
-  CL.clearLayers();crsCur=null;crsEdit=null;const me=sggN($('fSgg').selectedOptions[0]?.textContent);if(CF.m==='지역'&&!CF.v&&me&&CRS.c.some(c=>c.sgg===me))CF.v=me;
+  CL.clearLayers();crsCur=null;crsEdit=null;const me=sggN(($('fSgg').selectedOptions[0]?.dataset.ko||$('fSgg').selectedOptions[0]?.textContent));if(CF.m==='지역'&&!CF.v&&me&&CRS.c.some(c=>c.sgg===me))CF.v=me;
   const sgs=[...new Set(CRS.c.map(c=>c.sgg))],my=MY.get();
   const opts=CF.m==='지역'?[['','전체'],...sgs.map(x=>[x,x.replace(/(시|군)$/,'')])]:CF.m==='테마'?Object.entries(TH):CF.m==='나이'?Object.entries(AG):Object.entries(MB).map(([k,v])=>[k,v[0]]);
   const L2=CRS.c.filter(c=>!CF.v||(CF.m==='지역'?c.sgg===CF.v:CF.m==='테마'?c.th===CF.v:CF.m==='나이'?c.ag.includes(CF.v):c.mb.includes(CF.v)));
@@ -365,7 +383,7 @@ function crsMode(on){crsOn=on;$('bCrs').setAttribute('aria-pressed',on);closeDet
   const sd=$('fSido');sd.disabled=on;sd.title=on?'추천 코스는 현재 경북만 제공하고 있어요':'';
   if(on){CL.addTo(map);if(sd.value!=='경북'){sd.value='경북';fillSgg()}}else{CL.remove();crsCur=null;crsEdit=null;load()}}
 $('bCrs').onclick=()=>{crsMode(!crsOn);if(crsOn)crsList()};
-$('fSgg').addEventListener('change',()=>{if(crsOn&&CRS&&!crsEdit){const n=sggN($('fSgg').selectedOptions[0]?.textContent);CF.m='지역';CF.v=CRS.c.some(c=>c.sgg===n)?n:'';crsList()}});
+$('fSgg').addEventListener('change',()=>{if(crsOn&&CRS&&!crsEdit){const n=sggN(($('fSgg').selectedOptions[0]?.dataset.ko||$('fSgg').selectedOptions[0]?.textContent));CF.m='지역';CF.v=CRS.c.some(c=>c.sgg===n)?n:'';crsList()}});
 // 카카오맵으로 열기 : 카카오가 공개한 카카오맵 길찾기 주소(URL Scheme)에 코스 좌표만 실어 보냄
 //   1번 출발 → 경유(최대 5곳) → 도착 · 7곳이 넘으면 7곳씩 나눔(앞 묶음의 끝이 다음 묶음의 출발)
 //   PC는 카카오맵 웹 길찾기 바로가기(/link/by/car/이름,위도,경도/…, 경유 최대 5곳) · 휴대폰은 앱 주소
