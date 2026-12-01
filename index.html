@@ -115,7 +115,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .gbub{position:fixed;z-index:4000;background:#17203a;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.25)}.gbub b{display:block;color:#ffd84d;margin-bottom:2px}
 .qrpop{position:absolute;z-index:2500;right:18px;top:64px;width:230px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center;font-size:13px}.qrpop[hidden]{display:none}.qrpop #qrImg{width:180px;height:180px;margin:0 auto 8px}.qrpop #qrImg svg,.qrpop #qrImg img{width:180px;height:180px;display:block}.qrpop b{display:block;font-size:14px}.qrpop span{display:block;color:var(--mut);font-size:12px;margin-top:3px;word-break:keep-all}.qrpop #qrX{position:absolute;top:4px;right:6px;border:0;background:none;font-size:16px;color:var(--mut);cursor:pointer}
 @media(max-width:860px) and (orientation:portrait){#bQR{display:none!important}}
-.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}.tbtn{display:flex;gap:6px;flex-wrap:wrap}.tbtn button{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:5px 10px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.tbtn .tlink{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:5px 10px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.tbtn b{font-size:16px}.tbtn button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}.tbtn{display:flex;gap:6px;flex-wrap:wrap}.tbtn button{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:5px 10px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}.tbtn .tlink{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:5px 10px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}.tbtn b{font-size:16px}.tbtn .tlink{border:1.5px solid var(--line);border-radius:999px;background:#fff;padding:5px 10px;font-weight:700;font-size:13px;color:var(--ink);text-decoration:none;white-space:nowrap}.tbtn button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .bigtext .side{zoom:1.2}.bigtext .gbub{font-size:16px}
 .parts small{color:var(--mut);font-size:11px}
 .splab small{font-weight:400;color:var(--mut)}
@@ -276,7 +276,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
   </div>
   <div class="side" id="side">
     <div class="sheethd" id="sheetHd"><div class="grab"></div><div class="shrow"><b id="shTitle">지도에서 내 땅을 콕 눌러 보세요</b><span id="shFee"></span></div></div>
-    <div class="toprow"><h1>내땅 보이소</h1><div class="tbtn"><button type="button" id="bBig" aria-pressed="false">가<b>가</b> 큰 글씨</button><button type="button" id="bInst" hidden>📲 홈 화면에 추가</button><button type="button" id="bQR" title="휴대폰으로 이어 보기">📱 휴대폰으로</button></div></div>
+    <div class="toprow"><h1>내땅 보이소</h1><div class="tbtn"><button type="button" id="bBig" aria-pressed="false">가<b>가</b> 큰 글씨</button><button type="button" id="bInst" hidden>📲 홈 화면에 추가</button><button type="button" id="bQR" title="휴대폰으로 이어 보기">📱 휴대폰으로</button><a href="guide.html" id="bGuide" class="tlink" title="모든 기능 한눈에 보기">📖 전체 메뉴</a></div></div>
     <nav class="tabs" aria-label="화면 고르기"><a href="./" aria-current="page">내 땅</a><a href="apt.html">아파트</a><a id="tlTour" href="tour.html">관광 <small class="en">Tour</small></a></nav>
     <div class="qrpop" id="qrPop" hidden><div id="qrImg"></div><b id="qrT">휴대폰 카메라로 찍어 보세요</b><span id="qrS"></span><button type="button" id="qrX" aria-label="닫기">✕</button></div>
     <p class="sub">지도에서 내 땅을 콕 누르면 공시지가·용도지역부터 측량 수수료, 신청하는 곳까지 알려 드려요.</p>
@@ -1348,13 +1348,15 @@ $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sQ').value.trim();if
 document.addEventListener('click',e=>{if(!e.target.closest('#hits,#sForm'))$('hits').hidden=true});
 if(!KEY)tip('지도 인증키가 없어 지도를 쓸 수 없어요. 수수료는 오른쪽 칸에 직접 넣어 계산할 수 있어요');
 if(PENDING&&KEY)pick(0,0,PENDING.get('p'));
+// 아파트 탭 「내 땅에서 이 단지 땅 보기」 : 새로 열지 않고 내 땅 탭으로 옮겨 그 필지를 고름
+window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 }
 }
 </script>
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='161';
+const PAGEV='165';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1428,6 +1430,13 @@ if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.
   let restoring=true;
   setTimeout(()=>{ID.forEach(id=>{const b=$b(id);if(b&&!b.hidden&&id in T&&T[id]!==on(id))b.click()});if('sat' in T&&T.sat!==sat()&&$b('bLayer'))$b('bLayer').click();restoring=false},600);
   [...ID,'bLayer'].forEach(id=>{const b=$b(id);if(b)b.addEventListener('click',()=>{if(!restoring)setTimeout(save,0)})})})();
+</script>
+<script>
+// 휴대폰(세로·가로)만 : 지도 단추가 안내 글을 가려서 줄임 — 전통시장은 늘 켜 두고 단추만 숨김, CCTV·일반/위성 단추는 빼고 위성으로 둠 (PC는 그대로)
+(()=>{if(!matchMedia('(max-width:860px),(max-height:520px)').matches)return;const $b=id=>document.getElementById(id);
+  setTimeout(()=>{const m=$b('bMkt');if(m&&m.getAttribute('aria-pressed')!=='true')m.click();
+    const l=$b('bLayer');if(l&&l.textContent.trim()==='위성')l.click();
+    ['bMkt','bCctv','bLayer'].forEach(id=>{const b=$b(id);if(b){b.hidden=true;b.style.display='none'}})},700)})();
 </script>
 <script>
 // 날씨 : 지도 칩 + 비·눈 그림 · 측량 칸에 비·눈 소식 안내

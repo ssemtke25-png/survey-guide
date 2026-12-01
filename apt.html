@@ -392,6 +392,9 @@ function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.remove
   layer.addTo(map);$('legend').style.display=(typeof CMPON!=='undefined'&&CMPON)?'none':'';map.setMaxZoom(11);if(!keep)fit()}
 // 손으로 많이 줄이면 색칠 지도로 저절로 돌아감
 map.on('zoomend',()=>{if(ZM&&map.getZoom()<12)zExit(true)});
+// 「내 땅에서 이 단지 땅 보기」 : 탭 안이면 내 땅 탭으로 옮겨 그 필지를 바로 고름 (따로 열렸으면 링크대로)
+document.addEventListener('click',e=>{const k=e.target.closest('a.lk[href^="./#p="]');if(!k)return;let P=null;try{P=window.parent!==window&&window.parent.__showTab&&window.parent.__pickPnu?window.parent:null}catch(x){}
+  if(!P)return;e.preventDefault();window.__T&&__T('아파트 → 내 땅');P.__showTab('land');P.__pickPnu(k.getAttribute('href').slice(5))});
 async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파트 단지 찾기');const [n,sgg,umd,umdNm,jb,by]=r,sp=sggName(sgg);
   const d=await get(`data/apt/${sgg}/${umd||'00000'}.json`),rows=(d&&d.rows||[]).filter(x=>!x.c&&x.jb===jb&&x.n===n).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   const addr=`${sp?SIDO_FULL[sp.s]+' '+sp.n.replace(/^(.+시)(.+구)$/,'$1 $2'):''} ${umdNm} ${jb}`.trim();
