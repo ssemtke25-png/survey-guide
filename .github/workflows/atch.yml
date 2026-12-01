@@ -1,0 +1,28 @@
+name: 아파트 단지 필지 모으기
+on:
+  schedule:
+    # 매일 오후 1시 37분(한국시간) : 건축물대장 부속지번 · 하루 9,000번까지 · 전국은 나흘쯤, 그 뒤로는 새 단지만
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: atch-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 단지 필지 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/atch_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py atch
