@@ -1025,12 +1025,12 @@ let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createEl
     const r=d&&d.response,e=r&&r.error;let why='';
     if(r&&r.status==='OK')why='브이월드 주소 찾기는 되는데 지도 그림만 안 와요. 브이월드 지도 서버 쪽 문제일 가능성이 커요.';
     else if(e)why=`브이월드 답 : ${esc(e.code||'')} ${esc(e.text||'')}`;
-    else why='이 PC에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.';
-    say(why);console.warn('브이월드 확인',d)}).catch(err=>{say('이 PC에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.');console.warn('브이월드 확인 실패',err)});
+    else why='이 기기에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.';
+    say(why);console.warn('브이월드 확인',d)}).catch(err=>{say('이 기기에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.');console.warn('브이월드 확인 실패',err)});
   // PC 시계가 많이 틀리면 보안 연결(https)이 실패해서 지도가 안 옴 → 이 사이트 서버 시각과 비교
-  fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(d&&Math.abs(d-Date.now())>10*60*1000)say(`이 PC의 날짜·시간이 실제와 ${Math.round(Math.abs(d-Date.now())/60000)}분 넘게 달라요. 시계를 맞추면 지도가 나올 수 있어요.`)}).catch(()=>{});
+  fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(d&&Math.abs(d-Date.now())>10*60*1000)say(`이 기기의 날짜·시간이 실제와 ${Math.round(Math.abs(d-Date.now())/60000)}분 넘게 달라요. 시계를 맞추면 지도가 나올 수 있어요.`)}).catch(()=>{});
   // 다른 PC·휴대폰은 되는데 이 PC만 안 될 때 확인할 것
-  const h=document.createElement('p');h.className='nkwhy nkpc';h.innerHTML='<b>다른 기기는 되는데 이 PC만 안 되면</b> ① Ctrl+F5로 새로 고침 ② 다른 브라우저(크롬·엣지)로 열기 ③ 브라우저의 추적 방지를 「기본」으로 ④ PC 날짜·시간 확인 ⑤ 회사망(행정망)이면 api.vworld.kr 접속이 막혔는지 전산 담당에게 문의';m.insertBefore(h,m.querySelector('small'))}
+  const h=document.createElement('p');h.className='nkwhy nkpc';h.innerHTML='<b>다른 기기는 되는데 이 기기만 안 되면</b> ① Ctrl+F5로 새로 고침 ② 다른 브라우저(크롬·엣지)로 열기 ③ 브라우저의 추적 방지를 「기본」으로 ④ 날짜·시간 확인 ⑤ 회사망(행정망)이면 api.vworld.kr 접속이 막혔는지 전산 담당에게 문의';m.insertBefore(h,m.querySelector('small'))}
 // 지도 그림이 계속 안 받아지면 알려 줌 (브이월드 사용량 초과 등)
 function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;
   // 브이월드가 멈추면 오류도 안 주고 그림만 끝없이 기다리게 함 (예전에 본 곳은 브라우저에 남은 그림이 떠서 멀쩡해 보임)
@@ -1234,7 +1234,8 @@ const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type
 (()=>{const btn=$('bGp');if(!btn)return;const R=L.canvas({padding:.3}),G=L.layerGroup().addTo(map),HL=L.layerGroup().addTo(map);
   // 칸 크기 : 화면에서 한 칸이 45px 넘는 것 중 가장 작은 칸 (100km·10km·1km·100m·10m)
   const mpp=()=>40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(256*Math.pow(2,map.getZoom())),stepOf=()=>{const m=mpp();for(const st of [10,100,1e3,1e4])if(st/m>=45)return st;return 1e5},LS={renderer:R,interactive:false,color:'#d7262b'};
-  const draw=()=>{G.clearLayers();if(!window.__GPM)return;const b=map.getBounds();let st=stepOf();
+  const PHONE=matchMedia('(pointer:coarse)').matches;   // 휴대폰은 격자 없이 : 단추를 켜고 땅을 누르면 번호와 캐릭터 설명만
+  const draw=()=>{G.clearLayers();if(!window.__GPM||PHONE)return;const b=map.getBounds();let st=stepOf();
     const cs=[b.getSouthWest(),b.getNorthWest(),b.getNorthEast(),b.getSouthEast()].map(c=>GPK.fwd(c.lat,c.lng));
     const x0=Math.min(...cs.map(c=>c[0])),x1=Math.max(...cs.map(c=>c[0])),y0=Math.min(...cs.map(c=>c[1])),y1=Math.max(...cs.map(c=>c[1]));
     while((x1-x0)/st>90||(y1-y0)/st>90)st*=10;
@@ -1250,9 +1251,9 @@ const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type
     const st=stepOf(),cx=Math.floor(x/st)*st,cy=Math.floor(y/st)*st;HL.clearLayers();
     L.polygon([GPK.inv(cx,cy),GPK.inv(cx+st,cy),GPK.inv(cx+st,cy+st),GPK.inv(cx,cy+st)],{renderer:R,interactive:false,color:'#d7262b',weight:2,fillColor:'#d7262b',fillOpacity:.25}).addTo(HL);
     L.circleMarker(ll,{renderer:R,interactive:false,radius:5,color:'#fff',weight:2,fillColor:'#d7262b',fillOpacity:1}).addTo(HL);
-    window.__gpLast=n;window.__gpLL=ll;$('landInfo').innerHTML=infoHTML();tip(`${n} · 위급할 때 119·112에 이 번호를 불러 주세요`);window.__T&&__T('국가지점번호 격자 누르기')};
+    window.__gpLast=n;window.__gpLL=ll;$('landInfo').innerHTML=infoHTML();if(PHONE&&document.body.classList.contains('sideoff')&&typeof setSide==='function')setSide(false);tip(`${n} · 위급할 때 119·112에 이 번호를 불러 주세요`);window.__T&&__T('국가지점번호 격자 누르기')};
   btn.onclick=()=>{window.__GPM=!window.__GPM;btn.setAttribute('aria-pressed',String(window.__GPM));window.__gpLast=null;HL.clearLayers();
-    if(window.__GPM){draw();tip('국가지점번호 격자예요 · 지도를 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요');window.__T&&__T('국가지점번호 격자 켜기')}else{G.clearLayers();tip('')}
+    if(window.__GPM){draw();tip(PHONE?'국가지점번호 모드예요 · 땅을 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요':'국가지점번호 격자예요 · 지도를 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요');if(document.body.classList.contains('sideoff')&&typeof setSide==='function')setSide(false);window.__T&&__T('국가지점번호 격자 켜기')}else{G.clearLayers();tip('')}
     $('landInfo').innerHTML=infoHTML();const sd=$('side');if(sd)sd.scrollTop=0};
   map.on('moveend',()=>{if(window.__GPM)draw()})})();
 map.on('click',e=>{if(window.__GPM)return window.__gpTap(e.latlng);if(window.__meas&&window.__meas.on)return window.__meas.tap(e.latlng);if(window.__split&&window.__split.on)return window.__split.tap(e.latlng);
@@ -1445,7 +1446,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='184';
+const PAGEV='185';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1536,7 +1537,7 @@ if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.
 (()=>{if(!matchMedia('(max-width:860px),(max-height:520px)').matches)return;const $b=id=>document.getElementById(id);
   setTimeout(()=>{const m=$b('bMkt');if(m&&m.getAttribute('aria-pressed')!=='true')m.click();
     const l=$b('bLayer');if(l&&l.textContent.trim()==='위성')l.click();
-    ['bMkt','bCctv','bLayer','bGp'].forEach(id=>{const b=$b(id);if(b){b.hidden=true;b.style.display='none'}})},700)})();
+    ['bMkt','bCctv','bLayer'].forEach(id=>{const b=$b(id);if(b){b.hidden=true;b.style.display='none'}})},700)})();
 </script>
 <script>
 // 날씨 : 지도 칩 + 비·눈 그림 · 측량 칸에 비·눈 소식 안내
