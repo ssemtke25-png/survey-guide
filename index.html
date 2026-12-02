@@ -480,7 +480,7 @@ function bldHTML(b){const one=x=>`<div class="bl"><b>${esc(x.name||x.use||'건�
   return `<div class="hist"><div class="hh2"><b>건물${b.length>1?' '+b.length+'동':''}</b><span class="hint">${b[0].g?'브이월드 건물정보 기준':'건축물대장 기준'}</span></div>`+b.slice(0,5).map(one).join('')+
   (b.length>5?`<details class="bmore"><summary class="hint" style="cursor:pointer;color:var(--blue);margin-top:6px">나머지 ${b.length-5}동 더 보기</summary>${b.slice(5,60).map(one).join('')}${b.length>60?`<div class="hint">외 ${b.length-60}동</div>`:''}</details>`:'')+`</div>`}
 function mvHTML(m){const rows=m.map(x=>`<tr><td>${esc(x.d||'-')}</td><td>${esc(x.why)}</td><td>${esc(x.jm||'')}</td><td style="text-align:right">${x.ar?(+x.ar).toLocaleString()+'㎡':''}</td></tr>`);
-  return `<details class="hist mv"${m.length<=4?' open':''}><summary class="hh2"><b>토지 이동 연혁</b><span class="hint">${m.length}건 · 최근 ${esc(m[0].d?m[0].d+' ':'')}${esc(m[0].why)}</span></summary>
+  return `<details class="hist mv" open><summary class="hh2"><b>토지 이동 연혁</b><span class="hint">${m.length}건 · 최근 ${esc(m[0].d?m[0].d+' ':'')}${esc(m[0].why)}</span></summary>
   <table><thead><tr><th>날짜</th><th>사유</th><th>지목</th><th style="text-align:right">면적</th></tr></thead><tbody>${rows.join('')}</tbody></table></details>`}
 const firstArr=o=>{if(Array.isArray(o))return o.length&&typeof o[0]==='object'?o:null;if(o&&typeof o==='object')for(const k in o){const r=firstArr(o[k]);if(r)return r}return null};
 const API_BLD=['getBuildingUse','getBuildingAge'],API_MV=['getLandMoveAttr'],API_LC=['getLandCharacteristics','getLandCharacteristicsAttr'];
@@ -1354,7 +1354,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='172';
+const PAGEV='173';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
