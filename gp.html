@@ -33,6 +33,8 @@ li .n{font-weight:800;font-size:18px;white-space:nowrap}
 li .m{font-size:13px;color:var(--mut)}
 li button{margin-left:auto;padding:6px 10px;font-size:12.5px}
 .empty{color:var(--mut);font-size:14px;padding:10px 0}
+.pcn{background:#fff7e0;border:1px solid #f2c94c;color:#6b4300;border-radius:10px;padding:10px 12px;font-size:14px}
+@media (pointer:fine){#memo,.row,h2,#list,.foot{display:none!important}}
 .foot{color:var(--mut);font-size:12.5px;margin-top:20px}
 </style>
 </head>
@@ -40,6 +42,7 @@ li button{margin-left:auto;padding:6px 10px;font-size:12.5px}
 <header><h1>📒 지점번호 수첩</h1><a href="./">← 내땅 보이소</a></header>
 <main>
 <p class="lead">가고 싶은 곳이나 지금 있는 곳의 <b>국가지점번호</b>를 이 휴대폰에 저장해 두는 수첩이에요. 저장한 번호는 <b>이 휴대폰에만</b> 남고 어디로도 보내지 않아요. 자동으로 기록하지 않고, 누를 때만 저장해요.</p>
+<p class="pcn" id="pcn" hidden>📱 이 수첩은 <b>휴대폰에서</b> 쓰는 기능이에요. PC에 저장하면 산에 들고 갈 수 없어서 PC에서는 저장 단추를 숨겼어요. 휴대폰으로 이 주소를 열어 주세요.</p>
 <div class="now" id="now" hidden></div>
 <input id="memo" type="text" maxlength="40" placeholder="메모 (예: 등산로 입구, 갈림길) · 안 적어도 돼요">
 <div class="row"><button class="pri" id="bSave" type="button">📍 지금 위치 번호 저장</button><a class="call" href="tel:119">📞 119 걸기</a></div>
@@ -76,6 +79,7 @@ $('bSave').onclick=()=>{const nw=$('now');nw.hidden=false;nw.innerHTML='<span>�
     nw.innerHTML=`<span>지금 위치 국가지점번호</span><b>${n}</b><small>위치 오차 약 ${Math.round(ac)}m${ac>100?' · 오차가 커요. 하늘이 트인 곳에서 다시 눌러 보세요':''}</small><p class="say">119에 「국가지점번호 <b>${n}</b> 입니다」라고 알려 주세요</p>`;
     const a=load();a.unshift({t:Date.now(),n,la:+la.toFixed(6),lo:+lo.toFixed(6),ac:Math.round(ac),m:$('memo').value.trim()});keep(a);$('memo').value='';show()},
     e=>{nw.innerHTML=`<span>${e.code===1?'위치 권한을 허용해 주세요':'위치를 찾지 못했어요. 하늘이 트인 곳에서 다시 눌러 보세요'}</span>`},{enableHighAccuracy:true,timeout:30000,maximumAge:0})};
+if(matchMedia('(pointer:fine)').matches)$('pcn').hidden=false;
 show();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

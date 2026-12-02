@@ -248,6 +248,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 .gpact{display:flex;gap:6px;justify-content:center;margin-top:6px}.gpact button,.gpact a{font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;text-decoration:none}.gpact button[disabled]{color:#1f7a3a;border-color:#9ad3a9}
 .fab.gpfab{border:2px solid #d7262b;color:#d7262b}.fab.gpfab[aria-pressed=true]{background:#d7262b;color:#fff}
 .nkpc{font-size:12.5px;color:var(--mut);text-align:left;margin:8px 0 4px;line-height:1.6}.nkpc b{display:block;color:var(--ink)}
+@media (pointer:fine){.gpact{display:none!important}}   /* 지점번호 수첩은 휴대폰에서만 (PC에 저장해 봐야 산에 들고 갈 수 없음) */
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__MOB=()=>matchMedia('(max-width:860px) and (orientation:portrait)').matches;window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -1444,7 +1445,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='183';
+const PAGEV='184';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
