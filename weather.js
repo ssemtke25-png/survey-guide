@@ -23,7 +23,7 @@
     const cv = document.createElement('canvas'); cv.className = 'wxfx'; cv.setAttribute('aria-hidden', 'true');
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450';
     const POS = `position:absolute;z-index:800;${opt.top ? 'top:' + opt.top + ';' : ''}${opt.bottom ? 'bottom:' + opt.bottom + ';' : ''}left:${opt.left || '12px'}`;
-    const wrap = document.createElement('div'); wrap.style.cssText = POS + ';max-width:calc(100% - 100px);display:flex;flex-direction:column;align-items:flex-start;gap:4px';
+    const wrap = document.createElement('div'); wrap.className = 'wxwrap'; wrap.style.cssText = POS + ';max-width:calc(100% - 100px);display:flex;flex-direction:column;align-items:flex-start;gap:4px';
     const chip = document.createElement('div'); chip.className = 'wxchip'; chip.hidden = true;
     // 칩 아래 한 칸 : 비·눈 그림 켜기/끄기 (비·눈이 올 때만 보임)
     const fxb = document.createElement('button'); fxb.type = 'button'; fxb.className = 'wxfxb'; fxb.hidden = true;
@@ -36,13 +36,13 @@
       st.textContent = '.wxchip{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:10px;padding:5px 10px;font:600 13px/1.45 inherit;color:#1b2340;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;user-select:none}'
         + '.wxchip b{font-size:14px}.wxchip small{font-weight:400;color:#555}.wxchip .wd{display:none;margin-top:4px;border-top:1px dashed #bbb;padding-top:4px;font-weight:500}.wxchip.open .wd{display:block}'
         + '.wxchip .wxx{border:0;background:none;color:#666;font-size:15px;line-height:1;padding:0 0 0 8px;cursor:pointer;vertical-align:-1px}.wxmini{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:50%;width:34px;height:34px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25);padding:0}'
-        + '.wxfxb{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:8px;padding:3px 9px;font:600 12px/1.4 inherit;color:#1b2340;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}.wxfxb.off{color:#666;border-color:#888}'
+        + '.wxchip.open+.wxfxb{display:none}.wxfxb{background:rgba(255,255,255,.95);border:1.5px solid #1b2340;border-radius:8px;padding:3px 9px;font:600 12px/1.4 inherit;color:#1b2340;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}.wxfxb.off{color:#666;border-color:#888}'
         + '.wxchip .wd .wxmsc{display:flex;justify-content:center;align-items:flex-end;gap:2px;margin:2px 0 4px}.wxchip .wd .wxmsc .msc{width:64px;height:auto}.wxchip .wd .wxmsc .msc:last-child{width:52px}'
         + '.wxchip .wd div:not(.wxmsc){display:flex;gap:8px;justify-content:space-between}.wxchip .wx0{border:0;background:none;color:#666;font-size:12px;padding:2px 0 0;cursor:pointer;text-decoration:underline}';
       document.head.appendChild(st); }
     L.DomEvent && (L.DomEvent.disableClickPropagation(wrap), L.DomEvent.disableClickPropagation(mini), L.DomEvent.disableScrollPropagation(wrap));
     let fx = '', amt = 0, parts = [], raf = 0, seq = 0, MOV = false;
-    chip.onclick = e => { if (e.target.closest('.wxx')) { e.stopPropagation(); setHide(true); return } chip.classList.toggle('open') };
+    chip.onclick = e => { if (e.target.closest('.wxx')) { e.stopPropagation(); setHide(true); return } if (e.target.closest('.wx0')) { e.stopPropagation(); fxb.onclick(e); return } chip.classList.toggle('open') };
     fxb.onclick = e => { e.stopPropagation(); OFF = !OFF; try { localStorage.setItem('sg_wxoff', OFF ? '1' : '') } catch (_) {} start(); show() };
     // 지도를 끌거나 확대하는 동안에는 비·눈을 멈춤 (손을 떼면 다시 내림) : 느린 PC에서 지도가 버벅이지 않게
     map.on('movestart zoomstart', () => { if (MOV) return; MOV = true; cancelAnimationFrame(raf); const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height) });
@@ -64,7 +64,7 @@
     function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, h = new Date().getHours(), [ic0, nm] = CODE(c.weather_code), ic = (h >= 18 || h < 6) && c.weather_code <= 2 ? '🌙' : ic0;
       const days = D.time.map((t, i) => { const dt = new Date(t + 'T00:00:00'), [e, w] = CODE(D.weather_code[i]), rn = D.precipitation_sum[i], sn = D.snowfall_sum[i];
         return `<div><span>${i ? DAY[dt.getDay()] + '요일' : '오늘'} ${e} ${w}</span><span>${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°${sn > .2 ? ` · 눈 ${sn.toFixed(1)}cm` : rn >= 1 ? ` · 비 ${Math.round(rn)}mm` : ''}</span></div>` }).join('');
-      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}${MASCOT.ddangi(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small></div></div>`;
+      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}${MASCOT.ddangi(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small>${fx && !RM ? `<button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button>` : ''}</div></div>`;
       chip.hidden = HIDE; mini.hidden = !HIDE;
       fxb.hidden = HIDE || !fx || RM; fxb.classList.toggle('off', OFF); fxb.textContent = (fx === 'snow' ? '🌨️ 눈' : '🌧️ 비') + ' 그림 ' + (OFF ? '켜기' : '끄기'); mini.textContent = ic || '🌤️' }
     async function upd() { const c = map.getCenter(), my = ++seq; if (map.getZoom() < 8) return;
