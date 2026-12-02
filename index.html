@@ -1015,7 +1015,7 @@ const layers=KEY?{base:L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/
 // 브이월드 점검·장애 때 안내 (한 번만)
 let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createElement('div');m.className='nokey vwd';
   const say=t=>{const p=document.createElement('p');p.className='nkwhy';p.innerHTML=t;m.insertBefore(p,m.querySelector('a'))};
-  m.innerHTML='<b>브이월드(국토교통부) 지도에 문제가 생겼어요</b>지금은 오픈스트리트맵으로 바탕 지도만 보여 드려요. <b class="nkb">내 땅(지번·공시지가·용도지역)은 브이월드가 돌아와야 볼 수 있어요.</b> 아파트·관광·생활은 그대로 쓸 수 있어요.<a href="https://www.vworld.kr/notice/serviceNotice.html" target="_blank" rel="noopener">브이월드 점검 안내 보기</a><small>수수료 계산은 오른쪽 칸에 직접 넣어 쓸 수 있어요. <button type="button" onclick="this.closest(\'.nokey\').remove()">닫기</button></small>';
+  m.innerHTML='<b>브이월드(국토교통부) 지도에 문제가 생겼어요</b>지금은 오픈스트리트맵으로 바탕 지도만 보여 드려요. <b class="nkb">내 땅(지번·공시지가·용도지역)은 브이월드가 돌아와야 볼 수 있어요.</b> 아파트·관광·생활은 그대로 쓸 수 있어요.<a href="https://www.vworld.kr/" target="_blank" rel="noopener">브이월드 홈페이지 열어 보기</a><small class="nkcs">브이월드 고객센터 1661-0115</small><small>수수료 계산은 오른쪽 칸에 직접 넣어 쓸 수 있어요. <button type="button" onclick="this.closest(\'.nokey\').remove()">닫기</button></small>';
   document.querySelector('.mapwrap').appendChild(m);
   // 바탕 지도만이라도 : 오픈스트리트맵 (키 필요 없음 · 브이월드 그림 아래에 깔아 둠 → 살아나면 브이월드가 덮고 곧 걷어 냄)
   if(!window.__osm)window.__osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,zIndex:0,attribution:'© OpenStreetMap'}).addTo(map);
@@ -1444,7 +1444,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='180';
+const PAGEV='182';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
