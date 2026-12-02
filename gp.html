@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17203a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>지점번호 수첩 · 내땅 보이소</title>
+<style>
+:root{--ink:#17203a;--mut:#5b6580;--line:#d9deea;--red:#d7262b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:#fff;line-height:1.6}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0}header a{margin-left:auto;color:#2b6cb0;font-weight:700;text-decoration:none;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:14px 16px 60px}
+.lead{color:var(--mut);font-size:14px;margin:0 0 12px}
+.now{border:2px solid var(--red);border-radius:12px;padding:12px 14px;text-align:center;margin:10px 0 14px}
+.now span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.now b{display:block;font-size:30px;color:var(--red);letter-spacing:1px;white-space:nowrap}
+.now small{display:block;color:var(--mut);font-size:12.5px}
+.say{font-size:14px;margin:6px 0 0}.say b{display:inline;font-size:inherit;letter-spacing:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,.call{font:inherit;font-weight:800;border-radius:10px;padding:12px 14px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;text-align:center}
+.pri{background:var(--ink);color:#fff;border-color:var(--ink);flex:1}
+.call{background:var(--red);color:#fff;border-color:var(--red);flex:1}
+input{font:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;margin:8px 0}
+h2{font-size:16px;margin:22px 0 6px;padding-top:12px;border-top:2px solid var(--ink)}
+ol{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li .t{font-size:12.5px;color:var(--mut);min-width:72px}
+li .n{font-weight:800;font-size:18px;white-space:nowrap}
+li .m{font-size:13px;color:var(--mut)}
+li button{margin-left:auto;padding:6px 10px;font-size:12.5px}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+.foot{color:var(--mut);font-size:12.5px;margin-top:20px}
+</style>
+</head>
+<body>
+<header><h1>📒 지점번호 수첩</h1><a href="./">← 내땅 보이소</a></header>
+<main>
+<p class="lead">가고 싶은 곳이나 지금 있는 곳의 <b>국가지점번호</b>를 이 휴대폰에 저장해 두는 수첩이에요. 저장한 번호는 <b>이 휴대폰에만</b> 남고 어디로도 보내지 않아요. 자동으로 기록하지 않고, 누를 때만 저장해요.</p>
+<div class="now" id="now" hidden></div>
+<input id="memo" type="text" maxlength="40" placeholder="메모 (예: 등산로 입구, 갈림길) · 안 적어도 돼요">
+<div class="row"><button class="pri" id="bSave" type="button">📍 지금 위치 번호 저장</button><a class="call" href="tel:119">📞 119 걸기</a></div>
+<h2>저장한 번호</h2>
+<ol id="list"></ol>
+<div class="row" style="margin-top:12px"><button id="bClear" type="button">모두 지우기</button></div>
+<p class="foot">· 휴대폰 위치(GPS)는 인터넷이 없어도 잡혀요. 이 화면을 <b>홈 화면에 추가</b>해 두면 데이터가 안 되는 산속에서도 열려요.<br>· 위급할 때 119·112에 「국가지점번호 ○○ 0000 0000 입니다」라고 알려 주세요.<br>· 번호는 휴대폰 위치로 계산한 값이라 위치 오차만큼 달라질 수 있어요. 개인이 만든 비공식 사이트예요.</p>
+</main>
+<script>
+// UTM-K 정·역변환 (GRS80, 중앙자오선 127.5°, 원점 위도 38°, 축척 0.9996, 가산 1,000,000 / 2,000,000)
+const GPK=(()=>{const a=6378137,f=1/298.257222101,k0=0.9996,l0=127.5*Math.PI/180,p0=38*Math.PI/180,e2=f*(2-f),ep2=e2/(1-e2),D=Math.PI/180;
+  const M=p=>a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p)),M0=M(p0);
+  const fwd=(lat,lng)=>{const p=lat*D,N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep2*Math.cos(p)**2,A=(lng*D-l0)*Math.cos(p);
+    return [1e6+k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120),2e6+k0*(M(p)-M0+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720))]};
+  const inv=(x,y)=>{const m=M0+(y-2e6)/k0,mu=m/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+    const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+    const C1=ep2*Math.cos(p1)**2,T1=Math.tan(p1)**2,N1=a/Math.sqrt(1-e2*Math.sin(p1)**2),R1=a*(1-e2)/Math.pow(1-e2*Math.sin(p1)**2,1.5),Dd=(x-1e6)/(N1*k0);
+    const lat=p1-(N1*Math.tan(p1)/R1)*(Dd*Dd/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*Dd**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*Dd**6/720);
+    const lng=l0+(Dd-(1+2*T1+C1)*Dd**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*Dd**5/120)/Math.cos(p1);return [lat/D,lng/D]};
+  const H='가나다라마바사아자차카타파하';
+  const no=(x,y)=>{const xi=Math.floor((x-7e5)/1e5),yi=Math.floor((y-13e5)/1e5);if(xi<0||yi<0||xi>=H.length||yi>=H.length)return '';const d=v=>String(Math.floor((((v%1e5)+1e5)%1e5)/10)).padStart(4,'0');return `${H[xi]}${H[yi]} ${d(x)} ${d(y)}`};
+  return {fwd,inv,no,H}})();
+
+const KEY='sg_gpbook',$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}},keep=a=>{try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,100)))}catch(e){}};
+const fmt=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return `${d.getMonth()+1}.${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+function show(){const a=load();$('list').innerHTML=a.length?a.map((r,i)=>`<li><span class="t">${fmt(r.t)}</span><span><span class="n">${esc(r.n)}</span>${r.m?`<br><span class="m">${esc(r.m)}</span>`:''}${r.ac?`<br><span class="m">오차 약 ${Math.round(r.ac)}m</span>`:''}</span><button type="button" data-i="${i}">지우기</button></li>`).join(''):'<li class="empty">아직 저장한 번호가 없어요</li>'}
+$('list').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const a=load();a.splice(+b.dataset.i,1);keep(a);show()};
+$('bClear').onclick=()=>{if(confirm('저장한 번호를 모두 지울까요?')){keep([]);show()}};
+$('bSave').onclick=()=>{const nw=$('now');nw.hidden=false;nw.innerHTML='<span>위치를 찾는 중… (산에서는 몇십 초 걸릴 수 있어요)</span>';
+  if(!navigator.geolocation){nw.innerHTML='<span>이 기기는 위치를 알 수 없어요</span>';return}
+  navigator.geolocation.getCurrentPosition(p=>{const la=p.coords.latitude,lo=p.coords.longitude,ac=p.coords.accuracy,[x,y]=GPK.fwd(la,lo),n=GPK.no(x,y);
+    if(!n){nw.innerHTML='<span>여기는 국가지점번호 범위 밖이에요</span>';return}
+    nw.innerHTML=`<span>지금 위치 국가지점번호</span><b>${n}</b><small>위치 오차 약 ${Math.round(ac)}m${ac>100?' · 오차가 커요. 하늘이 트인 곳에서 다시 눌러 보세요':''}</small><p class="say">119에 「국가지점번호 <b>${n}</b> 입니다」라고 알려 주세요</p>`;
+    const a=load();a.unshift({t:Date.now(),n,la:+la.toFixed(6),lo:+lo.toFixed(6),ac:Math.round(ac),m:$('memo').value.trim()});keep(a);$('memo').value='';show()},
+    e=>{nw.innerHTML=`<span>${e.code===1?'위치 권한을 허용해 주세요':'위치를 찾지 못했어요. 하늘이 트인 곳에서 다시 눌러 보세요'}</span>`},{enableHighAccuracy:true,timeout:30000,maximumAge:0})};
+show();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

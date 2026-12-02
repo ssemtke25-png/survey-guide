@@ -240,11 +240,14 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
   .legend{font-size:11px}
 }
 .rot{position:fixed;z-index:1400;left:50%;top:calc(58px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(23,32,58,.94);color:#fff;font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:999px;white-space:nowrap;display:flex;gap:10px;align-items:center}.rot button{border:0;background:none;color:#fff;font-size:16px;padding:0;cursor:pointer}
-.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}#gpBox{position:absolute;z-index:900;left:50%;bottom:64px;transform:translateX(-50%);background:#fff;border:2px solid #d7262b;border-radius:12px;padding:10px 40px 10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.25);text-align:center;max-width:calc(100% - 24px)}#gpBox[hidden]{display:none}#gpBox span{display:block;font-size:12.5px;color:var(--mut);font-weight:700}#gpBox b{display:block;white-space:nowrap;font-size:26px;letter-spacing:1px;color:#d7262b;margin:2px 0}#gpBox small{display:block;font-size:12px;color:var(--mut)}#gpBox button{position:absolute;right:8px;top:6px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--mut)}
+.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}#gpBox{position:absolute;z-index:900;left:50%;bottom:64px;transform:translateX(-50%);background:#fff;border:2px solid #d7262b;border-radius:12px;padding:10px 40px 10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.25);text-align:center;max-width:calc(100% - 24px)}#gpBox[hidden]{display:none}#gpBox span{display:block;font-size:12.5px;color:var(--mut);font-weight:700}#gpBox b{display:block;white-space:nowrap;font-size:26px;letter-spacing:1px;color:#d7262b;margin:2px 0}#gpBox small{display:block;font-size:12px;color:var(--mut)}#gpBox .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:16px;cursor:pointer;color:var(--mut)}
 @media(max-width:860px) and (orientation:portrait){#gpBox{bottom:calc(232px + env(safe-area-inset-bottom));z-index:1300;width:max-content}}
 .gpl{color:#b3141b;font-size:11.5px;font-weight:800;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;transform:translate(-50%,-50%);pointer-events:none}.gpl.big{font-size:20px}
 .gpbig{margin:6px auto 10px;padding:8px 10px;border:2px solid #d7262b;border-radius:10px;max-width:280px}.gpbig span{display:block;font-size:12px;color:var(--mut);font-weight:700}.gpbig b{display:block;font-size:24px;color:#d7262b;letter-spacing:1px;white-space:nowrap}.gpbig small{display:block;font-size:12px;color:var(--mut)}
 .mscs .msc[aria-label*='구구'],.mscs .msc[aria-label*='순찰']{width:88px}
+.gpact{display:flex;gap:6px;justify-content:center;margin-top:6px}.gpact button,.gpact a{font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;text-decoration:none}.gpact button[disabled]{color:#1f7a3a;border-color:#9ad3a9}
+.fab.gpfab{border:2px solid #d7262b;color:#d7262b}.fab.gpfab[aria-pressed=true]{background:#d7262b;color:#fff}
+.nkpc{font-size:12.5px;color:var(--mut);text-align:left;margin:8px 0 4px;line-height:1.6}.nkpc b{display:block;color:var(--ink)}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__MOB=()=>matchMedia('(max-width:860px) and (orientation:portrait)').matches;window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -269,12 +272,12 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
     <div class="tip" id="tip">지도를 확대해서 내 땅을 눌러 주세요</div>
     <div class="legend" id="legend" hidden></div>
     <div class="fabs">
+      <button class="fab alt ov gpfab" id="bGp" type="button" aria-pressed="false">국가지점번호</button>
       <button class="fab alt ov" id="bUse" type="button" aria-pressed="false">용도지역</button>
       <button class="fab alt ov" id="bPlan" type="button" aria-pressed="false">도시계획</button>
       <button class="fab alt ov" id="bJibun" type="button" aria-pressed="false">지번</button>
       <button class="fab alt ov" id="bMkt" type="button" aria-pressed="false">전통시장</button>
       <button class="fab alt ov" id="bCctv" type="button" aria-pressed="false">CCTV</button>
-      <button class="fab alt ov" id="bGp" type="button" aria-pressed="false">국가지점번호</button>
       <button class="fab alt ov" id="bMeas" type="button" aria-pressed="false">재기</button>
       <button class="fab alt" id="bLayer" type="button">위성</button>
       <button class="fab" id="bMe" type="button">내 위치</button>
@@ -379,7 +382,7 @@ function unit(k,l,a,reg){reg=reg||S.region;const key=k+(l==='수치'?'_s':'_d'),
  return r1000(raw)}
 const KINDS=[
  {k:'bound',n:'경계복원측량',q:'이웃 땅과 경계가 어디인지',
-  next:['측량하는 날 현장에 나가 경계점 위치를 함께 확인해요.','복원한 경계점에 경계점표지(말뚝)를 박아요. 표지 값은 따로예요.','측량 결과에 다툼이 있으면 시·도에 지적측량 적부심사를 청구할 수 있어요.']},
+  next:['측량하는 날 현장에 나가 경계점 위치를 함께 확인해요.','복원한 경계점에 경계점표지(말뚝)를 박아요. 표지 값은 따로예요.']},
  {k:'split',n:'분할측량',q:'땅을 나눠 팔거나 상속',
   next:['측량 전에 건축허가 및 토지분할 허가 대상인지 시·군·구에 먼저 문의하세요.','측량성과도를 받아 시·군·구에 토지분할 신청을 해요.','지적공부가 정리되면 등기소에서 분필 등기를 해요.']},
  {k:'stat',n:'지적현황측량',q:'건물·담장이 내 땅 안에 있는지',
@@ -629,7 +632,7 @@ const GPCH=(()=>{const K='#1b2340',S=`stroke="${K}" stroke-width="3"`;
   return {fire,police}})();
 function gpHTML(){const n=window.__gpLast;return `<div class="empty mscbox"><div class="mscm">${n?`여기는 <b>${n}</b> 이에요!`:'지도의 칸을 눌러 보세요!'}</div><div class="mscs">${GPCH.fire+GPCH.police}</div>
   <b class="msct">국가지점번호가 <span>뭐예요?</span></b>
-  ${n?`<div class="gpbig"><span>누른 곳 국가지점번호</span><b>${n}</b><small>위급할 때 119·112에 이 번호를 불러 주세요</small></div>`:''}
+  ${n?`<div class="gpbig"><span>누른 곳 국가지점번호</span><b>${n}</b><small>위급할 때 119·112에 이 번호를 불러 주세요</small><div class="gpact"><button type="button" onclick="if(window.__gpLL){window.__gpSave(window.__gpLL.lat,window.__gpLL.lng,0);this.textContent='✓ 저장했어요';this.disabled=true}">📌 수첩에 저장</button><a href="gp.html">📒 수첩 보기</a></div></div>`:''}
   <ol class="mscl"><li><b>건물이 없는 산·들·바다</b>에서도 위치를 알릴 수 있게 전국을 <b>가로세로 10m 격자</b>로 나눠 붙인 번호예요</li>
   <li><b>글자 2개 + 숫자 8자리</b>예요. 글자는 100km 칸, 숫자 앞 4자리는 가로(동쪽), 뒤 4자리는 세로(북쪽) 위치예요</li>
   <li>등산로·해안가 등의 <b>국가지점번호판</b>에 적혀 있어요. 번호판이 없는 곳도 같은 규칙으로 번호가 정해져 있어요</li>
@@ -989,6 +992,9 @@ const GPK=(()=>{const a=6378137,f=1/298.257222101,k0=0.9996,l0=127.5*Math.PI/180
   const no=(x,y)=>{const xi=Math.floor((x-7e5)/1e5),yi=Math.floor((y-13e5)/1e5);if(xi<0||yi<0||xi>=H.length||yi>=H.length)return '';const d=v=>String(Math.floor((((v%1e5)+1e5)%1e5)/10)).padStart(4,'0');return `${H[xi]}${H[yi]} ${d(x)} ${d(y)}`};
   return {fwd,inv,no,H}})();
 window.GPK=GPK;window.__gpno=(lat,lng)=>{const [x,y]=GPK.fwd(lat,lng);return GPK.no(x,y)};   // LX 다목적위치표지판 93개 실제 번호와 모두 일치 확인
+// 지점번호 수첩 : 누를 때만 이 휴대폰에 저장 (자동 기록 없음 · 서버로 보내지 않음) · 수첩 화면은 gp.html (인터넷 없이도 열림)
+window.__gpSave=(la,lo,ac)=>{const [x,y]=GPK.fwd(la,lo),n=GPK.no(x,y);if(!n)return '';let a=[];try{a=JSON.parse(localStorage.getItem('sg_gpbook')||'[]')}catch(e){}
+  a.unshift({t:Date.now(),n,la:+la.toFixed(6),lo:+lo.toFixed(6),ac:ac?Math.round(ac):0,m:''});try{localStorage.setItem('sg_gpbook',JSON.stringify(a.slice(0,100)))}catch(e){}window.__T&&__T('지점번호 수첩 저장');return n};
 function tip(t){document.getElementById('tip').textContent=t}
 function addrTip(){const p=S.parcel;if(p)tip(p.addr+(p.road?'\n도로명 '+p.road:''))}
 // ───────── 지도 (브이월드) ─────────
@@ -1008,6 +1014,7 @@ const layers=KEY?{base:L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/
   :{base:L.layerGroup()};
 // 브이월드 점검·장애 때 안내 (한 번만)
 let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createElement('div');m.className='nokey vwd';
+  const say=t=>{const p=document.createElement('p');p.className='nkwhy';p.innerHTML=t;m.insertBefore(p,m.querySelector('a'))};
   m.innerHTML='<b>브이월드(국토교통부) 지도에 문제가 생겼어요</b>지금은 오픈스트리트맵으로 바탕 지도만 보여 드려요. <b class="nkb">내 땅(지번·공시지가·용도지역)은 브이월드가 돌아와야 볼 수 있어요.</b> 아파트·관광·생활은 그대로 쓸 수 있어요.<a href="https://www.vworld.kr/notice/serviceNotice.html" target="_blank" rel="noopener">브이월드 점검 안내 보기</a><small>수수료 계산은 오른쪽 칸에 직접 넣어 쓸 수 있어요. <button type="button" onclick="this.closest(\'.nokey\').remove()">닫기</button></small>';
   document.querySelector('.mapwrap').appendChild(m);
   // 바탕 지도만이라도 : 오픈스트리트맵 (키 필요 없음 · 브이월드 그림 아래에 깔아 둠 → 살아나면 브이월드가 덮고 곧 걷어 냄)
@@ -1017,8 +1024,12 @@ let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createEl
     const r=d&&d.response,e=r&&r.error;let why='';
     if(r&&r.status==='OK')why='브이월드 주소 찾기는 되는데 지도 그림만 안 와요. 브이월드 지도 서버 쪽 문제일 가능성이 커요.';
     else if(e)why=`브이월드 답 : ${esc(e.code||'')} ${esc(e.text||'')}`;
-    if(why){const p=document.createElement('p');p.className='nkwhy';p.innerHTML=why;m.insertBefore(p,m.querySelector('a'))}
-    console.warn('브이월드 확인',d)}).catch(err=>console.warn('브이월드 확인 실패',err))}
+    else why='이 PC에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.';
+    say(why);console.warn('브이월드 확인',d)}).catch(err=>{say('이 PC에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.');console.warn('브이월드 확인 실패',err)});
+  // PC 시계가 많이 틀리면 보안 연결(https)이 실패해서 지도가 안 옴 → 이 사이트 서버 시각과 비교
+  fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(d&&Math.abs(d-Date.now())>10*60*1000)say(`이 PC의 날짜·시간이 실제와 ${Math.round(Math.abs(d-Date.now())/60000)}분 넘게 달라요. 시계를 맞추면 지도가 나올 수 있어요.`)}).catch(()=>{});
+  // 다른 PC·휴대폰은 되는데 이 PC만 안 될 때 확인할 것
+  const h=document.createElement('p');h.className='nkwhy nkpc';h.innerHTML='<b>다른 기기는 되는데 이 PC만 안 되면</b> ① Ctrl+F5로 새로 고침 ② 다른 브라우저(크롬·엣지)로 열기 ③ 브라우저의 추적 방지를 「기본」으로 ④ PC 날짜·시간 확인 ⑤ 회사망(행정망)이면 api.vworld.kr 접속이 막혔는지 전산 담당에게 문의';m.insertBefore(h,m.querySelector('small'))}
 // 지도 그림이 계속 안 받아지면 알려 줌 (브이월드 사용량 초과 등)
 function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;l.on('tileload',()=>{ok++;bad=0;if(VWD){const n=document.querySelector('.nokey.vwd');if(n)n.remove();VWD=false;told=false}if(window.__osm){map.removeLayer(window.__osm);window.__osm=null}});   // 다시 받아지면 안내 창은 저절로 닫음
   l.on('tileerror',()=>{bad++;if(!told&&bad>=8){told=true;vwDown();console.warn('지도 타일 오류 계속됨')}})}   // 그림이 8장 줄줄이 안 오면 (쓰는 도중에 멈춰도)
@@ -1235,7 +1246,7 @@ const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type
     const st=stepOf(),cx=Math.floor(x/st)*st,cy=Math.floor(y/st)*st;HL.clearLayers();
     L.polygon([GPK.inv(cx,cy),GPK.inv(cx+st,cy),GPK.inv(cx+st,cy+st),GPK.inv(cx,cy+st)],{renderer:R,interactive:false,color:'#d7262b',weight:2,fillColor:'#d7262b',fillOpacity:.25}).addTo(HL);
     L.circleMarker(ll,{renderer:R,interactive:false,radius:5,color:'#fff',weight:2,fillColor:'#d7262b',fillOpacity:1}).addTo(HL);
-    window.__gpLast=n;$('landInfo').innerHTML=infoHTML();tip(`${n} · 위급할 때 119·112에 이 번호를 불러 주세요`);window.__T&&__T('국가지점번호 격자 누르기')};
+    window.__gpLast=n;window.__gpLL=ll;$('landInfo').innerHTML=infoHTML();tip(`${n} · 위급할 때 119·112에 이 번호를 불러 주세요`);window.__T&&__T('국가지점번호 격자 누르기')};
   btn.onclick=()=>{window.__GPM=!window.__GPM;btn.setAttribute('aria-pressed',String(window.__GPM));window.__gpLast=null;HL.clearLayers();
     if(window.__GPM){draw();tip('국가지점번호 격자예요 · 지도를 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요');window.__T&&__T('국가지점번호 격자 켜기')}else{G.clearLayers();tip('')}
     $('landInfo').innerHTML=infoHTML();const sd=$('side');if(sd)sd.scrollTop=0};
@@ -1364,7 +1375,8 @@ if(!MOB)$('bMe').hidden=true; // PC는 GPS가 없어 회선 위치(엉뚱한 곳
 let meDot=null;const showMe=(la,lo,z)=>{map.setView([la,lo],z);if(meDot)meDot.setLatLng([la,lo]);else meDot=L.circleMarker([la,lo],{radius:7,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map)};
 // 내 위치의 국가지점번호 : 산·들에서 길을 잃었을 때 119에 불러 줄 수 있게 크게 (닫기 전까지 그대로)
 const gpBox=(la,lo,ac)=>{const g=window.__gpno(la,lo);if(!g)return;let d=document.getElementById('gpBox');if(!d){d=document.createElement('div');d.id='gpBox';(document.querySelector('.mapwrap')||document.body).appendChild(d)}
-  d.innerHTML=`<button type="button" aria-label="닫기">✕</button><span>지금 위치 국가지점번호</span><b>${g}</b><small>위급할 때 119에 이 번호를 불러 주세요 · 휴대폰 위치 오차 약 ${Math.round(ac)}m</small>`;d.hidden=false;d.querySelector('button').onclick=()=>d.hidden=true;window.__T&&__T('국가지점번호 보기')};
+  d.innerHTML=`<button type="button" class="x" aria-label="닫기">✕</button><span>${ac?'지금 위치':'누른 곳'} 국가지점번호</span><b>${g}</b><small>위급할 때 119에 이 번호를 불러 주세요${ac?' · 휴대폰 위치 오차 약 '+Math.round(ac)+'m':''}</small><div class="gpact"><button type="button" class="sv">📌 수첩에 저장</button><a href="gp.html">📒 수첩 보기</a></div>`;d.hidden=false;d.querySelector('.x').onclick=()=>d.hidden=true;d.querySelector('.sv').onclick=e=>{window.__gpSave(la,lo,ac);e.target.textContent='✓ 저장했어요';e.target.disabled=true};window.__T&&__T('국가지점번호 보기')};
+map.on('contextmenu',e=>{if((window.__meas&&window.__meas.on)||(window.__split&&window.__split.on))return;gpBox(e.latlng.lat,e.latlng.lng,0)});   // 지도를 길게 누르면 그 자리 국가지점번호 (가려는 곳을 미리 저장)
 $('bMe').onclick=()=>{if(!navigator.geolocation)return tip('이 기기는 위치를 알 수 없어요');tip('내 위치를 찾는 중…');
   navigator.geolocation.getCurrentPosition(p=>{const ac=p.coords.accuracy;showMe(p.coords.latitude,p.coords.longitude,ac>1500?15:18);if(ac<=1500)gpBox(p.coords.latitude,p.coords.longitude,ac);tip(ac>1500?'이 기기는 위치가 정확하지 않아요 (인터넷 회선 기준이라 엉뚱한 곳이 나올 수 있어요). 주소로 찾아 주세요':'내 땅을 눌러 주세요')},()=>tip('위치 권한을 허용해 주세요'),{enableHighAccuracy:true,timeout:10000})};
 // 첫 화면 : 공유 링크 > 내 위치 > 마지막으로 본 곳 > 경북도청
@@ -1429,7 +1441,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='177';
+const PAGEV='179';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
