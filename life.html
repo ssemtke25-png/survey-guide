@@ -76,7 +76,8 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
   .kd{padding:4px 2px}.kd .e{font-size:15px}.kd b{font-size:12.5px}.kd small{font-size:11px}.kd .n{font-size:14px}
   aside{zoom:.8}
 }
-.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}.osmn{position:absolute;z-index:550;left:50%;bottom:44px;transform:translateX(-50%);background:#fff7e0;color:#6b4300;border:1px solid #f2c94c;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}</style>
+.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}.osmn{position:absolute;z-index:550;left:50%;bottom:44px;transform:translateX(-50%);background:#fff7e0;color:#6b4300;border:1px solid #f2c94c;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}.mypin b{position:absolute;left:0;top:0;transform:translate(-50%,-170%);background:#d7262b;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}.mypin i{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:#d7262b;border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.45)}
+</style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
 </head>
@@ -214,7 +215,9 @@ $('out').addEventListener('click',e=>{if(e.target.closest('.lx')){S.kind=null;dr
 $('fR').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('fR').children].forEach(x=>x.setAttribute('aria-pressed',x===b));S.r=+b.dataset.v;if(S.at){run(...S.at);map.fitBounds(circ.getBounds(),{padding:[20,20]})}};
 map.on('click',e=>{window.__sideOpen&&__sideOpen();run(e.latlng.lat,e.latlng.lng)});
 document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(!a||!/^https?:/i.test(a.href)||a.host===location.host)return;e.preventDefault();const w=window.open(a.href,'_blank');if(w){try{w.opener=null}catch(_){}}else location.href=a.href},true);
-const goHash=()=>{const p=decodeURIComponent(location.hash.slice(1)).split(',').map(Number);if(p.length<2||!p.slice(0,2).every(isFinite))return false;map.setView([p[0],p[1]],15);run(p[0],p[1]);return true};
+// 내 땅 탭에서 고른 필지 : 이 탭에도 같은 자리에 「내 땅」 표시
+let MYP=null;const myPin=ll=>{if(MYP){map.removeLayer(MYP);MYP=null}if(ll)MYP=L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:3000,icon:L.divIcon({className:'mypin',html:'<b>내 땅</b><i></i>',iconSize:[0,0]})}).addTo(map)};
+const goHash=()=>{const q=decodeURIComponent(location.hash.slice(1)).split(','),p=q.map(Number);if(p.length<2||!p.slice(0,2).every(isFinite))return false;const pin=q[3]==='pin';myPin(pin?[p[0],p[1]]:null);map.setView([p[0],p[1]],pin?16:15);run(p[0],p[1]);return true};
 addEventListener('hashchange',goHash);
 if(!goHash()){$('note').hidden=false;$('note').textContent='지도를 누르면 그 자리 반경 안의 생활 정보를 세어 드려요';map.once('click',()=>$('note').hidden=true)}
 })();

@@ -1354,28 +1354,32 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='174';
+const PAGEV='175';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
   const fmt=(la,lo)=>`${(+la).toFixed(5)},${(+lo).toFixed(5)}`;
   const subMap=k=>{try{return F[k]&&F[k].src&&F[k].contentWindow.__lmap}catch(e){return null}};
   const here=()=>{if(last!=='land'){const m=subMap(last);if(m){const c=m.getCenter();return fmt(c.lat,c.lng)}}
-    const p=window.S_parcel&&window.S_parcel();if(p&&p.center&&(!window.__map||window.__map.getBounds().contains(p.center)))return fmt(p.center[0],p.center[1]);
+    const p=window.S_parcel&&window.S_parcel();if(p&&p.center)return fmt(p.center[0],p.center[1])+',,pin';  // 고른 필지가 있으면 네 탭 모두 그 필지 (탭마다 「내 땅」 표시)
     if(window.__map){const c=window.__map.getCenter();return fmt(c.lat,c.lng)}return ''};
   // 보낸 자리로 옮겨 간 뒤의 지도 가운데를 적어 둠 → 그 탭에서 지도를 안 움직였으면 돌아올 때 내 땅도 그대로
-  const go=(k,at)=>{const f=F[k];if(!at)return;if(!f.src){f.src=`${k}.html?v=${PAGEV}#${at}`}else if(f.dataset.at!==at){try{f.contentWindow.location.hash=at}catch(e){}}f.dataset.at=at;
+  const go=(k,at)=>{const f=F[k];if(!at)return;
+    if(f.src&&f.dataset.at===at)return;   // 같은 자리를 다시 보내는 거면 그 탭 지도는 그대로 (기준 자리 _c0 도 그대로 → 거기서 옮긴 건 '옮김'으로 셈)
+    if(!f.src){f.src=`${k}.html?v=${PAGEV}#${at}`}else{try{f.contentWindow.location.hash=at}catch(e){}}f.dataset.at=at;
     f._c0=null;clearTimeout(f._t);f._t=setTimeout(()=>{const m=subMap(k);if(m)f._c0=m.getCenter()},2500)};
   // 함께 보는 자리(P) 하나를 모든 탭이 같이 씀 : 떠나는 탭에서 사용자가 지도를 옮겼으면 그 자리로 바꾸고, 안 옮겼으면 그대로 둠
   //   (아파트 탭은 시군구 단위로 보여서 가운데가 흐려지므로, 거기서 안 움직였으면 원래 자리를 그대로 다음 탭에 넘김)
   const P={at:'',z:null};
-  const take=()=>{if(last==='land'){P.at=here();P.z=null;return}
+  // 다른 탭에서 옮겨 온 자리로 내 땅 지도를 따라 옮겼고, 그 뒤 내 땅에서 지도도 안 움직이고 필지도 새로 안 골랐으면 → 그 자리를 그대로 유지
+  let follow=null;const pnuNow=()=>{const p=window.S_parcel&&window.S_parcel();return p&&p.pnu||''};
+  const take=()=>{if(last==='land'){if(follow&&window.__map&&window.__map.getCenter().distanceTo(follow.c)<50&&pnuNow()===follow.pnu)return;follow=null;P.at=here();P.z=null;return}
     const m=subMap(last),f=F[last];if(!m||!f._c0||m.getCenter().distanceTo(f._c0)<50)return;
     const c=m.getCenter(),z=m.getZoom();P.at=fmt(c.lat,c.lng);P.z=last==='apt'?(z>=15?Math.min(z,19):13):Math.max(z,11)};
   const show=v=>{if(v===last){return}
     take();
     if(v==='land'){if(P.at&&P.z!==null&&window.__map){const [la,lo]=P.at.split(',').map(Number),c=L.latLng(la,lo),lm=window.__map;
-        if(lm.getCenter().distanceTo(c)>30||Math.abs(lm.getZoom()-P.z)>1)setTimeout(()=>{lm.invalidateSize();lm.setView(c,P.z)},0)}}
+        if(lm.getCenter().distanceTo(c)>30||Math.abs(lm.getZoom()-P.z)>1)setTimeout(()=>{lm.invalidateSize();lm.setView(c,P.z)},0);follow={c,pnu:pnuNow()}}}
     else{// 가볼 만한 곳 바로가기(사진·이름·더보기)로 왔으면 그 자리, 아니면 함께 보는 자리
       const at=v==='tour'&&last==='land'&&window.__tourAt?window.__tourAt:(P.at||here());window.__tourAt=null;go(v,at)}
     last=v;[...bar.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));

@@ -154,7 +154,8 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 @media (max-width:860px){#cmp{position:fixed;inset:0;z-index:3000;padding:14px 12px calc(84px + env(safe-area-inset-bottom))}#cmp .cpa{flex:1 1 100%}#cpChart{height:240px}#cmp .cpt th{width:64px}#cmp .cpt th,#cmp .cpt td{padding:7px 6px;font-size:13px}}
 .perm{position:fixed;z-index:2500;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);display:flex;flex-direction:column;min-width:96px;overflow:hidden}
 .perm[hidden]{display:none}.perm button{border:0;background:#fff;padding:9px 14px;text-align:left;font-weight:700;cursor:pointer}.perm button+button{border-top:1px solid var(--line)}.perm button:hover{background:var(--panel)}.perm button[disabled]{color:#b5bccb;cursor:default;background:#fff}.perm button[aria-pressed=true]{color:var(--red)}
-.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}</style>
+.en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}.mypin b{position:absolute;left:0;top:0;transform:translate(-50%,-170%);background:#d7262b;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}.mypin i{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:#d7262b;border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.45)}
+</style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
 </head>
@@ -330,8 +331,14 @@ function inPoly(ll,g){const pt=[ll.lng,ll.lat];let inside=false;for(const poly o
 map.on('zoomend moveend',names);
 const _draw=draw;draw=function(){_draw();names()};
 // 다른 탭에서 넘어올 때 : 주소 뒤 #위도,경도 → 그 자리 시군구를 골라 보여 줌
-function goHash(){const p=decodeURIComponent(location.hash.slice(1)).split(',').map(Number);if(p.length<2||!p.every(isFinite))return false;const ll=L.latLng(p[0],p[1]);if(ZM&&map.getCenter().distanceTo(ll)<300)return true;zExit(true);let hit=null;
-  layer.eachLayer(l=>{if(!hit&&l.getBounds().contains(ll)&&inPoly(ll,l.feature.geometry))hit=l});if(!hit)return false;
+// 내 땅 탭에서 고른 필지 : 이 탭에도 같은 자리에 「내 땅」 표시
+let MYP=null;const myPin=ll=>{if(MYP){map.removeLayer(MYP);MYP=null}if(ll)MYP=L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:3000,icon:L.divIcon({className:'mypin',html:'<b>내 땅</b><i></i>',iconSize:[0,0]})}).addTo(map)};
+function goHash(){const q=decodeURIComponent(location.hash.slice(1)).split(','),p=q.slice(0,2).map(Number);if(q.length<2||!p.every(isFinite))return false;const ll=L.latLng(p[0],p[1]),pin=q[3]==='pin';
+  let hit=null;layer.eachLayer(l=>{if(!hit&&l.getBounds().contains(ll)&&inPoly(ll,l.feature.geometry))hit=l});
+  // 내 땅에서 필지를 골라 왔으면 : 그 시군구 통계를 옆에 띄우고, 지도는 위성으로 그 필지까지 들어감 (주변 아파트를 바로 누를 수 있게)
+  if(pin){myPin(ll);if(hit){S.sido='';$('fSido').value='';S.sel=hit.feature.properties.c;draw()}if(zEnter(ll,true)){map.setView(ll,17);return true}}
+  else myPin(null);
+  if(ZM&&map.getCenter().distanceTo(ll)<300)return true;zExit(true);if(!hit)return false;
   const f=hit.feature.properties;S.sido='';$('fSido').value='';S.sel=f.c;draw();map.fitBounds(hit.getBounds().pad(.6),{maxZoom:10});return true}
 addEventListener('hashchange',goHash);
 // ── 아파트 이름으로 찾기 : names.json(단지 목록)에서 찾고 → 그 동 파일에서 거래를 꺼내 보여 줌 ──
