@@ -1031,9 +1031,12 @@ let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createEl
   // 다른 PC·휴대폰은 되는데 이 PC만 안 될 때 확인할 것
   const h=document.createElement('p');h.className='nkwhy nkpc';h.innerHTML='<b>다른 기기는 되는데 이 PC만 안 되면</b> ① Ctrl+F5로 새로 고침 ② 다른 브라우저(크롬·엣지)로 열기 ③ 브라우저의 추적 방지를 「기본」으로 ④ PC 날짜·시간 확인 ⑤ 회사망(행정망)이면 api.vworld.kr 접속이 막혔는지 전산 담당에게 문의';m.insertBefore(h,m.querySelector('small'))}
 // 지도 그림이 계속 안 받아지면 알려 줌 (브이월드 사용량 초과 등)
-function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;l.on('tileload',()=>{ok++;bad=0;if(VWD){const n=document.querySelector('.nokey.vwd');if(n)n.remove();VWD=false;told=false}if(window.__osm){map.removeLayer(window.__osm);window.__osm=null}});   // 다시 받아지면 안내 창은 저절로 닫음
+function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;
+  // 브이월드가 멈추면 오류도 안 주고 그림만 끝없이 기다리게 함 (예전에 본 곳은 브라우저에 남은 그림이 떠서 멀쩡해 보임)
+  // → 지도를 옮기거나 확대한 뒤 8초가 지나도 아직 안 온 그림이 남아 있으면 멈춘 것으로 보고 비상 지도로
+  let hang=null;l.on('loading',()=>{clearTimeout(hang);const k=ok;hang=setTimeout(()=>{if(map.hasLayer(l)&&Object.values(l._tiles||{}).some(t=>t.current&&!t.loaded)&&!told){told=true;vwDown();console.warn('지도 타일 응답 없음')}},8000)});l.on('load',()=>clearTimeout(hang));if(map.hasLayer(l))l.fire('loading');l.on('tileload',()=>{ok++;bad=0;if(VWD){const n=document.querySelector('.nokey.vwd');if(n)n.remove();VWD=false;told=false}if(window.__osm){map.removeLayer(window.__osm);window.__osm=null}});   // 다시 받아지면 안내 창은 저절로 닫음
   l.on('tileerror',()=>{bad++;if(!told&&bad>=8){told=true;vwDown();console.warn('지도 타일 오류 계속됨')}})}   // 그림이 8장 줄줄이 안 오면 (쓰는 도중에 멈춰도)
-watchTiles(layers.base);
+watchTiles(layers.base);watchTiles(layers.sat);
 // 위성 사진이 하나도 안 오면 일반 지도로 자동 복귀
 if(layers.sat){let ok=0,bad=0;layers.sat.on('tileload',()=>{ok++;bad=0});layers.sat.on('tileerror',()=>{bad++;
   if(bad>=6&&ok<1&&cur==='sat'){bad=-999;map.removeLayer(layers.sat);cur='base';layers.base.addTo(map).bringToBack();$('bLayer').textContent='위성';if(typeof syncNames==='function')syncNames();
@@ -1441,7 +1444,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='179';
+const PAGEV='180';
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)

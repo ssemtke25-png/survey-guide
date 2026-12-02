@@ -391,6 +391,7 @@ function zLayers(){if(ZL.b||!KEY)return;const TO={maxZoom:19,referrerPolicy:'no-
     note=document.createElement('div');note.className='osmn';note.textContent='브이월드 지도가 지금 오지 않아 오픈스트리트맵으로 보여 드려요 · 거래 정보는 그대로예요';document.querySelector('.mapbox').appendChild(note)};
   ZL.off=()=>{if(osm){map.removeLayer(osm);osm=null}if(note){note.remove();note=null}};
   ZL.b.on('tileload',()=>{bad=0;ZL.off()}).on('tileerror',()=>{if(++bad>=8)on()});
+  [ZL.b,sat].forEach(l=>{let k=0,h=null;l.on('tileload',()=>k++).on('loading',()=>{clearTimeout(h);const k0=k;h=setTimeout(()=>{if(map.hasLayer(l)&&Object.values(l._tiles||{}).some(t=>t.current&&!t.loaded))on()},8000)}).on('load',()=>clearTimeout(h))});   // 브이월드가 멈춰 응답이 없을 때도 7초 뒤 비상 지도
   sat.on('tileload',()=>{ZL.ok++;ZL.bad=0;ZL.off()}).on('tileerror',()=>{if(++ZL.bad>=6&&ZL.ok<1&&ZK==='s'&&ZM){noSat=true;zSet('b',true)}})}
 const ZC=L.control({position:'topright'});ZC.onAdd=()=>{const d=L.DomUtil.create('div','bm zbm');
   d.innerHTML='<button type="button" data-z="b">지도</button><button type="button" data-z="s">위성</button><button type="button" data-z="x">← 색칠 지도</button>';

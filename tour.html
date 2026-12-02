@@ -188,7 +188,8 @@ const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${
   const on=()=>{if(osm)return;osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,zIndex:0,attribution:'© OpenStreetMap'}).addTo(map);
     bn=document.createElement('div');bn.className='osmn';bn.textContent='브이월드 지도가 지금 오지 않아 오픈스트리트맵으로 보여 드려요 · 목록·정보는 그대로 쓸 수 있어요';document.querySelector('.mapbox').appendChild(bn)},
     off=()=>{if(!osm)return;map.removeLayer(osm);osm=null;if(bn)bn.remove()};
-  const w=l=>l&&l.on('tileload',()=>{bad=0;off()}).on('tileerror',()=>{if(++bad>=8)on()});
+  // 오류 없이 그림만 끝없이 기다리는 경우(브이월드 멈춤 · 예전에 본 곳은 남은 그림이 떠서 멀쩡해 보임)도 8초 지나 안 온 그림이 있으면 비상 지도로
+  const w=l=>{if(!l)return;let k=0,h=null;const arm=()=>{clearTimeout(h);const k0=k;h=setTimeout(()=>{if(map.hasLayer(l)&&Object.values(l._tiles||{}).some(t=>t.current&&!t.loaded))on()},8000)};l.on('tileload',()=>{k++;bad=0;off()}).on('tileerror',()=>{if(++bad>=8)on()}).on('loading',arm).on('load',()=>clearTimeout(h));if(map.hasLayer(l))arm()};
   if(KEY){w(BASE);SAT.getLayers().forEach(w)}}
 {const c=L.control({position:'topright'});c.onAdd=()=>{const d=L.DomUtil.create('div','bm');d.innerHTML='<button type="button" data-m="b" aria-pressed="false">일반</button><button type="button" data-m="s" aria-pressed="true">위성</button>';
   L.DomEvent.disableClickPropagation(d);d.onclick=e=>{const b=e.target.closest('button');if(!b||!KEY)return;const sat=b.dataset.m==='s';
