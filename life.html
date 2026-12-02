@@ -37,6 +37,7 @@ main{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:90
 .note{position:absolute;z-index:500;left:50%;top:14px;transform:translateX(-50%);background:rgba(23,32,58,.92);color:#fff;font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:999px;white-space:nowrap}
 .bm{display:flex;box-shadow:0 2px 8px rgba(0,0,0,.2);border-radius:8px;overflow:hidden}.bm button{border:0;background:#fff;padding:7px 14px;font-weight:700;cursor:pointer;color:var(--mut)}.bm button+button{border-left:1px solid var(--line)}.bm button[aria-pressed=true]{background:var(--ink);color:#fff}
 aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
+.lfm{display:flex;justify-content:center;margin:2px 0 4px}.lfm .msc{width:96px;height:auto}.lfm:empty{display:none}
 .where{font-size:19px;font-weight:900;margin:0}.where small{display:block;font-size:12.5px;font-weight:400;color:var(--mut)}
 h3{font-size:15px;margin:18px 0 6px;display:flex;justify-content:space-between;align-items:baseline}h3 small{font-weight:400;color:var(--mut);font-size:12px}
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
@@ -94,12 +95,14 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
 <main>
   <div class="mapbox"><button type="button" class="sidetog" id="bSide" aria-label="오른쪽 칸 접기" title="오른쪽 칸 접기/펴기">›</button><div id="map" role="application" aria-label="생활 시설 지도"></div><div class="note" id="note" hidden></div></div>
   <aside>
+    <div class="lfm" id="lfm"></div>
     <p class="where" id="where">지도를 눌러 주세요<small>누른 자리 반경 안의 생활 시설과 동네 인구를 보여 드려요</small></p>
     <div id="out"></div>
     <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 공영주차장 : 전국주차장정보표준데이터(요금·운영시간은 현장 확인) · 어린이집 : 보육통합정보시스템(정원·현원은 자료 기준일 값) · 전철역(지하철·광역철도) : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
   </aside>
 </main>
 <script src="config.js"></script>
+<script src="mascot.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (async()=>{
@@ -203,6 +206,7 @@ function popHTML(){if(!POP||!S.at)return '';const [la,lo]=S.at;let best=null,bd=
   return `<h3>이 동네 인구 <small>${esc(sg)} ${esc(emd)} · ${ym} 주민등록</small></h3><div class="pop"><span class="big">${t.toLocaleString()}명</span> <span class="sx">남 ${m.toLocaleString()} · 여 ${f.toLocaleString()}</span>
     <div class="bars">${bar('영유아 0~5세',a0)}${bar('학령 6~17세',a1)}${bar('청년 18~39세',a2)}${bar('중장년 40~64세',a3)}${bar('노년 65세 이상',a4)}</div></div>`}
 function draw(){const res=S.res;if(!res)return;
+  {const t=$('lfm');if(t)t.innerHTML=''}
   $('where').innerHTML=`반경 ${dk(S.r)} 안<small>누른 자리에서 직선거리 · 다른 곳을 누르면 다시 세요</small>`;
   const kinds=KD.filter(([k])=>!(['gov','police','fire'].includes(k)&&!(POI&&POI.length))).map(([k,e,lab])=>{const L2=res[k].filter(x=>!x.far),n=L2.length,near=res[k][0];
     return `<button type="button" class="kd${n?'':' zero'}" data-k="${k}" aria-pressed="${S.kind===k}"><span class="e">${e}</span><span><b>${lab}</b><small>${k==='school'&&n?['초','중','고'].map(g=>g+' '+L2.filter(x=>x.g===g).length).join(' · '):near?'가장 가까운 곳 '+dk(near.d):'없음'}</small></span><span class="n">${n}</span></button>`}).join('');
@@ -230,6 +234,7 @@ if(!goHash()){$('note').hidden=false;$('note').textContent='지도를 누르면 
 <script src="dokdo.js"></script>
 <script>if(window.DOKDO&&window.__lmap)DOKDO.layer(window.__lmap)</script>
 <script>if(window.SCHOOL&&window.__lmap)SCHOOL.layer(window.__lmap,null,{on:true})</script>
+<script>{const t=document.getElementById('lfm');if(t&&window.MASCOT&&MASCOT.tree)t.innerHTML=MASCOT.tree('')}</script>
 <script src="sig.js"></script>
 </body>
 </html>

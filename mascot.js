@@ -123,5 +123,71 @@
     if (!msg && isNight()) msg = '저녁이에요. 둘이 잠옷 입고 꾸벅꾸벅 💤';
     return G = { d, n, cls, msg };
   }
-  window.MASCOT = { malttuk, ddangi, kind, day, greet };
+
+  // ── 새 식구 (어디서 왔는지는 적지 않음) ──
+  // 접는 부채 : 사북(cx,cy)·반지름·시작/끝 각도
+  const FAN = (cx, cy, r, a0, a1, n) => {
+    n = n || 8; const P = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(1));
+    const [x0, y0] = P(a0), [x1, y1] = P(a1); let ribs = '';
+    for (let i = 1; i < n; i++) { const [x, y] = P(a0 + (a1 - a0) * i / n); ribs += `M${cx} ${cy}L${x} ${y}` }
+    const arc = `M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}`;
+    return `<path d="M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z" fill="#fdf3d8" ${S} stroke-linejoin="round"/><path d="${ribs}" stroke="#c98b4a" stroke-width="1.5"/>`
+      + `<path d="${arc}" fill="none" stroke="#3f7f6e" stroke-width="5"/><path d="${arc}" fill="none" ${S}/><circle cx="${cx}" cy="${cy}" r="3" fill="#c98b4a" stroke="${K}" stroke-width="2"/>`;
+  };
+  // 왜가리 (서 있음) : w = 'rain'이면 부채를 머리 위로
+  function heron(w) {
+    const rain = w === 'rain';
+    let g = `<ellipse cx="60" cy="142" rx="38" ry="6" fill="${rain ? '#a9c6ee' : '#d9cdb4'}"/>`;
+    if (rain) g += FAN(62, 26, 38, 203, 337);
+    g += `<path d="M53 116v24M66 116v24" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M53 116v24M66 116v24" stroke="#e9b44c" stroke-width="3" stroke-linecap="round"/>`
+      + `<path d="M45 141h14M59 141h14" ${S} stroke-linecap="round"/><path d="M32 104l-14 9 19-1z" fill="#8b97ab" ${S} stroke-linejoin="round"/>`
+      + `<ellipse cx="56" cy="99" rx="28" ry="22" fill="#c3ccd9" ${S}/>`
+      + `<path d="M62 90Q50 70 64 50" fill="none" stroke="${K}" stroke-width="19" stroke-linecap="round"/><path d="M62 90Q50 70 64 50" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>`
+      + `<path d="M57 68l2 3M58 76l2 3M60 84l2 3" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`
+      + `<path d="M82 35L113 43L82 49z" fill="#f2a23a" ${S} stroke-linejoin="round"/><circle cx="66" cy="40" r="18" fill="#fff" ${S}/>`
+      + `<path d="M57 30Q68 24 81 31" fill="none" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/><path d="M52 33Q40 27 29 33M52 37Q42 36 35 44" fill="none" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/>`
+      + `<circle cx="71" cy="39" r="4.2" fill="${K}"/><circle cx="72.6" cy="37.4" r="1.4" fill="#fff"/><ellipse cx="62" cy="50" rx="6" ry="3.8" fill="#f5a3a3"/>`;
+    g += rain ? `<path d="M44 96q-10-30 13-62q5 3 4 8q-15 26-5 56z" fill="#8b97ab" ${S} stroke-linejoin="round"/>`
+      : FAN(28, 114, 31, 215, 335) + `<path d="M68 88q-16-6-36 26q14 2 26-4q14-8 10-22z" fill="#8b97ab" ${S} stroke-linejoin="round"/>`;
+    return `<svg class="msc hrn" viewBox="0 -14 120 164" aria-hidden="true">${g}</svg>`;
+  }
+  // 나는 왜가리 : 목은 S자로 접고 다리는 뒤로, 발에 부채 · up = 날개 올림
+  function heronFly(up) {
+    let g = up ? `<path d="M80 56Q78 24 66 10Q92 22 100 54z" fill="#6f7b90" ${S} stroke-linejoin="round"/>` : `<path d="M80 66Q80 92 70 104Q94 92 100 66z" fill="#6f7b90" ${S} stroke-linejoin="round"/>`;
+    g += `<path d="M54 68L20 76" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M54 68L20 76" stroke="#e9b44c" stroke-width="3" stroke-linecap="round"/>` + FAN(16, 78, 19, 120, 240, 6)
+      + `<path d="M52 58l-14 4 14 6z" fill="#8b97ab" ${S} stroke-linejoin="round"/><ellipse cx="82" cy="62" rx="33" ry="15" fill="#c3ccd9" ${S}/>`
+      + `<path d="M112 38Q100 30 88 35M112 42Q101 40 93 46" fill="none" stroke="${K}" stroke-width="3.2" stroke-linecap="round"/>`
+      + `<path d="M104 61Q119 64 119 52" fill="none" stroke="${K}" stroke-width="18" stroke-linecap="round"/><path d="M104 61Q119 64 119 52" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`
+      + `<path d="M136 40L170 47L136 53z" fill="#f2a23a" ${S} stroke-linejoin="round"/><circle cx="124" cy="44" r="15" fill="#fff" ${S}/>`
+      + `<path d="M116 35Q126 30 138 36" fill="none" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`
+      + `<circle cx="129" cy="43" r="4" fill="${K}"/><circle cx="130.5" cy="41.5" r="1.3" fill="#fff"/><ellipse cx="121" cy="53" rx="5.5" ry="3.4" fill="#f5a3a3"/>`;
+    g += up ? `<path d="M70 58Q60 26 34 4Q74 8 98 56z" fill="#8b97ab" ${S} stroke-linejoin="round"/><path d="M44 10l8 10M54 8l6 12M64 10l4 12" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`
+      : `<path d="M70 64Q62 96 36 114Q76 108 98 66z" fill="#8b97ab" ${S} stroke-linejoin="round"/><path d="M46 108l8-8M56 108l6-10M66 106l4-10" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`;
+    return `<svg viewBox="-18 0 194 120" aria-hidden="true">${g}</svg>`;
+  }
+  // 정자나무(느티나무) : 넓게 퍼진 둥근 잎 · 굵은 줄기 · 얼굴은 잎에
+  function tree(w) {
+    const C = [[24, 62, 21], [46, 44, 25], [74, 44, 25], [96, 62, 21], [40, 72, 21], [80, 72, 21], [60, 62, 26]];
+    const snow = w === 'snow', leaf = snow ? '#eef2f8' : '#5da35f';
+    let g = `<ellipse cx="60" cy="142" rx="46" ry="6" fill="${snow ? '#eef2f8' : w === 'rain' ? '#a9c6ee' : '#d9cdb4'}"/>`
+      + `<path d="M50 141q4-20 2-44l-10-8M70 141q-4-20-2-44l10-8M52 97h16" fill="#8a6a3a" ${S} stroke-linejoin="round" stroke-linecap="round"/>`
+      + `<path d="M48 141q6-22 4-46h16q-2 24 4 46z" fill="#8a6a3a" ${S} stroke-linejoin="round"/><path d="M56 112q2 8 0 18M64 104q-2 6 0 12" stroke="#6b4f28" stroke-width="2" fill="none" stroke-linecap="round"/>`
+      + C.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${K}" stroke="${K}" stroke-width="6"/>`).join('')
+      + C.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${leaf}"/>`).join('')
+      + (snow ? '' : `<circle cx="36" cy="46" r="5" fill="#7fc07a"/><circle cx="84" cy="38" r="4" fill="#7fc07a"/><circle cx="60" cy="30" r="4.5" fill="#7fc07a"/>`)
+      + face(60, 60, w === 'night' ? 'night' : w, w === 'sun');
+    return `<svg class="msc tre" viewBox="0 -14 120 164" aria-hidden="true">${g}</svg>`;
+  }
+  // 꽃 피는 철(7~9월)에만 : 분홍 꽃송이 작은 나무
+  function crape() {
+    const B = [[22, 40, 13], [40, 26, 15], [58, 40, 13], [32, 52, 11], [50, 54, 11]];
+    let g = `<ellipse cx="40" cy="112" rx="22" ry="4" fill="#d9cdb4"/>`
+      + `<path d="M37 111q-4-24 2-38q-8-8-12-14M41 73q8-8 10-14" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M37 111q-4-24 2-38q-8-8-12-14M41 73q8-8 10-14" fill="none" stroke="#d7b48a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      + B.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${K}" stroke="${K}" stroke-width="5"/>`).join('')
+      + B.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ec6fa4"/>`).join('')
+      + [[18, 36], [30, 30], [44, 20], [52, 34], [62, 44], [28, 50], [46, 50], [38, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#ffd0e3"/>`).join('');
+    return `<svg class="bae" viewBox="0 0 80 120" aria-hidden="true">${g}</svg>`;
+  }
+  const bloom = () => { const m = new Date().getMonth() + 1; return m >= 7 && m <= 9 };
+  window.MASCOT = { malttuk, ddangi, kind, day, greet, heron, heronFly, tree, crape, bloom };
 })();
