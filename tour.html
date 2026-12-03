@@ -106,6 +106,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 
 /* 휴대폰(세로) : 위 제목줄 대신 아래 고정 탭 막대, 지도는 위에 고정하고 목록만 스크롤 */
 .mtabs{display:none}
+.clink{margin:6px 0 8px;font-size:12.5px;color:var(--mut);line-height:1.5}.clink b{color:#0e7a4a}.clink input{display:block;width:100%;margin-top:4px;font:12px/1.4 monospace;padding:5px 7px;border:1px solid var(--line);border-radius:6px;color:#333;background:#f7f8fb}
 .pop .mor,.pop .mo{display:none}
 @media (max-width:860px) and (orientation:portrait){
   /* 휴대폰 상세 : 이름 → 길찾기·전화 → 이용 안내 → 소개(2줄, 더 보기) · 사진 작게 · 상세가 열린 동안 지도는 1/3 */
@@ -213,6 +214,7 @@ const NIE={'12':'🏞️','14':'🏛️','28':'🚴','39':'🍽️'};
 const KEY=(window.VWORLD_KEY||'').trim(),TY={'12':'관광지','14':'문화시설','28':'레포츠','39':'맛집','m':'전통시장','p':'고른 곳'},COL={'12':'#257de0','14':'#f47230','28':'#00b894','39':'#f2a600','m':'#b5651d','p':'#d7262b'};
 const MINZ=10,on=new Set(['12','14','28','39']);
 const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxZoom:18}).setView([36.5759,128.5056],11);window.__lmap=map;
+if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
 const BASE=KEY?L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,TO):null;
 const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,TO),L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Hybrid/{z}/{y}/{x}.png`,TO)]).addTo(map):null;
@@ -387,7 +389,7 @@ function crsRender(fit){const c=crsCur;if(!c)return;const S=crsEdit||c.s,R=S.map
   const how=[...src].map(s=>s==='kakao'?'카카오 길찾기':s==='osm'?'오픈스트리트맵':'직선 어림').join('·');
   const title=c.kind==='rec'?`${esc(c.sgg)} · ${esc(c.t)}`:esc(c.t);
   const bar=E?`<div class="ebar">${c.kind==='new'?'🧭 새 코스 짜는 중 · 가고 싶은 동네로 지도를 옮기고, 관광지·맛집·전통시장을 누르거나 지번·장소를 찾아 <b>＋ 코스에 넣기</b>':'✏️ 고치는 중 · 지도에서 관광지·맛집·전통시장을 누르거나 지번·장소를 찾으면 <b>＋ 코스에 넣기</b>가 나와요'}<div><button type="button" class="cbtn pri" id="cSave">저장하기</button><button type="button" class="cbtn" id="cCancel">그만두기</button></div></div>`
-    :`<div><button type="button" class="cbtn" id="cEdit">✏️ 고치기</button>${c.kind!=='rec'?`<button type="button" class="cbtn" id="cShare">🔗 공유 링크</button>`:''}${R.length>1?`<button type="button" class="cbtn" id="cKm">🗺 카카오맵으로 열기 <small class="kms">누르시면 거리와 시간이 나와요</small></button>`:''}<button type="button" class="cbtn" id="cSum">🖨 한 장 요약</button>${c.kind==='my'?`<button type="button" class="cbtn" id="cDel">🗑 지우기</button>`:''}${c.kind==='shared'?`<button type="button" class="cbtn" id="cKeep">★ 내 코스로 저장</button>`:''}</div>`;
+    :`<div><button type="button" class="cbtn" id="cEdit">✏️ 고치기</button>${c.kind!=='rec'?`<button type="button" class="cbtn" id="cShare">🔗 링크 복사</button>`:''}${R.length>1?`<button type="button" class="cbtn" id="cKm">🗺 카카오맵으로 열기 <small class="kms">누르시면 거리와 시간이 나와요</small></button>`:''}<button type="button" class="cbtn" id="cSum">🖨 한 장 요약</button>${c.kind==='my'?`<button type="button" class="cbtn" id="cDel">🗑 지우기</button>`:''}${c.kind==='shared'?`<button type="button" class="cbtn" id="cKeep">★ 내 코스로 저장</button>`:''}</div>`;
   $('crs').innerHTML=`<button type="button" class="cbtn" id="cBack">← 코스 목록</button><h2>${title}</h2><p class="sub">${R.length?`${R.filter(r=>!r.lunch).length}곳${R.some(r=>r.lunch)?' + 점심':''} · 곳 사이 직선거리 합 ${(+tot.toFixed(1))}km (실제 거리·시간은 카카오맵으로 열기에서)`:'아직 넣은 곳이 없어요'}</p>${bar}${rows||'<p class="sub">곳이 하나도 없어요. 지도에서 관광지를 눌러 넣어 보세요</p>'}<p class="sub" style="margin-top:10px">맛집은 관광공사 자료라 영업 여부는 미리 확인해 주세요${src.has('osm')?' · 주황 선은 오픈스트리트맵 길찾기라 시간이 조금 다를 수 있어요':''}.</p>`}
 // 고치기 : 넣기(덜 돌아가는 자리에)·빼기·순서
 function addStop(r){if(!crsEdit||crsEdit.some(x=>x[0]===r.id))return;const row=toRow({...r,lunch:r.ty==='39'?1:0}),R=crsEdit.map(toR);let best=R.length,bc=1e18;
@@ -407,7 +409,13 @@ $('crs').onclick=async e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m
     if(!MY.set(my))alert('이 브라우저는 저장을 막아 두었어요. 공유 링크로 남겨 주세요');window.__T&&__T('코스 고치기',{한일:'저장'});
     crsCur={...o,kind:'my',i:crsCur.kind==='my'?crsCur.i:0};crsEdit=null;return crsRender(false)}
   if(id==='cShare'||id==='cKeep'){if(id==='cKeep'){const my=MY.get();my.unshift({t:crsCur.t,s:crsCur.s});MY.set(my);crsCur={...crsCur,kind:'my',i:0};return crsRender(false)}
-    const u=shareURL(crsCur);try{await navigator.clipboard.writeText(u);alert('공유 링크를 복사했어요. 카톡이나 문자에 붙여 넣어 보내세요')}catch(_){prompt('이 주소를 복사해서 보내세요',u)}window.__T&&__T('코스 고치기',{한일:'공유'});return}
+    const u=shareURL(crsCur);let ok=false;
+      // 1) 숨은 칸에 넣고 복사 (탭 안 화면에서도 되는 방법) 2) 안 되면 클립보드 API 3) 그래도 안 되면 주소 칸을 띄워 직접 복사
+      try{const ta=document.createElement('textarea');ta.value=u;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,u.length);ok=document.execCommand('copy');ta.remove()}catch(_){}
+      if(!ok)try{await navigator.clipboard.writeText(u);ok=true}catch(_){}
+      {const old=document.getElementById('cLink');if(old)old.remove();const bx=document.createElement('div');bx.id='cLink';bx.className='clink';
+       bx.innerHTML=`<b>${ok?'✓ 복사했어요':'아래 주소를 길게 누르거나 Ctrl+C로 복사하세요'}</b> · 카톡·메신저·메일에 붙여 넣으면 이 코스가 지도와 함께 열려요<input type="text" readonly value="${u.replace(/"/g,'&quot;')}" aria-label="코스 공유 주소">`;
+       const host=($('cShare')||{}).parentElement;if(host)host.after(bx);const ip=bx.querySelector('input');ip.onclick=()=>ip.select();if(!ok){ip.focus();ip.select()}}window.__T&&__T('코스 고치기',{한일:'공유'});return}
   if(id==='cSum')return crsSum();
   if(id==='cKm')return kmOpen();
   if(id==='cDel'){if(!confirm('이 코스를 지울까요?'))return;const my=MY.get();my.splice(crsCur.i,1);MY.set(my);return crsList()}

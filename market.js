@@ -78,7 +78,7 @@
       }
       for (const id in MK) { const w = want.get(id); if (!w || MK[id]._k !== w.key) { lg.removeLayer(MK[id]); delete MK[id] } }
       for (const [id, { m, key }] of want) { if (MK[id]) continue;
-        const mk = L.marker([m.y, m.x], { icon: icon(m, key === 'n'), zIndexOffset: 1500, riseOnHover: true, title: m.n }).bindPopup(() => popup(m), { maxWidth: 300, autoPanPaddingTopLeft: [10, 64] });
+        const mk = L.marker([m.y, m.x], { icon: icon(m, key === 'n'), zIndexOffset: 1500, riseOnHover: true, title: m.n }).bindPopup(() => popup(m), { maxWidth: 300, autoPanPaddingTopLeft: [10, 100] });
         mk._k = key; mk.addTo(lg); MK[id] = mk }
     }
     map.on('moveend', () => on && draw());

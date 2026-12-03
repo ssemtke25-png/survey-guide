@@ -236,6 +236,7 @@ const nameOf={};feats.forEach(f=>nameOf[f.properties.c]=f.properties.s+' '+f.pro
 const kName=k=>{const f=feats.find(f=>(keysOf[f.properties.c]||[]).includes(k));return f?f.properties.n:k};
 // 지도
 const map=L.map('map',{zoomControl:true,attributionControl:false,zoomSnap:.25,minZoom:6,maxZoom:11}).setView([36.2,127.8],7);window.__lmap=map;
+if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
 let val={},breaks=[];
 const colorOf=v=>{if(!v)return 'var(--q0)';let i=0;while(i<breaks.length&&v>breaks[i])i++;return `var(--q${i+1})`};
 const layer=L.geoJSON(G,{style:()=>({weight:.6,color:'#fff',fillOpacity:1}),onEachFeature:(f,l)=>{

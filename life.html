@@ -116,6 +116,7 @@ const KD=[['pharm','💊','약국','#ec4647'],['clinic','🩺','의원','#f47230
   ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','전철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유·충전','#333']];
 const KM=Object.fromEntries(KD.map(k=>[k[0],k]));
 const map=L.map('map',{zoomControl:true,minZoom:7,maxZoom:19}).setView([36.5759,128.5056],15);window.__lmap=map;
+if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
 const BASE=KEY?L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,TO):null;
 const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,TO),L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Hybrid/{z}/{y}/{x}.png`,TO)]).addTo(map):null;

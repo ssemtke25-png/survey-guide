@@ -231,6 +231,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 @media(orientation:landscape) and (max-width:1000px){.search{right:58px}.app{grid-template-columns:minmax(0,1fr) 360px}.wtabs{width:360px!important}.wtabs button{font-size:12.5px}}
 /* 휴대폰 가로 (화면 높이가 낮을 때) : 오른쪽 칸을 좁히고 글자를 조금 작게, 지도 버튼은 두 줄로 작게 → 지도를 넓게 */
 @media(orientation:landscape) and (max-height:520px){
+  .sh{flex-wrap:nowrap;margin:16px 0 6px}.sh span{display:none}.shx{padding:2px 9px;font-size:12px}
   .wtabs .en{display:none}   /* 좁은 가로 탭 : Tour 글자가 옆 탭에 겹쳐서 뺌 */
   .app{grid-template-columns:minmax(0,1fr) min(264px,33vw)}.wtabs{width:min(264px,33vw)!important;height:34px!important;padding:0 4px!important}.wtabs button{font-size:11.5px!important;height:28px!important;padding:0 3px!important}
   .side{zoom:.78;padding-top:50px!important}.bigtext .side{zoom:1}
@@ -260,7 +261,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 <body>
 <nav class="mtabs" aria-label="화면 고르기"><a href="./" aria-current="page">🗺️<span>내 땅</span></a><a href="apt.html" id="mtApt">🏢<span>아파트</span></a><a href="tour.html" id="mtTour">🧭<span>관광 <small class="en">Tour</small></span></a><a href="life.html" id="mtLife">🏘️<span>생활</span></a></nav>
 <div class="wtabs" role="tablist" aria-label="화면 고르기"><button type="button" role="tab" data-v="land" aria-selected="true">🗺️ 내 땅</button><button type="button" role="tab" data-v="apt" aria-selected="false">🏢 아파트</button><button type="button" role="tab" data-v="tour" aria-selected="false">🧭 관광 <small class="en">Tour</small></button><button type="button" role="tab" data-v="life" aria-selected="false">🏘️ 생활</button></div>
-<iframe class="wview" id="vApt" title="아파트 거래" hidden></iframe><iframe class="wview" id="vTour" title="관광" hidden></iframe><iframe class="wview" id="vLife" title="생활" hidden></iframe>
+<iframe class="wview" allow="clipboard-write; geolocation" id="vApt" title="아파트 거래" hidden></iframe><iframe class="wview" allow="clipboard-write; geolocation" id="vTour" title="관광" hidden></iframe><iframe class="wview" allow="clipboard-write; geolocation" id="vLife" title="생활" hidden></iframe>
 <div class="sticky" id="stk"><span id="stkK">경계복원측량</span><b id="stkV">-</b></div>
 <div class="app">
   <div class="mapwrap">
@@ -1006,6 +1007,8 @@ function addrTip(){const p=S.parcel;if(p)tip(p.addr+(p.road?'\n도로명 '+p.roa
 if(typeof L==='undefined'){tip('지도를 불러오지 못했어요. 아래 칸에 직접 넣어 주세요')}else{
 const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||(location.protocol==='file:'?'http://localhost':location.origin);
 window.__map=null;const map=window.__map=L.map('map',{zoomControl:false,maxZoom:21}).setView([36.4,128.3],8);
+// 지도 칸 크기가 바뀌면(휴대폰 돌리기·주소줄 숨김·칸 접기) 바로 다시 맞춤 : 안 그러면 한쪽이 회색으로 비거나 흐린 그림이 남음
+if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
 L.control.zoom({position:'topright'}).addTo(map);
 const FAST={updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1};   // 무거운 그림(WMS: 지적선·용도지역·도시계획) : 손 뗀 뒤 한 번
 const SMOOTH=FAST; // 끄는 동안 받기는 잔상이 생겨서 되돌림
@@ -1488,9 +1491,9 @@ const PAGEV='185';
 (()=>{const side=document.getElementById('side'),nav=document.getElementById('jump');if(!side||!nav)return;const ids=['secLand','secDeal','secArea','secSurvey'];
   // 붙는 자리 : PC는 창 탭(42px) 바로 밑, 휴대폰은 시트 머리 바로 밑
   const place=()=>{const pt=parseFloat(getComputedStyle(side).paddingTop)||0,hd=document.getElementById('sheetHd'),mob=__MOB();
-    nav.style.top=(mob?((hd&&hd.offsetHeight)||0):42-pt)+'px'};place();addEventListener('resize',place);
+    const z=parseFloat(getComputedStyle(side).zoom)||1,wt=(document.querySelector('.wtabs')||{}).offsetHeight||42;nav.style.top=(mob?((hd&&hd.offsetHeight)||0):wt/z-pt)+'px'};place();addEventListener('resize',place);
   nav.onclick=e=>{const a=e.target.closest('a[data-s]');if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.s);
-    side.scrollBy({top:t.getBoundingClientRect().top-nav.getBoundingClientRect().bottom-10,behavior:'smooth'})};
+    const z=parseFloat(getComputedStyle(side).zoom)||1;side.scrollBy({top:(t.getBoundingClientRect().top-nav.getBoundingClientRect().bottom-10)/z,behavior:'smooth'})};
   const spy=()=>{const y=nav.getBoundingClientRect().bottom+40;let cur=ids[0];for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=y)cur=id}
     if(side.scrollTop+side.clientHeight>=side.scrollHeight-4)cur=ids[ids.length-1];[...nav.children].forEach(a=>a.classList.toggle('on',a.dataset.s===cur))};
   side.addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy)})();
