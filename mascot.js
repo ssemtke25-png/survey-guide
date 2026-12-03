@@ -72,7 +72,7 @@
     let g = `<ellipse cx="60" cy="140" rx="44" ry="8" fill="${w === 'snow' ? '#eef2f8' : N ? '#7d6a8f' : '#9b7b52'}"/>`
       + `<path d="M24 136q-3-70 36-76q39 6 36 76z" fill="#c9a06a" ${S} stroke-linejoin="round"/>`;
     if (w === 'rain') g += `<path d="M24 100q36-56 72 0z" fill="#f2b33d" ${S}/>`;
-    else g += `<path d="M36 66q6-18 14-4M84 66q-6-18-14-4" fill="#c9a06a" ${S}/>`;
+    else g += `<g class="ear el"><path d="M36 66q6-18 14-4" fill="#c9a06a" ${S}/></g><g class="ear er"><path d="M84 66q-6-18-14-4" fill="#c9a06a" ${S}/></g>`;
     if (d === 'xmas') g += SANTA(58, 72, .92);
     else if (N) g += SANTA(58, 72, .92, '#f2a3c4', '#fff', '#fff');
     if (d === 'nation') g += `<path d="M101 140V96" stroke="#8a6a3a" stroke-width="2.6" stroke-linecap="round"/>${FLAG(102, 97, .3)}`;
@@ -188,6 +188,55 @@
       + [[18, 36], [30, 30], [44, 20], [52, 34], [62, 44], [28, 50], [46, 50], [38, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#ffd0e3"/>`).join('');
     return `<svg class="bae" viewBox="0 0 80 120" aria-hidden="true">${g}</svg>`;
   }
+
+  // 열쇠 (아파트 탭) : 둥근 머리에 얼굴 · 열쇠고리 · 숫자와 상관없는 중립 모습
+  function key(w) {
+    const B = '#f0c052', D = '#c9962a';
+    let g = `<ellipse cx="60" cy="142" rx="30" ry="5.5" fill="${w === 'rain' ? '#a9c6ee' : w === 'snow' ? '#eef2f8' : '#d9cdb4'}"/>`
+      // 열쇠고리
+      + `<circle cx="60" cy="6" r="9" fill="none" stroke="${K}" stroke-width="6"/><circle cx="60" cy="6" r="9" fill="none" stroke="#b9c3d1" stroke-width="2.5"/>`
+      // 몸통(날) : 머리 아래로 내려오는 막대와 톱니
+      + `<path d="M52 70h16v58l-8 10-8-10z" fill="${B}" ${S} stroke-linejoin="round"/>`
+      + `<path d="M68 92h12v8h-12M68 108h9v8h-9" fill="${B}" ${S} stroke-linejoin="round"/>`
+      + `<path d="M60 76v50" stroke="${D}" stroke-width="2.5" stroke-linecap="round"/>`
+      // 머리
+      + `<circle cx="60" cy="44" r="30" fill="${B}" ${S}/><circle cx="60" cy="44" r="22" fill="#f7d77e"/>`
+      + `<circle cx="60" cy="18" r="4" fill="#fff8e0" ${S}/>`
+      + face(60, 46, w === 'night' ? 'night' : w, w === 'sun');
+    return `<svg class="msc key" viewBox="0 -14 120 164" aria-hidden="true">${g}</svg>`;
+  }
+
+  // ── 철마다 말뚝이·땅이 옆에 (얼굴 없이 조용히) ──
+  const BLOB = (B, fill, dots, dc) => B.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${K}" stroke="${K}" stroke-width="5"/>`).join('')
+    + B.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('')
+    + (dots || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${dc}"/>`).join('');
+  const TRUNK = (c) => `<path d="M38 111q-3-22 2-36q-8-8-12-14M42 75q8-8 10-14" fill="none" stroke="${K}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 111q-3-22 2-36q-8-8-12-14M42 75q8-8 10-14" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const GND = c => `<ellipse cx="40" cy="112" rx="22" ry="4" fill="${c || '#d9cdb4'}"/>`;
+  // 3~4월 벚꽃 : 연분홍 꽃송이
+  function cherry() {
+    return `<svg class="bae" viewBox="0 0 80 120" aria-hidden="true">${GND()}${TRUNK('#7a5a3a')}${BLOB([[22, 42, 12], [40, 28, 14], [58, 42, 12], [31, 54, 11], [50, 55, 11]], '#f9c6d6', [[18, 38], [28, 30], [42, 20], [52, 34], [62, 44], [26, 52], [46, 50], [38, 40], [34, 60], [54, 58]], '#fff')}</svg>`;
+  }
+  // 5~6월 모내기 : 물 댄 논에 어린 벼 세 포기
+  function rice() {
+    const T = x => `<path d="M${x} 104q-1-16-6-26M${x} 104q0-20 2-32M${x} 104q2-16 8-24" fill="none" stroke="${K}" stroke-width="6" stroke-linecap="round"/><path d="M${x} 104q-1-16-6-26M${x} 104q0-20 2-32M${x} 104q2-16 8-24" fill="none" stroke="#7cc46a" stroke-width="2.6" stroke-linecap="round"/>`;
+    return `<svg class="bae" viewBox="0 0 80 120" aria-hidden="true"><path d="M8 106h64l-4 8H12z" fill="#a9c6ee" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M16 110h10M38 110h8M56 110h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>${T(20)}${T(40)}${T(60)}</svg>`;
+  }
+  // 10~11월 사과나무 : 초록 잎에 빨간 사과
+  function apple() {
+    const A = [[24, 46], [44, 30], [56, 50], [36, 58], [50, 40]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="#e0453a" stroke="${K}" stroke-width="1.8"/><path d="M${x} ${y - 4}l1.5-3" stroke="${K}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+    return `<svg class="bae" viewBox="0 0 80 120" aria-hidden="true">${GND()}${TRUNK('#8a6a3a')}${BLOB([[22, 42, 13], [40, 28, 15], [58, 42, 13], [31, 55, 12], [50, 55, 12]], '#6aad5e')}${A}</svg>`;
+  }
+  // 12~2월 소나무 : 굽은 붉은 줄기에 납작한 솔잎 뭉치, 위에 눈
+  function pine() {
+    const P = [[24, 50, 16, 7], [52, 36, 17, 7], [40, 22, 13, 6]];
+    const pad = ([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#2f7a50" stroke="${K}" stroke-width="3"/><path d="M${x - rx * .7} ${y - ry * .45}q${rx * .7}-${ry * .9} ${rx * 1.4} 0" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>`;
+    return `<svg class="bae" viewBox="0 0 80 120" aria-hidden="true">${GND('#eef2f8')}`
+      + `<path d="M40 111q-6-18 2-34q6-12-2-24M42 77q-10-10-18-27M41 60q6-10 11-24" fill="none" stroke="${K}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<path d="M40 111q-6-18 2-34q6-12-2-24M42 77q-10-10-18-27M41 60q6-10 11-24" fill="none" stroke="#b5643c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+      + P.map(pad).join('') + `</svg>`;
+  }
+  // 이 달의 식구 (현충일 등 조용한 날은 부르는 쪽에서 뺌)
+  const season = (t) => { const m = (t || new Date()).getMonth() + 1; return m <= 2 || m === 12 ? pine() : m <= 4 ? cherry() : m <= 6 ? rice() : m <= 9 ? crape() : apple() };
   const bloom = () => { const m = new Date().getMonth() + 1; return m >= 7 && m <= 9 };
-  window.MASCOT = { malttuk, ddangi, kind, day, greet, heron, heronFly, tree, crape, bloom };
+  window.MASCOT = { malttuk, ddangi, kind, day, greet, heron, heronFly, tree, crape, bloom, key, season, cherry, rice, apple, pine };
 })();

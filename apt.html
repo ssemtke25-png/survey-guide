@@ -156,6 +156,9 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 .perm[hidden]{display:none}.perm button{border:0;background:#fff;padding:9px 14px;text-align:left;font-weight:700;cursor:pointer}.perm button+button{border-top:1px solid var(--line)}.perm button:hover{background:var(--panel)}.perm button[disabled]{color:#b5bccb;cursor:default;background:#fff}.perm button[aria-pressed=true]{color:var(--red)}
 .en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}.mypin b{position:absolute;left:0;top:0;transform:translate(-50%,-170%);background:#d7262b;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}.mypin i{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:#d7262b;border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.45)}
 .lgx{display:block;font-size:11.5px;color:var(--mut);font-weight:600;margin:1px 0 4px;max-width:190px;line-height:1.4}
+.kld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:900;pointer-events:none;font-weight:700;color:#1b2340;text-shadow:0 0 4px #fff}.kld svg{width:72px;height:auto;animation:khop .9s ease-in-out infinite}@keyframes khop{50%{transform:translateY(-9px)}}
+.lfw svg{width:40px;height:auto;vertical-align:middle;transform-origin:50% 90%;animation:lsway 1.4s ease-in-out infinite}@keyframes lsway{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.kld svg,.lfw svg{animation:none}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -200,14 +203,18 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="reb.js"></script>
+<script src="mascot.js"></script>
 <script>
 (async()=>{
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PY=3.3058,eok=v=>{v=Math.round(v);const e=Math.floor(v/10000),m=v%10000;return (e?e+'억':'')+(m?(e?' ':'')+m.toLocaleString()+'만':'')+'원'};
 const day=d=>d&&d.length>=8?`${d.slice(2,4)}.${d.slice(4,6)}.${d.slice(6,8)}`:'';
 const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+// 처음 자료 받는 동안 열쇠가 통통 (자료가 뜨면 사라짐)
+const KL=document.createElement('div');KL.className='kld';KL.innerHTML=(window.MASCOT&&MASCOT.key?MASCOT.key(''):'')+'<span>실거래 자료를 여는 중…</span>';document.querySelector('.mapbox').appendChild(KL);
 let [D,G]=await Promise.all([get('data/apt/summary.json'),get('data/sgg.geojson')]);
 if(!D||!D.sgg||!Object.keys(D.sgg).length){D=await get('data/apt_sample.json');$('sampleBar').hidden=false}
+KL.remove();
 if(!D||!G){$('wName').textContent='자료를 불러오지 못했어요';return}
 const M=D.months,NM=M.length,YRS=Math.round(NM/12),PL=n=>n%12===0?n/12+'년':n+'개월',feats=G.features,geoCodes=new Set(feats.map(f=>f.properties.c));
 // 지도 한 칸(시군구)에 들어갈 자료 코드 : 같은 코드 + (구가 새로 생긴 시) 같은 앞 4자리 코드

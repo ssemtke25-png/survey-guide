@@ -78,6 +78,9 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
   aside{zoom:.8}
 }
 .en{font-weight:600;font-size:.78em;opacity:.7;margin-left:3px;letter-spacing:.01em}.osmn{position:absolute;z-index:550;left:50%;bottom:44px;transform:translateX(-50%);background:#fff7e0;color:#6b4300;border:1px solid #f2c94c;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.18);max-width:calc(100% - 24px);text-align:center}.mypin b{position:absolute;left:0;top:0;transform:translate(-50%,-170%);background:#d7262b;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}.mypin i{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:#d7262b;border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.kld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:900;pointer-events:none;font-weight:700;color:#1b2340;text-shadow:0 0 4px #fff}.kld svg{width:72px;height:auto;animation:khop .9s ease-in-out infinite}@keyframes khop{50%{transform:translateY(-9px)}}
+.lfw svg{width:40px;height:auto;vertical-align:middle;transform-origin:50% 90%;animation:lsway 1.4s ease-in-out infinite}@keyframes lsway{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.kld svg,.lfw svg{animation:none}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -138,7 +141,7 @@ const circ=L.circle([0,0],{radius:1000,color:'#c81e25',weight:3,opacity:.95,fill
 const ML=L.layerGroup().addTo(map);
 function rg(){const sv=circ._path&&circ._path.ownerSVGElement;if(!sv||sv.querySelector('#lifeRG'))return;const N='http://www.w3.org/2000/svg',d=document.createElementNS(N,'defs'),g=document.createElementNS(N,'radialGradient');g.id='lifeRG';
   [[0,.02],[.7,.08],[1,.24]].forEach(([o,a])=>{const st=document.createElementNS(N,'stop');st.setAttribute('offset',o);st.setAttribute('stop-color','#e02a31');st.setAttribute('stop-opacity',a);g.appendChild(st)});d.appendChild(g);sv.insertBefore(d,sv.firstChild)}
-async function run(la,lo){S.at=[la,lo];circ.setLatLng(S.at).setRadius(S.r).addTo(map);rg();cen.setLatLng(S.at).addTo(map);
+async function run(la,lo){S.at=[la,lo];if(window.MASCOT&&MASCOT.tree)$('where').innerHTML=`<span class="lfw">${MASCOT.tree('')}</span> 가까운 곳을 찾는 중…`;circ.setLatLng(S.at).setRadius(S.r).addTo(map);rg();cen.setLatLng(S.at).addTo(map);
   $('out').innerHTML='<p class="empty">세는 중…</p>';
   const dLat=S.r/111000,dLon=S.r/(111000*Math.cos(la*rad)),ks=[];
   for(let i=Math.floor((la-dLat)*G);i<=Math.floor((la+dLat)*G);i++)for(let j=Math.floor((lo-dLon)*G);j<=Math.floor((lo+dLon)*G);j++)ks.push(i+'_'+j);
