@@ -32,6 +32,8 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 440px;min-height:0}
 main{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:900;right:0;top:50%;transform:translateY(-50%);width:26px;height:64px;border:1.5px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:#fff;color:var(--ink);font-size:22px;font-weight:900;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.12)}body.sideoff main{grid-template-columns:minmax(0,1fr) 0!important}body.sideoff aside{visibility:hidden;padding:0!important;border:0!important}@media (max-width:860px) and (orientation:portrait){.sidetog{display:none}}@media (orientation:landscape) and (max-width:1000px){main{grid-template-columns:minmax(0,1fr) 360px!important}}
 
 .mapbox{position:relative;min-height:0}
+/* 날씨 칩 : 넓은 화면은 찾기 칸 오른쪽(내 땅과 같은 자리) · 좁으면 찾기 칸 아래 */
+@media (max-width:1200px){.wxwrap,.wxmini{top:54px!important;left:54px!important}}
 .tsr{position:absolute;z-index:1000;top:10px;left:54px;display:flex;width:min(330px,calc(100% - 170px));box-shadow:0 2px 8px rgba(0,0,0,.25);border-radius:8px}.tsr input{flex:1;min-width:0;border:1.5px solid #1b2340;border-right:0;border-radius:8px 0 0 8px;padding:7px 10px;font:inherit;font-size:14px}.tsr button{border:0;background:#1b2340;color:#fff;font-weight:800;padding:0 14px;border-radius:0 8px 8px 0;cursor:pointer}
 .thits{position:absolute;z-index:1001;top:48px;left:54px;width:min(330px,calc(100% - 170px));max-height:50%;overflow:auto;background:#fff;border:1.5px solid #1b2340;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.thits button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:#fff;padding:8px 10px;font:inherit;font-size:14px;cursor:pointer}.thits button:hover{background:#f3f5fa}.thits small{display:block;color:#666;font-size:12px}
 .tpin{width:22px;height:22px;border-radius:50% 50% 50% 0;background:#d7262b;border:2.5px solid #fff;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -535,7 +537,7 @@ box.addEventListener('click',e=>{if(e.target.id==='gdClose'){try{localStorage.se
 draw()})();
 </script>
 <script src="weather.js"></script>
-<script>if(window.WX&&window.__lmap)WX.attach(window.__lmap,{top:'54px',left:'54px'})</script>
+<script>if(window.WX&&window.__lmap)WX.attach(window.__lmap,{top:'10px',left:'396px'})</script>
 <script src="market.js"></script>
 <script src="dokdo.js"></script>
 <script>if(window.DOKDO&&window.__lmap){const m=window.__lmap,pop=()=>L.popup({maxWidth:340,className:'dkp'}).setLatLng(DOKDO.LL).setContent(DOKDO.card()).openOn(m);
