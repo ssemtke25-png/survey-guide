@@ -75,7 +75,8 @@ td .s,.s{color:var(--mut);font-size:12px}
   .mapbox{min-height:52vh}
   .stats b{font-size:18px}
   header{padding:8px 12px}.filters{padding:8px 12px;gap:10px}
-  .legend{font-size:11px;padding:5px 7px;left:8px;bottom:8px}.legend b{font-size:11px}.legend .row{line-height:1.45}.legend i{width:12px;height:9px}
+  .legend{font-size:11px;padding:5px 7px;left:8px;bottom:8px}
+@media (max-width:860px) and (orientation:portrait){.legend{display:none}}  /* 휴대폰 세로 : 지도가 좁아 범례가 지도를 가려서 뺌 */.legend b{font-size:11px}.legend .row{line-height:1.45}.legend i{width:12px;height:9px}
 }
 html.embed header{display:none}html.embed .filters{padding-right:450px}
 
@@ -159,6 +160,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 .kld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:900;pointer-events:none;font-weight:700;color:#1b2340;text-shadow:0 0 4px #fff}.kld svg{width:72px;height:auto;animation:khop .9s ease-in-out infinite}@keyframes khop{50%{transform:translateY(-9px)}}
 .lfw svg{width:40px;height:auto;vertical-align:middle;transform-origin:50% 90%;animation:lsway 1.4s ease-in-out infinite}@keyframes lsway{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
 @media (prefers-reduced-motion:reduce){.kld svg,.lfw svg{animation:none}}
+.leaflet-container a.leaflet-popup-close-button{width:34px;height:34px;font:28px/32px Tahoma,Verdana,sans-serif;color:#555}.leaflet-container a.leaflet-popup-close-button:hover{color:#111;background:#f1f3f8;border-radius:0 12px 0 10px}.leaflet-popup-content{margin-right:36px}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>

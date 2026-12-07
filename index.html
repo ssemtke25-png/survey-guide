@@ -654,7 +654,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
 function infoHTML(){
   if(window.__GPM)return gpHTML();
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="카카오맵 로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기 ↗</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -1553,5 +1553,43 @@ if(window.WX&&window.__map){WX.attach(window.__map,{top:'calc(118px + env(safe-a
     b.innerHTML=w.length?`${window.MASCOT?`<span class="wxm">${MASCOT.malttuk(w[0].snow?'snow':'rain')}</span>`:''}<b>${w[0].snow?'🌨️':'☔'} ${w.map(x=>x.day+' '+(x.snow?'눈':'비')).join(' · ')} 소식이 있어요</b>비나 눈이 오면 측량 일정이 미뤄질 수 있어요. 신청할 때 날짜를 한 번 더 확인하세요.`:'';b.hidden=!w.length})}
 </script>
 <script src="sig.js"></script>
+<script>
+// 카카오 로드뷰 : config.js에 KAKAO_JS_KEY가 있으면 사이트 안에서 열고, 없으면 카카오맵 링크로
+(()=>{const K=window.KAKAO_JS_KEY;if(!K)return;
+let ld=null,box=null,rc=null;
+const sdk=()=>ld||(ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(K)+'&autoload=false';s.onload=()=>window.kakao&&kakao.maps?kakao.maps.load(ok):no();s.onerror=()=>{ld=null;no()};document.head.appendChild(s)}));
+const st=document.createElement('style');st.textContent=`
+.rvp{position:fixed;z-index:3000;right:16px;top:76px;width:min(640px,58vw);height:min(460px,70vh);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
+.rvh{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-bottom:1px solid #e5e7eb;font-size:14px}
+.rvh b{white-space:nowrap}.rvh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#555}
+.rvh a{white-space:nowrap;font-size:13px;color:var(--blue,#1a5fd0);text-decoration:none;font-weight:700}
+.rvh button{width:36px;height:36px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;border-radius:8px;color:#333}.rvh button:hover{background:#f0f0f0}
+.rvv{flex:1;position:relative;background:#eef0f3}
+.rvm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#444;font-size:15px;line-height:1.6;padding:16px}.rvm small{color:#777;font-size:13px}
+.rvn{font-size:12px;color:#777;padding:5px 12px}
+@media (max-width:860px){.rvp{left:0;right:0;top:auto;bottom:0;width:auto;height:62dvh;border-radius:14px 14px 0 0}.rvh a{font-size:12px}.rvn{display:none}}
+@media (max-height:520px) and (orientation:landscape){.rvp{top:8px;bottom:8px;right:8px;left:auto;width:62vw;height:auto;border-radius:12px}}`;
+document.head.appendChild(st);
+const close=()=>{if(box){box.remove();box=null}};
+const brg=(a,b)=>{const y=(b.getLng()-a.getLng())*Math.cos(a.getLat()*Math.PI/180),x=b.getLat()-a.getLat();return(Math.atan2(y,x)*180/Math.PI+360)%360};
+function open(lat,lng,href,title){close();
+  box=document.createElement('div');box.className='rvp';box.setAttribute('role','dialog');box.setAttribute('aria-label','로드뷰');
+  box.innerHTML='<div class="rvh"><b>📷 로드뷰</b><span></span><a target="_blank" rel="noopener">카카오맵에서 ↗</a><button type="button" aria-label="로드뷰 닫기">✕</button></div><div class="rvv"><div class="rvm">불러오는 중…</div></div><div class="rvn">촬영할 때 모습이라 지금과 다를 수 있어요</div>';
+  box.querySelector('span').textContent=title||'';box.querySelector('a').href=href;box.querySelector('button').onclick=close;
+  document.body.appendChild(box);const me=box,v=box.querySelector('.rvv');
+  const msg=h=>{if(me===box)v.innerHTML='<div class="rvm">'+h+'</div>'};
+  sdk().then(()=>{if(me!==box)return;const pos=new kakao.maps.LatLng(lat,lng);rc=rc||new kakao.maps.RoadviewClient();
+    const go=(r,next)=>rc.getNearestPanoId(pos,r,id=>{if(me!==box)return;
+      if(!id)return next?next():msg('이 땅 근처(300m 안)에는 로드뷰가 없어요<br><small>산이나 농지 안쪽은 촬영된 길이 없는 경우가 많아요</small>');
+      v.innerHTML='';const rv=new kakao.maps.Roadview(v);
+      kakao.maps.event.addListener(rv,'init',()=>{try{const p=rv.getPosition();rv.setViewpoint({pan:brg(p,pos),tilt:0,zoom:0})}catch(e){}});
+      rv.setPanoId(id,pos)});
+    go(50,()=>go(300))}).catch(()=>msg('로드뷰를 불러오지 못했어요<br><small>위의 「카카오맵에서」로 열어 보세요</small>'))}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.rvb');if(!a)return;
+  const m=a.href.match(/roadview\/(-?[\d.]+),(-?[\d.]+)/);if(!m)return;e.preventDefault();
+  const ad=a.closest('.addr');open(+m[1],+m[2],a.href,ad?ad.firstChild.textContent.trim():'')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&box)close()});
+})();
+</script>
 </body>
 </html>
