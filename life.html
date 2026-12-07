@@ -190,7 +190,7 @@ function nearHTML(){const N=S.near;if(!N)return '';const w=[],m=[],c=[],no=[];
   return `<h3>이 자리에서 <small>가장 가까운 곳까지 · 직선거리로 어림한 시간</small></h3><div class="near">${ln('🚶','걸어서',w)}${ln('🚶','조금 걸으면',m)}${ln('🚗','차로',c)}${no.length?`<div class="nr"><span>　</span><b style="color:var(--mut);font-weight:400">15km 안에 없음 : ${no.join(' · ')}</b></div>`:''}</div>`}
 // 팝업 : 이름·종류·전화 · 거리 · 길찾기 · 로드뷰 (목록·지도 아이콘 어디를 눌러도 같음)
 function popR(r){const k=encodeURIComponent(r.n);
-  L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?'<br><small>🚌 '+esc(r.s)+'</small>':' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a href="https://map.kakao.com/link/roadview/${r.y},${r.x}" target="_blank" rel="noopener">로드뷰로 보기 ↗</a>`).openOn(map);
+  L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?'<br><small>🚌 '+esc(r.s)+'</small>':' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a class="rvl" href="https://map.kakao.com/link/roadview/${r.y},${r.x}" data-t="${esc(r.n)}" data-lb="${esc(r.n)}">📷 로드뷰로 보기</a>`).openOn(map);
   document.querySelectorAll('.lst tr.on').forEach(t=>t.classList.remove('on'));if(r.i!=null){const t=document.querySelector(`.lst tr[data-i="${r.i}"]`);if(t)t.classList.add('on')}}
 function zoneHTML(){const Z=S.zone;if(!Z||!S.at)return '';const [la,lo]=S.at;
   if(!Z.length)return `<h3>배정 초등학교 <small>통학구역 밖이에요</small></h3><p class="znote">학구도 자료 기준이에요 · 실제 배정은 교육지원청에 꼭 확인하세요.</p>`;
@@ -241,5 +241,6 @@ if(!goHash()){$('note').hidden=false;$('note').textContent='지도를 누르면 
 <script>if(window.SCHOOL&&window.__lmap)SCHOOL.layer(window.__lmap,null,{on:true})</script>
 <script>{const t=document.getElementById('lfm');if(t&&window.MASCOT&&MASCOT.tree)t.innerHTML=MASCOT.tree('')}</script>
 <script src="sig.js"></script>
+<script src="rv.js"></script>
 </body>
 </html>

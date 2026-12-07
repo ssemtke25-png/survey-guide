@@ -1,0 +1,52 @@
+// 카카오 로드뷰 : config.js에 KAKAO_JS_KEY가 있으면 사이트 안에서 열고, 없으면 카카오맵 링크로
+(()=>{const K=window.KAKAO_JS_KEY;if(!K)return;
+let ld=null,box=null,rc=null,rvo=null;
+const sdk=()=>ld||(ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(K)+'&autoload=false';s.onload=()=>window.kakao&&kakao.maps?kakao.maps.load(ok):no();s.onerror=()=>{ld=null;no()};document.head.appendChild(s)}));
+const st=document.createElement('style');st.textContent=`
+.rvp{position:fixed;z-index:3000;right:16px;top:76px;width:min(640px,58vw);height:min(460px,70vh);background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.28);display:flex;flex-direction:column;overflow:hidden}
+.rvh{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-bottom:1px solid #e5e7eb;font-size:14px}
+.rvh b{white-space:nowrap}.rvh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#555}
+.rvh a{white-space:nowrap;font-size:13px;color:var(--blue,#1a5fd0);text-decoration:none;font-weight:700}
+.rvh button{width:36px;height:36px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;border-radius:8px;color:#333}.rvh button:hover{background:#f0f0f0}
+.rvv{flex:1;position:relative;background:#eef0f3}
+.rvm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#444;font-size:15px;line-height:1.6;padding:16px}.rvm small{color:#777;font-size:13px}
+.rvn{font-size:12px;color:#777;padding:5px 12px}
+.rvrs{position:absolute;left:0;bottom:0;width:22px;height:22px;cursor:nesw-resize;z-index:5;touch-action:none;background:linear-gradient(45deg,transparent 0 30%,#999 30% 36%,transparent 36% 52%,#999 52% 58%,transparent 58% 74%,#999 74% 80%,transparent 80%)}.rvrs:hover{background-color:#eef0f3}.rvp .rvn{padding-left:26px}.rvp.big .rvrs{display:none}
+.rvlb{background:#e60012;color:#fff;font-weight:800;font-size:15px;padding:5px 11px;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
+.rvp.big{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important}.rvp.big .rvn{display:none}
+@media (max-width:860px){.rvrs{display:none}.rvp .rvn{padding-left:12px}.rvp{left:0;right:0;top:auto;bottom:0;width:auto;height:62dvh;border-radius:14px 14px 0 0}.rvh a{font-size:12px}.rvn{display:none}}
+@media (max-height:520px) and (orientation:landscape){.rvrs{display:none}.rvp{top:8px;bottom:8px;right:8px;left:auto;width:62vw;height:auto;border-radius:12px}}`;
+document.head.appendChild(st);
+const close=()=>{if(box){box.remove();box=null;rvo=null}};
+const big=()=>{if(!box)return;const b=box.classList.toggle('big');if(b){box.dataset.w=box.style.width;box.dataset.h=box.style.height;box.style.width=box.style.height=''}else{box.style.width=box.dataset.w||'';box.style.height=box.dataset.h||''}const k=box.querySelector('.rvz');k.textContent=b?'🗗':'⛶';k.title=k.ariaLabel=b?'작게 보기':'크게 보기';setTimeout(()=>{try{rvo&&rvo.relayout()}catch(e){}},60)};
+const brg=(a,b)=>{const y=(b.getLng()-a.getLng())*Math.cos(a.getLat()*Math.PI/180),x=b.getLat()-a.getLat();return(Math.atan2(y,x)*180/Math.PI+360)%360};
+const relay=()=>{try{rvo&&rvo.relayout()}catch(e){}};
+const pc=()=>matchMedia('(min-width:861px)').matches&&!matchMedia('(max-height:520px) and (orientation:landscape)').matches;
+function rsz(b){let sz=null;try{sz=JSON.parse(localStorage.getItem('sg_rvsz')||'null')}catch(e){}
+  const fit=(w,h)=>{b.style.width=Math.max(320,Math.min(w,innerWidth-32))+'px';b.style.height=Math.max(240,Math.min(h,innerHeight-90))+'px'};
+  if(sz&&pc())fit(sz[0],sz[1]);
+  let raf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(relay)}).observe(b);
+  const h=b.querySelector('.rvrs');h.addEventListener('pointerdown',e=>{if(!pc())return;e.preventDefault();h.setPointerCapture(e.pointerId);
+    const r=b.getBoundingClientRect(),x0=e.clientX,y0=e.clientY;
+    const mv=ev=>fit(r.width+(x0-ev.clientX),r.height+(ev.clientY-y0));
+    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);try{localStorage.setItem('sg_rvsz',JSON.stringify([parseInt(b.style.width),parseInt(b.style.height)]))}catch(e){}};
+    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
+function open(lat,lng,href,title,lb){close();
+  box=document.createElement('div');box.className='rvp';box.setAttribute('role','dialog');box.setAttribute('aria-label','로드뷰');
+  box.innerHTML='<div class="rvh"><b>📷 로드뷰</b><span></span><a target="_blank" rel="noopener">카카오맵에서 ↗</a><button type="button" class="rvz" title="크게 보기" aria-label="크게 보기">⛶</button><button type="button" class="rvx" aria-label="로드뷰 닫기">✕</button></div><div class="rvv"><div class="rvm">불러오는 중…</div></div><div class="rvn">촬영할 때 모습이라 지금과 다를 수 있어요</div>';
+  box.insertAdjacentHTML('beforeend','<div class="rvrs" title="끌어서 크기 조절" aria-hidden="true"></div>');rsz(box);
+  box.querySelector('span').textContent=title||'';box.querySelector('a').href=href;box.querySelector('.rvx').onclick=close;box.querySelector('.rvz').onclick=big;
+  document.body.appendChild(box);const me=box,v=box.querySelector('.rvv');
+  const msg=h=>{if(me===box)v.innerHTML='<div class="rvm">'+h+'</div>'};
+  sdk().then(()=>{if(me!==box)return;const pos=new kakao.maps.LatLng(lat,lng);rc=rc||new kakao.maps.RoadviewClient();
+    const go=(r,next)=>rc.getNearestPanoId(pos,r,id=>{if(me!==box)return;
+      if(!id)return next?next():msg('이 땅 근처(300m 안)에는 로드뷰가 없어요<br><small>산이나 농지 안쪽은 촬영된 길이 없는 경우가 많아요</small>');
+      v.innerHTML='';const rv=rvo=new kakao.maps.Roadview(v);
+      kakao.maps.event.addListener(rv,'init',()=>{try{const p=rv.getPosition();rv.setViewpoint({pan:brg(p,pos),tilt:0,zoom:0});const el=document.createElement('div');el.className='rvlb';el.textContent='📍 '+(lb||'여기');new kakao.maps.CustomOverlay({position:pos,content:el,xAnchor:.5,yAnchor:1.2,map:rv})}catch(e){}});
+      rv.setPanoId(id,pos)});
+    go(50,()=>go(300))}).catch(()=>msg('로드뷰를 불러오지 못했어요<br><small>위의 「카카오맵에서」로 열어 보세요</small>'))}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.rvb,a.rvl');if(!a)return;
+  const m=a.href.match(/roadview\/(-?[\d.]+),(-?[\d.]+)/);if(!m)return;e.preventDefault();e.stopPropagation();
+  const ad=a.closest('.addr');open(+m[1],+m[2],a.href,a.dataset.t||(ad?ad.firstChild.textContent.trim():''),a.dataset.lb||(ad?'내 땅':''))},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&box){box.classList.contains('big')?big():close()}});
+})();
