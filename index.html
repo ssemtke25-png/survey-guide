@@ -47,7 +47,8 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .kinds small{color:var(--mut);font-size:12.5px}
 .kinds button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 -4px 0 var(--red);background:var(--panel)}
 .search{position:absolute;z-index:500;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:6px;max-width:520px}
-.search input{flex:1;padding:12px 14px;border:1.5px solid var(--ink);border-radius:12px;font-size:16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.search .cmp{flex:none;width:46px;height:46px;align-self:center;display:flex;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.15)}.search .cmp svg{width:100%;height:100%}
+.search input{flex:1;min-width:0;padding:12px 14px;border:1.5px solid var(--ink);border-radius:12px;font-size:16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .search button,.fab{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;padding:0 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .fabs{position:absolute;z-index:500;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px}
 .fab{height:46px;padding:0 14px}
@@ -235,7 +236,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
   .wtabs .en{display:none}   /* 좁은 가로 탭 : Tour 글자가 옆 탭에 겹쳐서 뺌 */
   .app{grid-template-columns:minmax(0,1fr) min(264px,33vw)}.wtabs{width:min(264px,33vw)!important;height:34px!important;padding:0 4px!important}.wtabs button{font-size:11.5px!important;height:28px!important;padding:0 3px!important}
   .side{zoom:.78;padding-top:50px!important}.bigtext .side{zoom:1}
-  .search{top:calc(8px + env(safe-area-inset-top));left:8px;right:auto;width:min(360px,calc(100% - 150px))}.search input{height:36px;font-size:13.5px}.search button{height:36px;padding:0 10px}
+  .search{top:calc(8px + env(safe-area-inset-top));left:8px;right:auto;width:min(360px,calc(100% - 150px))}.search input{height:36px;font-size:13.5px}.search .cmp{width:36px;height:36px}.search button{height:36px;padding:0 10px}
   .hits{top:calc(48px + env(safe-area-inset-top));left:8px;right:auto;width:min(360px,calc(100% - 150px))}
   .refmark{top:calc(48px + env(safe-area-inset-top));left:8px;font-size:11px;padding:2px 8px}
   .wxwrap,.wxmini{transform:scale(.8);transform-origin:top left;top:calc(72px + env(safe-area-inset-top))!important;left:8px!important}
@@ -267,6 +268,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
   <div class="mapwrap">
     <div id="map" aria-label="지적도 지도"></div>
     <form class="search" id="sForm" role="search">
+      <span class="cmp" title="지도 위쪽이 북쪽이에요" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5" fill="#fff" stroke="#1b2340" stroke-width="1.5"/><text x="20" y="11.5" text-anchor="middle" font-size="8.5" font-weight="800" fill="#d7262b">북</text><path d="M20 13.5l4 8h-8z" fill="#d7262b"/><path d="M20 33l4-11.5h-8z" fill="#9aa1b1"/><circle cx="20" cy="21.5" r="1.8" fill="#1b2340"/></svg></span>
       <input id="sQ" type="search" placeholder="지번·도로명·장소 (예: 안동시 풍천면 갈전리 1155, 경북도청)" autocomplete="off" aria-label="주소 검색">
       <button type="submit">찾기</button>
     </form>
@@ -1226,7 +1228,7 @@ async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Eve
     S.area=Math.round(polyArea(polys));S.parcel.mapAr=S.area;S.partsEdited=false;S.parcel.areaSrc='대기';if(S.parcel.price)S.price=S.parcel.price;
     if(pnu[10]==='2')S.land='임야';else if(S.land==='임야')S.land='토지';
     window.__geom=g;S.parcel.center=innerPt(g);if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__split)window.__split.clear();
-    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=L.latLng(...S.parcel.center);S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});[lat,lon]=S.parcel.center}
+    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=L.latLng(...S.parcel.center);S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];window.__rvFollow&&setTimeout(()=>window.__rvFollow(S.parcel.rv[0],S.parcel.rv[1],S.parcel.addr||''),0);L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});[lat,lon]=S.parcel.center}
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);render();{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
     window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;if(window.MARKET&&tp.center)MARKET.near(tp.center[0],tp.center[1],15,3).then(M=>{tp.mkt=M;if(S.parcel===tp&&M.length)render()}).catch(()=>{});tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{});if(window.REB)REB.forAddr(tp.addr).then(r=>{tp.reb=r;if(S.parcel===tp&&r)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);

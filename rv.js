@@ -58,6 +58,8 @@ function open(lat,lng,href,title,lb){close();
       ['init','viewpoint_changed','position_changed'].forEach(ev=>kakao.maps.event.addListener(rv,ev,()=>{if(rv===rvo)coneSet(rv)}));
       rv.setPanoId(id,pos)});
     go(50,()=>go(300))}).catch(()=>msg('로드뷰를 불러오지 못했어요<br><small>위의 「카카오맵에서」로 열어 보세요</small>'))}
+// 로드뷰를 연 채로 다른 땅을 고르면 로드뷰도 새 땅으로 따라감 (열려 있을 때만)
+window.__rvFollow=(lat,lng,title)=>{if(box&&!box.classList.contains('big'))open(lat,lng,'https://map.kakao.com/link/roadview/'+lat+','+lng,title,'내 땅')};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.rvb,a.rvl');if(!a)return;
   const m=a.href.match(/roadview\/(-?[\d.]+),(-?[\d.]+)/);if(!m)return;e.preventDefault();e.stopPropagation();
   const ad=a.closest('.addr');open(+m[1],+m[2],a.href,a.dataset.t||(ad?ad.firstChild.textContent.trim():''),a.dataset.lb||(ad?'내 땅':''))},true);
