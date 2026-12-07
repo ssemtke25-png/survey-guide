@@ -1243,12 +1243,12 @@ const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type
 (()=>{const btn=$('bGp');if(!btn)return;const R=L.canvas({padding:.3}),G=L.layerGroup().addTo(map),HL=L.layerGroup().addTo(map);
   // 칸 크기 : 화면에서 한 칸이 45px 넘는 것 중 가장 작은 칸 (100km·10km·1km·100m·10m)
   const mpp=()=>40075016*Math.cos(map.getCenter().lat*Math.PI/180)/(256*Math.pow(2,map.getZoom())),stepOf=()=>{const m=mpp();for(const st of [10,100,1e3,1e4])if(st/m>=45)return st;return 1e5},LS={renderer:R,interactive:false,color:'#d7262b'};
-  const PHONE=matchMedia('(pointer:coarse)').matches;   // 휴대폰은 격자 없이 : 단추를 켜고 땅을 누르면 번호와 캐릭터 설명만
-  const draw=()=>{G.clearLayers();if(!window.__GPM||PHONE)return;const b=map.getBounds();let st=stepOf();
+  const PHONE=matchMedia('(pointer:coarse)').matches;   // 휴대폰은 격자를 희미하게 (어디를 누르면 되는지 보이게) · 땅을 누르면 번호와 캐릭터 설명
+  const draw=()=>{G.clearLayers();if(!window.__GPM)return;const b=map.getBounds();let st=stepOf();
     const cs=[b.getSouthWest(),b.getNorthWest(),b.getNorthEast(),b.getSouthEast()].map(c=>GPK.fwd(c.lat,c.lng));
     const x0=Math.min(...cs.map(c=>c[0])),x1=Math.max(...cs.map(c=>c[0])),y0=Math.min(...cs.map(c=>c[1])),y1=Math.max(...cs.map(c=>c[1]));
     while((x1-x0)/st>90||(y1-y0)/st>90)st*=10;
-    const sx=Math.floor(x0/st)*st,sy=Math.floor(y0/st)*st,ex=x1+st,ey=y1+st,seg=8,ln=(big,pts)=>L.polyline(pts,{...LS,weight:big?2.8:1.4,opacity:big?.95:.75}).addTo(G);
+    const sx=Math.floor(x0/st)*st,sy=Math.floor(y0/st)*st,ex=x1+st,ey=y1+st,seg=8,ln=(big,pts)=>L.polyline(pts,{...LS,weight:PHONE?(big?2:1):(big?2.8:1.4),opacity:PHONE?(big?.6:.38):(big?.95:.75)}).addTo(G);
     for(let x=sx;x<=ex;x+=st){const p=[];for(let i=0;i<=seg;i++)p.push(GPK.inv(x,sy+(ey-sy)*i/seg));ln(x%1e5===0&&st<1e5||st===1e5,p)}
     for(let y=sy;y<=ey;y+=st){const p=[];for(let i=0;i<=seg;i++)p.push(GPK.inv(sx+(ex-sx)*i/seg,y));ln(y%1e5===0&&st<1e5||st===1e5,p)}
     // 칸 이름표 : 100km 칸은 글자(다사), 10km·1km 칸은 앞자리 (칸이 많지 않을 때만)
@@ -1256,13 +1256,15 @@ const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type
     if(st>=1e3&&st/mpp()>=95&&nx*ny<=120)for(let x=sx;x<x1;x+=st)for(let y=sy;y<y1;y+=st){const n=GPK.no(x+st/2,y+st/2);if(!n)continue;
       const t=st===1e5?n.slice(0,2):st===1e4?`${n.slice(0,2)} ${n[3]} ${n[8]}`:`${n.slice(0,2)} ${n.slice(3,5)} ${n.slice(8,10)}`;
       L.marker(GPK.inv(x+st/2,y+st/2),{interactive:false,keyboard:false,icon:L.divIcon({className:'gpl'+(st===1e5?' big':''),html:t,iconSize:null})}).addTo(G)}};
+  // 재기 점을 격자 교차점에 붙임 (격자 켰을 때, 화면에서 12px 안이면)
+  window.__gpSnap=ll=>{if(!window.__GPM)return ll;const st=stepOf(),[x,y]=GPK.fwd(ll.lat,ll.lng),c=L.latLng(GPK.inv(Math.round(x/st)*st,Math.round(y/st)*st));return map.latLngToContainerPoint(c).distanceTo(map.latLngToContainerPoint(ll))<=12?c:ll};
   window.__gpTap=ll=>{const [x,y]=GPK.fwd(ll.lat,ll.lng),n=GPK.no(x,y);if(!n)return tip('여기는 국가지점번호 범위 밖이에요');
     const st=stepOf(),cx=Math.floor(x/st)*st,cy=Math.floor(y/st)*st;HL.clearLayers();
     L.polygon([GPK.inv(cx,cy),GPK.inv(cx+st,cy),GPK.inv(cx+st,cy+st),GPK.inv(cx,cy+st)],{renderer:R,interactive:false,color:'#d7262b',weight:2,fillColor:'#d7262b',fillOpacity:.25}).addTo(HL);
     L.circleMarker(ll,{renderer:R,interactive:false,radius:5,color:'#fff',weight:2,fillColor:'#d7262b',fillOpacity:1}).addTo(HL);
     window.__gpLast=n;window.__gpLL=ll;$('landInfo').innerHTML=infoHTML();if(PHONE&&document.body.classList.contains('sideoff')&&typeof setSide==='function')setSide(false);tip(`${n} · 위급할 때 119·112에 이 번호를 불러 주세요`);window.__T&&__T('국가지점번호 격자 누르기')};
   btn.onclick=()=>{window.__GPM=!window.__GPM;btn.setAttribute('aria-pressed',String(window.__GPM));window.__gpLast=null;HL.clearLayers();
-    if(window.__GPM){draw();tip(PHONE?'국가지점번호 모드예요 · 땅을 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요':'국가지점번호 격자예요 · 지도를 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요');if(document.body.classList.contains('sideoff')&&typeof setSide==='function')setSide(false);window.__T&&__T('국가지점번호 격자 켜기')}else{G.clearLayers();tip('')}
+    if(window.__GPM){draw();tip(PHONE?'국가지점번호 격자예요 · 칸 안을 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요':'국가지점번호 격자예요 · 지도를 누르면 그 자리 번호가 나와요 · 단추를 다시 누르면 꺼져요');if(document.body.classList.contains('sideoff')&&typeof setSide==='function')setSide(false);window.__T&&__T('국가지점번호 격자 켜기')}else{G.clearLayers();tip('')}
     $('landInfo').innerHTML=infoHTML();const sd=$('side');if(sd)sd.scrollTop=0};
   map.on('moveend',()=>{if(window.__GPM)draw()})})();
 map.on('click',e=>{if(window.__meas&&window.__meas.on)return window.__meas.tap(e.latlng);if(window.__split&&window.__split.on)return window.__split.tap(e.latlng);if(window.__GPM)return window.__gpTap(e.latlng);
@@ -1372,8 +1374,8 @@ $('spClr').onclick=()=>{if(SP.on&&!SP.lines.length){SP.clear();return}SP.clear()
  function end(){if(M.pts.length>=(M.mode==='dist'?2:3))M.done.push({mode:M.mode,pts:M.pts.slice()});M.pts=[];M.hover=null;draw();if(M.done.length)$('msOut').textContent='다시 찍으면 새로 재요'}
  function setOn(on){M.on=on;$('msbar').hidden=!on;$('bMeas').setAttribute('aria-pressed',on);if(on){map.doubleClickZoom.disable();if(window.__split&&window.__split.on&&window.__split.clear)window.__split.clear();draw();map.getContainer().style.cursor='crosshair'}
    else{M.pts=[];M.hover=null;M.done=[];M.layer.clearLayers();map.doubleClickZoom.enable();map.getContainer().style.cursor=''}}
- M.tap=ll=>{const last=M.pts[M.pts.length-1];if(last&&map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(ll))<4)return;M.pts.push(ll);draw()};
- map.on('mousemove',e=>{if(M.on&&M.pts.length){M.hover=e.latlng;drawSoon()}});
+ M.tap=ll=>{if(window.__gpSnap)ll=window.__gpSnap(ll);const last=M.pts[M.pts.length-1];if(last&&map.latLngToContainerPoint(last).distanceTo(map.latLngToContainerPoint(ll))<8)return;M.pts.push(ll);draw()};
+ map.on('mousemove',e=>{if(M.on&&M.pts.length){M.hover=window.__gpSnap?window.__gpSnap(e.latlng):e.latlng;drawSoon()}});
  map.on('dblclick',e=>{if(M.on){L.DomEvent.stop(e);end()}});
  document.addEventListener('keydown',e=>{if(!M.on)return;if(e.key==='Escape'){M.pts.length?(M.pts=[],M.hover=null,draw()):setOn(false)}else if(e.key==='Enter')end()});
  $('bMeas').onclick=()=>setOn(!M.on);$('msX').onclick=()=>setOn(false);
