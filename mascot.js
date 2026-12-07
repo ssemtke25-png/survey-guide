@@ -10,17 +10,19 @@
     + `<ellipse cx="${cx - 16}" cy="${cy + 11}" rx="6" ry="4" fill="#f5a3a3"/><ellipse cx="${cx + 16}" cy="${cy + 11}" rx="6" ry="4" fill="#f5a3a3"/>`
     + (w === 'snow' || w === 'night' ? `<ellipse cx="${cx}" cy="${cy + 11}" rx="${w === 'night' ? 2.6 : 3.5}" ry="${w === 'night' ? 2.2 : 3}" fill="${K}"/>` : `<path d="M${cx - 6} ${cy + 10}q6 ${sun ? 8 : 6} 12 0" fill="none" ${S} stroke-linecap="round"/>`);
   function malttuk(w, d) {
+    const P = isNight() && d !== 'xmas';   // 저녁 6시~아침 6시는 날씨와 상관없이 잠옷 (비·눈이 오면 우산·목도리는 그대로)
     w = nightW(w);
     const sun = w === 'sun';
     if (d && w === 'snow') w = '';   // 기념일 모자가 털모자보다 먼저
     const N = w === 'night';
     let g = `<ellipse cx="60" cy="142" rx="${w === 'snow' ? 50 : 38}" ry="6" fill="${w === 'snow' ? '#eef2f8' : w === 'rain' ? '#a9c6ee' : N ? '#c9cfe8' : '#d9cdb4'}"/>`
-      + `<path d="M38 52h44l-4 86H42z" fill="${N ? '#e3eaff' : '#fbf6ea'}" ${S} stroke-linejoin="round"/>`
-      + (N ? `<path d="M40 96h40M41 108h38M41.5 120h37M42 132h36" stroke="#9fb3f0" stroke-width="4"/><circle cx="60" cy="102" r="2" fill="${K}"/><circle cx="60" cy="114" r="2" fill="${K}"/>` : '')
+      + `<path d="M38 52h44l-4 86H42z" fill="${P ? '#e3eaff' : '#fbf6ea'}" ${S} stroke-linejoin="round"/>`
+      + (P ? `<path d="M40 96h40M41 108h38M41.5 120h37M42 132h36" stroke="#9fb3f0" stroke-width="4"/><circle cx="60" cy="102" r="2" fill="${K}"/><circle cx="60" cy="114" r="2" fill="${K}"/>` : '')
       + `<rect x="32" y="26" width="56" height="30" rx="8" fill="#e5484d" ${S}/>`;
-    if (w === 'snow') g += `<path d="M32 30q28-40 56 0z" fill="#5c6b8a" ${S}/><circle cx="60" cy="4" r="8" fill="#fff" stroke="${K}" stroke-width="2.5"/>`;
-    else if (d === 'xmas') g += SANTA(60, 30, 1);
-    else if (N) g += SANTA(60, 30, 1, '#5b6fd6', '#dfe6ff', '#f0c03a');
+    if (d === 'xmas') g += SANTA(60, 30, 1);
+    else if (P && w !== 'rain') g += SANTA(60, 30, 1, '#5b6fd6', '#dfe6ff', '#f0c03a');
+    else if (P) g += `<path d="M53 34h14M60 28v16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;
+    else if (w === 'snow') g += `<path d="M32 30q28-40 56 0z" fill="#5c6b8a" ${S}/><circle cx="60" cy="4" r="8" fill="#fff" stroke="${K}" stroke-width="2.5"/>`;
     else g += `<path d="M53 34h14M60 28v16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;
     g += face(60, 80, w, sun);
     if (d === 'jijeok') g += `<path d="M41 96h38l-1.5 30h-35z" fill="#ff8a1f" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 108h36M42 116h36" stroke="#e8eef7" stroke-width="3.5"/><path d="M60 96v30" stroke="${K}" stroke-width="2"/>`;
@@ -68,13 +70,15 @@
   const NATION = { '03-01': '3·1절이에요. 대한독립 만세! 🇰🇷', '07-17': '제헌절이에요. 우리 헌법이 태어난 날 🇰🇷', '08-15': '광복절이에요. 빛을 되찾은 날 🇰🇷', '10-01': '국군의 날이에요. 늘 고맙습니다 🇰🇷', '10-03': '개천절이에요. 하늘이 열린 날 🇰🇷', '10-09': '한글날이에요. 세종대왕님 고맙습니다 🇰🇷' };
   function ddangi(w, d) {
     if (d && (w === 'snow' || w === 'rain')) w = '';
+    const P = isNight() && d !== 'xmas';   // 저녁엔 잠옷 (비 오면 비옷 모자는 그대로)
     w = nightW(w); const N = w === 'night';
     let g = `<ellipse cx="60" cy="140" rx="44" ry="8" fill="${w === 'snow' ? '#eef2f8' : N ? '#7d6a8f' : '#9b7b52'}"/>`
-      + `<path d="M24 136q-3-70 36-76q39 6 36 76z" fill="#c9a06a" ${S} stroke-linejoin="round"/>`;
+      + `<path d="M24 136q-3-70 36-76q39 6 36 76z" fill="#c9a06a" ${S} stroke-linejoin="round"/>`
+      + (P ? `<clipPath id="dgPj"><path d="M24 136q-3-70 36-76q39 6 36 76z"/></clipPath><g clip-path="url(#dgPj)"><rect x="0" y="123" width="120" height="20" fill="#e3eaff"/><path d="M0 129h120M0 135.5h120" stroke="#9fb3f0" stroke-width="3"/></g><path d="M24 136q-3-70 36-76q39 6 36 76z" fill="none" ${S} stroke-linejoin="round"/><circle cx="60" cy="129" r="1.8" fill="${K}"/>` : '');
     if (w === 'rain') g += `<path d="M24 100q36-56 72 0z" fill="#f2b33d" ${S}/>`;
     else g += `<g class="ear el"><path d="M36 66q6-18 14-4" fill="#c9a06a" ${S}/></g><g class="ear er"><path d="M84 66q-6-18-14-4" fill="#c9a06a" ${S}/></g>`;
     if (d === 'xmas') g += SANTA(58, 72, .92);
-    else if (N) g += SANTA(58, 72, .92, '#f2a3c4', '#fff', '#fff');
+    else if (P && w !== 'rain') g += SANTA(58, 72, .92, '#f2a3c4', '#fff', '#fff');
     if (d === 'nation') g += `<path d="M101 140V96" stroke="#8a6a3a" stroke-width="2.6" stroke-linecap="round"/>${FLAG(102, 97, .3)}`;
     if (d === 'jijeok') g += `<path d="M30 76q2-30 30-30q28 0 30 30z" fill="#f2c12e" stroke="${K}" stroke-width="2.5"/><rect x="24" y="72" width="72" height="8" rx="4" fill="#f2c12e" stroke="${K}" stroke-width="2.5"/><path d="M60 47v25" stroke="${K}" stroke-width="2"/>`;
     if (w === 'snow') g += `<path d="M34 92q26-34 52 0" fill="none" ${S}/><circle cx="34" cy="94" r="9" fill="#f2b33d" stroke="${K}" stroke-width="2.5"/><circle cx="86" cy="94" r="9" fill="#f2b33d" stroke="${K}" stroke-width="2.5"/>`;
