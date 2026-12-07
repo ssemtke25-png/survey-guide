@@ -11,7 +11,7 @@ const st=document.createElement('style');st.textContent=`
 .rvv{flex:1;position:relative;background:#eef0f3}
 .rvm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#444;font-size:15px;line-height:1.6;padding:16px}.rvm small{color:#777;font-size:13px}
 .rvn{font-size:12px;color:#777;padding:5px 12px}
-.rvrs{position:absolute;left:0;bottom:0;width:22px;height:22px;cursor:nesw-resize;z-index:5;touch-action:none;background:linear-gradient(45deg,transparent 0 30%,#999 30% 36%,transparent 36% 52%,#999 52% 58%,transparent 58% 74%,#999 74% 80%,transparent 80%)}.rvrs:hover{background-color:#eef0f3}.rvp .rvn{padding-left:26px}.rvp.big .rvrs{display:none}
+.rvrs{position:absolute;left:0;bottom:0;width:22px;height:22px;cursor:nesw-resize;z-index:5;touch-action:none;background:linear-gradient(45deg,transparent 0 30%,#999 30% 36%,transparent 36% 52%,#999 52% 58%,transparent 58% 74%,#999 74% 80%,transparent 80%)}.rvrs:hover{background-color:#eef0f3}.rvp .rvn{padding-left:26px}.rvp.big .rvrs{display:none}@media (min-width:861px){.rvh{cursor:move;touch-action:none}.rvp.big .rvh{cursor:default}}.rvp.drg{user-select:none}.rvp.drg .rvv{pointer-events:none}
 .rvlb{background:#e60012;color:#fff;font-weight:800;font-size:15px;padding:5px 11px;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
 .rvp.big{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important}.rvp.big .rvn{display:none}
 @media (max-width:860px){.rvrs{display:none}.rvp .rvn{padding-left:12px}.rvp{left:0;right:0;top:auto;bottom:0;width:auto;height:62dvh;border-radius:14px 14px 0 0}.rvh a{font-size:12px}.rvn{display:none}}
@@ -22,19 +22,21 @@ const big=()=>{if(!box)return;const b=box.classList.toggle('big');if(b){box.data
 const brg=(a,b)=>{const y=(b.getLng()-a.getLng())*Math.cos(a.getLat()*Math.PI/180),x=b.getLat()-a.getLat();return(Math.atan2(y,x)*180/Math.PI+360)%360};
 const relay=()=>{try{rvo&&rvo.relayout()}catch(e){}};
 const pc=()=>matchMedia('(min-width:861px)').matches&&!matchMedia('(max-height:520px) and (orientation:landscape)').matches;
-function rsz(b){let sz=null;try{sz=JSON.parse(localStorage.getItem('sg_rvsz')||'null')}catch(e){}
-  const fit=(w,h)=>{b.style.width=Math.max(320,Math.min(w,innerWidth-32))+'px';b.style.height=Math.max(240,Math.min(h,innerHeight-90))+'px'};
-  if(sz&&pc())fit(sz[0],sz[1]);
-  let raf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(relay)}).observe(b);
-  const h=b.querySelector('.rvrs');h.addEventListener('pointerdown',e=>{if(!pc())return;e.preventDefault();h.setPointerCapture(e.pointerId);
-    const r=b.getBoundingClientRect(),x0=e.clientX,y0=e.clientY;
-    const mv=ev=>fit(r.width+(x0-ev.clientX),r.height+(ev.clientY-y0));
-    const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);try{localStorage.setItem('sg_rvsz',JSON.stringify([parseInt(b.style.width),parseInt(b.style.height)]))}catch(e){}};
-    h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
+function rsz(b){let raf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(relay)}).observe(b);
+  if(!pc())return;let sz=null;try{sz=JSON.parse(localStorage.getItem('sg_rvsz')||'null')}catch(e){}
+  let w=sz?+sz[0]:Math.min(640,innerWidth*.45),h=sz?+sz[1]:Math.min(460,innerHeight-220),l=sz&&sz[2]!=null?+sz[2]:16,t=sz&&sz[3]!=null?+sz[3]:170;
+  const put=()=>{w=Math.max(320,Math.min(w,innerWidth-16));h=Math.max(240,Math.min(h,innerHeight-16));l=Math.max(-w+120,Math.min(l,innerWidth-120));t=Math.max(0,Math.min(t,innerHeight-50));Object.assign(b.style,{left:l+'px',top:t+'px',right:'auto',bottom:'auto',width:w+'px',height:h+'px'})};put();
+  const save=()=>{try{localStorage.setItem('sg_rvsz',JSON.stringify([w,h,l,t]))}catch(e){}};
+  const drag=(el,fn)=>el.addEventListener('pointerdown',e=>{if(!pc()||b.classList.contains('big')||e.button||e.target.closest('a,button'))return;e.preventDefault();el.setPointerCapture(e.pointerId);const s={x:e.clientX,y:e.clientY,w,h,l,t};
+    const mv=ev=>{fn(s,ev.clientX-s.x,ev.clientY-s.y);put()};
+    const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);b.classList.remove('drg');save()};
+    b.classList.add('drg');el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)});
+  drag(b.querySelector('.rvrs'),(s,dx,dy)=>{w=Math.max(320,s.w-dx);l=s.l+s.w-w;h=s.h+dy});
+  drag(b.querySelector('.rvh'),(s,dx,dy)=>{l=s.l+dx;t=s.t+dy})}
 function open(lat,lng,href,title,lb){close();
   box=document.createElement('div');box.className='rvp';box.setAttribute('role','dialog');box.setAttribute('aria-label','로드뷰');
   box.innerHTML='<div class="rvh"><b>📷 로드뷰</b><span></span><a target="_blank" rel="noopener">카카오맵에서 ↗</a><button type="button" class="rvz" title="크게 보기" aria-label="크게 보기">⛶</button><button type="button" class="rvx" aria-label="로드뷰 닫기">✕</button></div><div class="rvv"><div class="rvm">불러오는 중…</div></div><div class="rvn">촬영할 때 모습이라 지금과 다를 수 있어요</div>';
-  box.insertAdjacentHTML('beforeend','<div class="rvrs" title="끌어서 크기 조절" aria-hidden="true"></div>');rsz(box);
+  box.insertAdjacentHTML('beforeend','<div class="rvrs" title="끌어서 크기 조절 (위쪽 띠를 끌면 창이 옮겨져요)" aria-hidden="true"></div>');rsz(box);
   box.querySelector('span').textContent=title||'';box.querySelector('a').href=href;box.querySelector('.rvx').onclick=close;box.querySelector('.rvz').onclick=big;
   document.body.appendChild(box);const me=box,v=box.querySelector('.rvv');
   const msg=h=>{if(me===box)v.innerHTML='<div class="rvm">'+h+'</div>'};
