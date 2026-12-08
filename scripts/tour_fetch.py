@@ -144,7 +144,7 @@ def fill_overview(db):
             items, _ = call('detailIntro', contentId=cid, contentTypeId=v['ty'])
             v['u'] = intro(items[0], v['ty']) if items else {}; v['ud'] = 1
         n += 1; fill_overview.n = n
-        time.sleep(0.1)
+        time.sleep(0.03)
     return n
 
 def write_grid(db):
