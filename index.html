@@ -291,7 +291,8 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
       <button class="fab alt ov" id="bMkt" type="button" aria-pressed="false">전통시장</button>
       <button class="fab alt ov" id="bCctv" type="button" aria-pressed="false">CCTV</button>
       <button class="fab alt ov" id="bMeas" type="button" aria-pressed="false">재기</button>
-      <button class="fab alt" id="bLayer" type="button">위성</button>
+      <button class="fab alt ov" id="bTransit" type="button" aria-pressed="false">대중교통</button>
+      <button class="fab alt" id="bLayer" type="button" hidden style="display:none">위성</button>
       <button class="fab" id="bMe" type="button">내 위치</button>
     </div>
   </div>
@@ -1561,12 +1562,12 @@ fetch('data/verify/status.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).
 <script>if(window.SCHOOL&&window.__map)window.__sch=SCHOOL.layer(window.__map,null,{on:true});
 if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:false,tip:t=>{try{tip(t)}catch(e){}}})}</script>
 <script>
-// 켜고 끈 것 기억 : 지도 버튼(용도지역·도시계획·지번·전통시장·CCTV)과 위성/일반을 이 브라우저에 적어 두고 다음에 그대로
-(()=>{const ID=['bUse','bPlan','bDrone','bJibun','bMkt'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+// 켜고 끈 것 기억 : 지도 버튼(용도지역·도시계획·드론·지번·전통시장·대중교통)을 이 브라우저에 적어 두고 다음에 그대로
+(()=>{const ID=['bUse','bPlan','bDrone','bJibun','bMkt','bTransit'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
   const $b=id=>document.getElementById(id),on=id=>$b(id)&&$b(id).getAttribute('aria-pressed')==='true',sat=()=>$b('bLayer')&&$b('bLayer').textContent.trim()==='일반';
   const save=()=>{const o={};ID.forEach(id=>{if($b(id)&&!$b(id).hidden)o[id]=on(id)});if($b('bLayer'))o.sat=sat();T=o;try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
   let restoring=true;
-  setTimeout(()=>{ID.forEach(id=>{const b=$b(id);if(b&&!b.hidden&&id in T&&T[id]!==on(id))b.click()});if('sat' in T&&T.sat!==sat()&&$b('bLayer'))$b('bLayer').click();restoring=false},600);
+  setTimeout(()=>{ID.forEach(id=>{const b=$b(id);if(b&&!b.hidden&&id in T&&T[id]!==on(id))b.click()});restoring=false},600);
   [...ID,'bLayer'].forEach(id=>{const b=$b(id);if(b)b.addEventListener('click',()=>{if(!restoring)setTimeout(save,0)})})})();
 </script>
 <script>
@@ -1593,5 +1594,6 @@ setTimeout(()=>{const t=document.createElement('div');t.className='smtip';t.setA
   b.parentNode.appendChild(t);setTimeout(()=>{if(t.isConnected){t.remove();done()}},15000)},1500)})();
 </script>
 <script src="rv.js"></script>
+<script src="transit.js"></script>
 </body>
 </html>
