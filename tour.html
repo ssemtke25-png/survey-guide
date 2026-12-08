@@ -570,20 +570,27 @@ draw()})();
   chips().forEach(b=>b.addEventListener('click',()=>setTimeout(save,0)))})();
 </script>
 <script>
-// 왜가리가 지도 왼쪽에서 날아와 안내 칸에 앉음 : PC에서만 · 관광 탭 들어올 때 한 번 · '움직임 줄이기'면 안 날고 앉아만 있음
-(function(){const M=window.MASCOT;if(!M||!M.heronFly)return;
-  const pc=matchMedia('(min-width:861px) and (hover:hover) and (pointer:fine)').matches,rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!pc||rm)return;
-  setTimeout(()=>{const t=document.querySelector('#guide .hrn'),mp=document.getElementById('map');if(!t||!mp||document.body.classList.contains('sideoff'))return;
-    const a=mp.getBoundingClientRect(),b=t.getBoundingClientRect();if(!b.width||b.bottom<0||b.top>innerHeight)return;
-    t.style.visibility='hidden';
+// 왜가리가 지도 왼쪽에서 날아와 안내 칸에 앉음 : PC에서만 · 관광 탭에 들어올 때마다 (1분 안에 또 오면 쉼) · '움직임 줄이기'면 안 날음
+//   안내 칸이 접혀 있거나 화면 밖이면 지도 위를 가로질러 날아가기만 함
+(function(){const M=window.MASCOT;if(!M||!M.heronFly)return;let busy=false,lastT=0;
+  function fly(){const pc=matchMedia('(min-width:861px) and (hover:hover) and (pointer:fine)').matches,rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!pc||rm||busy||Date.now()-lastT<60000)return;const mp=document.getElementById('map');if(!mp)return;
+    const a=mp.getBoundingClientRect();if(!a.width||!a.height)return;
+    const t=document.querySelector('#guide .hrn'),b=t&&!document.body.classList.contains('sideoff')?t.getBoundingClientRect():null,sit=!!(b&&b.width&&b.top>=0&&b.bottom<=innerHeight);
+    busy=true;lastT=Date.now();if(sit)t.style.visibility='hidden';
     const W=130,f=document.createElement('div');f.style.cssText=`position:fixed;left:0;top:0;width:${W}px;z-index:1200;pointer-events:none;will-change:transform`;
     const U=M.heronFly(1),D=M.heronFly(0);let k=0;f.innerHTML=U;document.body.appendChild(f);
     const fl=setInterval(()=>{f.innerHTML=++k%2?D:U},170);
-    const x0=a.left-W-10,y0=a.top+a.height*.45,x1=b.left+b.width/2-W/2,y1=b.top+b.height*.25-W*.3,mx=(x0+x1)/2,my=Math.max(a.top+20,Math.min(y0,y1)-110);
-    const an=f.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${mx}px,${my}px)`,offset:.6},{transform:`translate(${x1}px,${y1}px) scale(.55)`}],{duration:4200,easing:'ease-in-out',fill:'forwards'});
-    const end=()=>{clearInterval(fl);f.remove();const h=document.querySelector('#guide .hrn');if(h){h.style.visibility='';h.classList.add('land')}};
-    an.onfinish=end;an.oncancel=end},900);
+    const x0=a.left-W-10,y0=a.top+a.height*.45;let K;
+    if(sit){const x1=b.left+b.width/2-W/2,y1=b.top+b.height*.25-W*.3,mx=(x0+x1)/2,my=Math.max(a.top+20,Math.min(y0,y1)-110);
+      K=[{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${mx}px,${my}px)`,offset:.6},{transform:`translate(${x1}px,${y1}px) scale(.55)`}]}
+    else{const x1=a.right+10,mx=(x0+x1)/2,my=Math.max(a.top+20,y0-120);
+      K=[{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${mx}px,${my}px)`,offset:.5},{transform:`translate(${x1}px,${y0-40}px)`}]}
+    const an=f.animate(K,{duration:sit?4200:5200,easing:'ease-in-out',fill:'forwards'});
+    const end=()=>{clearInterval(fl);f.remove();busy=false;const h=document.querySelector('#guide .hrn');if(h&&sit){h.style.visibility='';h.classList.remove('land');void h.offsetWidth;h.classList.add('land')}};
+    an.onfinish=end;an.oncancel=end}
+  window.__heron=()=>setTimeout(fly,350);   // 내 땅 화면에서 관광 탭을 다시 열 때 부름
+  setTimeout(()=>{if(!document.hidden&&innerWidth>0)fly()},900);
 })();
 </script>
 <script src="sig.js"></script>

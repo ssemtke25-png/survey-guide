@@ -1512,6 +1512,7 @@ const PAGEV='185';
       const at=v==='tour'&&last==='land'&&window.__tourAt?window.__tourAt:(P.at||here());window.__tourAt=null;go(v,at)}
     last=v;[...bar.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
     for(const k in F)F[k].hidden=k!==v;
+    if(v==='tour'){try{const w=F.tour.contentWindow;w&&w.__heron&&w.__heron()}catch(e){}}   // 다시 들어오면 왜가리가 또 날아옴
     if(v==='land'&&window.__map)setTimeout(()=>window.__map.invalidateSize(),0)};
   bar.onclick=e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)};window.__showTab=show})();
 </script>
