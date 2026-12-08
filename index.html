@@ -1177,8 +1177,10 @@ async function ledger(p){
   const job1=ned('ladfrlList',{pnu}).then(d=>{const it=deep(d,'lndpclAr')[0];if(!it||!same())throw 0;
       const a=parseFloat(it.lndpclAr);if(a>0){S.area=Math.round(a*10)/10;p.ar=S.area;S.partsEdited=false;p.areaSrc='대장'}
       if(it.lndcgrCodeNm)p.jimok=it.lndcgrCodeNm;
-      console.log('토지임야정보',it);
-      {let o=it.posesnSeCodeNm;if(!o)for(const [kk,v] of Object.entries(it))if(/posesn|ownr|owner/i.test(kk)&&/Nm$/i.test(kk)&&v){o=v;break}if(o)p.own=String(o).trim()}
+      console.log('토지임야정보 '+JSON.stringify(it));
+      {let o=it.posesnSeCodeNm;if(!o)for(const [kk,v] of Object.entries(it))if(/posesn|ownr|owner/i.test(kk)&&/Nm$/i.test(kk)&&v){o=v;break}
+       const cn=parseInt(it.cnrsPsnCo,10);   // 공유인수 : 아파트처럼 여러 사람이 나눠 가진 땅은 소유 구분이 비어 올 때가 있어 사람 수로 보여 줌
+       if(o)p.own=String(o).trim()+(cn>1?` (공유 ${cn.toLocaleString()}명)`:'');else if(cn>1)p.own=`공유 ${cn.toLocaleString()}명`}
       for(const [kk,v] of Object.entries(it)){if(/sc|scl|scale|축척/i.test(kk)&&v!=null&&String(v).trim()&&!/code$/i.test(kk)){p.scale=String(v).trim();break}}
       if(!p.scale)for(const [kk,v] of Object.entries(it)){if(/sc|scl|scale/i.test(kk)&&v!=null&&String(v).trim()){p.scale=String(v).trim();break}}
       if(p.scale&&/수치|없음|좌표|^0+$/.test(p.scale)&&S.land!=='임야'){S.land='수치';p.autoLand=true}}).catch(()=>{if(same())p.areaSrc='지도'});
