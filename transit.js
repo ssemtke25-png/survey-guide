@@ -5,13 +5,14 @@
 const map=window.__map,btn=document.getElementById('bTransit');if(!map||!btn)return;
 const MINZ=16,CS=0.05,esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st=document.createElement('style');st.textContent=`
-.trp{font-size:13px;min-width:230px;max-width:280px}.trp b.tn{font-size:15px}.trp .tk{color:#008a17;font-size:12px;font-weight:700;margin-left:4px}.trp .tk.sub{color:#0e3d7e}.trp .trs{color:#555;margin-top:4px;line-height:1.45}
+.trp{font-size:13px}.trp b.tn{font-size:15px}.trp .tk{color:#008a17;font-size:12px;font-weight:700;margin-left:4px}.trp .tk.sub{color:#0e3d7e}.trp .trs{color:#555;margin-top:4px;line-height:1.45}
 .arv{margin-top:8px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:13px}.arh{display:flex;align-items:center;gap:6px;margin-bottom:4px}.arh small{color:#888;flex:1}.arvr{border:1px solid #cfd4dc;background:#fff;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:14px;line-height:1;padding:0}.arvr.spin{animation:arsp 1s linear infinite}@keyframes arsp{to{transform:rotate(360deg)}}
-.arl{list-style:none;margin:0;padding:0}.arl li{display:flex;align-items:baseline;gap:6px;padding:4px 0;border-bottom:1px dashed #eceef2}.arl li:last-child{border-bottom:0}.arl .bn{font-weight:800;color:#008a17;min-width:36px}.arl .bt{color:#8a8f98;font-size:11px}.arl .bw{margin-left:auto;text-align:right;white-space:nowrap}.arl .bw em{font-style:normal;font-weight:800;color:#1b2340}.arl .bw em.soon{color:#e03131}.arl li.off .bn{color:#9aa0a8}.arl li.off .bw{color:#aab0b8;font-size:12px}
+.arl{list-style:none;margin:0;padding:0}.arl li{display:flex;align-items:baseline;gap:6px;padding:4px 0;border-bottom:1px dashed #eceef2}.arl li:last-child{border-bottom:0}.arl .bn{font-weight:800;color:#008a17;min-width:36px}.arl .bt{color:#8a8f98;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.arl .bw{margin-left:auto;text-align:right;white-space:nowrap}.arl .bw em{font-style:normal;font-weight:800;color:#1b2340}.arl .bw em.soon{color:#e03131}.arl li.off .bn{color:#9aa0a8}.arl li.off .bw{color:#aab0b8;font-size:12px}
 .trpm span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid;font-size:14px;line-height:1;box-shadow:0 1px 5px rgba(0,0,0,.45);box-sizing:border-box}.trpm.s span{width:30px;height:30px;font-size:16px}
 .arvm{border:0;background:none;color:#1a5fd0;font-weight:700;cursor:pointer;padding:4px 0;font-size:12px}.arx{margin:4px 0;color:#666}.arvn{color:#999;font-size:11px;display:block;margin-top:2px}`;
 document.head.appendChild(st);
 const IB=L.divIcon({className:'trpm',iconSize:[26,26],iconAnchor:[13,13],html:'<span style="border-color:#008a17">🚌</span>'}),IS=L.divIcon({className:'trpm s',iconSize:[30,30],iconAnchor:[15,15],html:'<span style="border-color:#0e3d7e">🚇</span>'}),G=L.layerGroup(),cells={},drawn=new Set();let on=false,SUB=null,told=false;
+const MOB=()=>matchMedia('(max-width:860px),(max-height:520px)').matches;   // 휴대폰 : 말풍선을 오른쪽 지도 단추 왼편에 맞춤
 const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 // 버스 : [이름, 경도, 위도, 노선(' · '), 정류장ID('|'), 도시코드('|')]
 function busPop(r){const AR=!!(r[4]&&r[5]&&window.BUS_URL),rs=r[3]?r[3].split(' · '):[];
@@ -20,14 +21,14 @@ function busPop(r){const AR=!!(r[4]&&r[5]&&window.BUS_URL),rs=r[3]?r[3].split(' 
     +(AR?'<div class="arv"><div class="arh"><b>🚌 실시간 도착</b><small>불러오는 중…</small></div></div>':'')+'</div>'}
 function addBus(r){const k='b'+r[1]+','+r[2]+r[0];if(drawn.has(k))return;drawn.add(k);
   const m=L.marker([r[2],r[1]],{icon:IB,keyboard:false});
-  m.bindTooltip(esc(r[0]),{direction:'top',offset:[0,-4]});
+  if(!MOB())m.bindTooltip(esc(r[0]),{direction:'top',offset:[0,-4]});
   m.on('click',()=>{const pb=document.createElement('div');pb.innerHTML=busPop(r);   // 요소로 넣어야 pp.update() 때 내용이 처음 글로 되돌아가지 않음
-    const pp=L.popup({maxWidth:300,autoPanPadding:[20,20],offset:[0,-6]}).setLatLng([r[2],r[1]]).setContent(pb).openOn(map);
+    const pp=L.popup(MOB()?{maxWidth:innerWidth-180,minWidth:Math.min(200,innerWidth-180),autoPanPaddingTopLeft:[12,80],autoPanPaddingBottomRight:[118,20],offset:[0,-6]}:{maxWidth:300,autoPanPadding:[20,20],offset:[0,-6]}).setLatLng([r[2],r[1]]).setContent(pb).openOn(map);
     const el=pb.querySelector('.arv');if(el)arv(r,el,pp)});
   G.addLayer(m)}
 function addSub(s){const k='s'+s.n;if(drawn.has(k))return;drawn.add(k);
   const m=L.marker([s.y,s.x],{icon:IS,keyboard:false,zIndexOffset:500});
-  m.bindTooltip('🚇 '+esc(s.n),{direction:'top',offset:[0,-6]});
+  if(!MOB())m.bindTooltip('🚇 '+esc(s.n),{direction:'top',offset:[0,-6]});
   m.bindPopup(`<div class="trp"><b class="tn">${esc(s.n)}</b><span class="tk sub">🚇 전철역</span>${s.l?`<div class="trs">${esc(s.l)}</div>`:''}</div>`);
   G.addLayer(m)}
 // 실시간 도착 : 생활 탭과 같은 모양 (노선 하나에 한 줄 · 오는 노선이 위)
@@ -43,7 +44,8 @@ async function arv(r,el,pp){const I=String(r[4]).split('|'),C=String(r[5]).split
   for(const b of A){const k=key(b.no),hit=R.find(x=>x.k===k);if(used.has(k)){const pr=rows.find(x=>x.k===k);if(pr&&!pr.nx)pr.nx=b;continue}used.add(k);rows.push({k,no:hit?hit.no:b.no,ty:hit?hit.ty:(b.tp||'').replace(/버스$/,''),b})}
   for(const x of R)if(!used.has(x.k)){used.add(x.k);rows.push({k:x.k,no:x.no,ty:x.ty})}
   const when=b=>b.t<60?'<em class="soon">곧 도착</em>':`<em>${Math.round(b.t/60)}분</em>${b.n?` · ${b.n}정류장 전`:''}`;
-  const line=x=>`<li${x.b?'':' class="off"'}><span class="bn">${esc(x.no)}</span>${x.ty?`<small class="bt">${esc(x.ty)}</small>`:''}<span class="bw">${x.b?when(x.b)+(x.nx?`<small> · 다음 ${Math.max(1,Math.round(x.nx.t/60))}분</small>`:''):'도착 정보 없음'}</span></li>`;
+  const line=x=>{const m=String(x.no).match(/^([^\[]+)\[(.+)\]$/),no=m?m[1]:x.no,sub=[x.ty,m&&m[2]].filter(Boolean).join(' · ');   // 401[농성동맞춤노선(평일,오전)] → 번호는 크게, 괄호 안은 작게
+    return `<li${x.b?'':' class="off"'}><span class="bn">${esc(no)}</span>${sub?`<small class="bt">${esc(sub)}</small>`:''}<span class="bw">${x.b?when(x.b)+(x.nx?`<small> · 다음 ${Math.max(1,Math.round(x.nx.t/60))}분</small>`:''):'도착 정보 없음'}</span></li>`};
   const N=8,more=rows.length-N;
   el.innerHTML=`<div class="arh"><b>🚌 실시간 도착</b><small>${tm} 기준</small><button type="button" class="arvr" title="다시 보기" aria-label="다시 보기">↻</button></div>`
     +(bad?'<p class="arx">실시간 정보를 받지 못했어요</p>':rows.length?`<ul class="arl">${rows.slice(0,N).map(line).join('')}</ul>`+(more>0?`<ul class="arl arm" hidden>${rows.slice(N).map(line).join('')}</ul><button type="button" class="arvm">노선 ${more}개 더 보기 ▾</button>`:''):'<p class="arx">지금 오고 있는 버스 정보가 없어요</p>')
