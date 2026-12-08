@@ -1,0 +1,34 @@
+name: 드론 비행 구역 모으기
+on:
+  schedule:
+    - cron: '27 0 2 * *'    # 매달 2일 오전 9시 27분(한국시간) · 공역은 잘 안 바뀜
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: airspace
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RELAY_URL: ${{ secrets.RELAY_URL }}         # 서울 중계소 (브이월드가 해외 서버를 막아서)
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 공역 받기
+        run: python scripts/airspace_fetch.py
+      - name: 저장
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/airspace.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "드론 비행 구역 갱신 $(date +%Y-%m-%d)"
+          git pull --rebase -q
+          git push -q
