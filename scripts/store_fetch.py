@@ -166,6 +166,7 @@ def from_file():
         for r in rows:
             if len(r) > 4 and r[3] and r[4] and '|' not in str(r[3]): pc.setdefault(str(r[3])[:3], Counter())[str(r[4])] += 1
         PC = {k: v.most_common(1)[0][0] for k, v in pc.items() if v.most_common(1)[0][1] >= 0.98 * sum(v.values())}   # 여러 도시가 같이 쓰는 앞글자(TSB·GGB 등)는 빼고
+        out = []
         for r in rows:
             o = [r[0], r[1], r[2]]
             if len(r) > 3 and RT:
@@ -178,7 +179,33 @@ def from_file():
                 if len(o) == 3: o.append('')
                 ids = str(r[3]).split('|'); cs = [PC.get(i[:3], str(r[4])) for i in ids]
                 o += [str(r[3]), '|'.join(cs) if len(set(cs)) > 1 else cs[0]]   # 도시코드도 ID 순서대로 ('|'), 모두 같으면 하나만
-            cells.setdefault(cell(r[1], r[2]), []).append(o)
+            out.append(o)
+        # 같은 이름 정류장이 40m 안에 다른 도시 자료로 따로 있으면(대구·칠곡처럼 두 도시 자료에 같은 정류장이 각각 들어 있음) 하나로 합침 · 같은 도시 안의 길 건너 정류장은 그대로 둠 : 노선·ID·도시코드를 모음
+        import math
+        byn, merged = {}, 0
+        for o in out:
+            near = None
+            for q in byn.get(o[0], ()):
+                if abs(q[2] - o[2]) < 0.0005 and not (set(str(q[5]).split('|')) & set(str(o[5]).split('|')) if len(q) > 5 and len(o) > 5 else True) and math.hypot((q[1] - o[1]) * 88000, (q[2] - o[2]) * 111000) < 40: near = q; break
+            if not near: byn.setdefault(o[0], []).append(o); continue
+            merged += 1
+            if len(o) > 3 and o[3]:
+                ns = [n for n in (near[3].split(' · ') if len(near) > 3 and near[3] else [])]
+                for n in o[3].split(' · '):
+                    if n not in ns: ns.append(n)
+                if len(near) == 3: near.append('')
+                near[3] = ' · '.join(ns)
+            if len(o) > 5:
+                if len(near) == 3: near.append('')
+                if len(near) == 4: near += ['', '']
+                I = [i for i in near[4].split('|') if i]; C = near[5].split('|') if near[5] else []
+                C = C + [C[0]] * (len(I) - len(C)) if C else []
+                oc = o[5].split('|')
+                for k, i in enumerate(o[4].split('|')):
+                    if i and i not in I: I.append(i); C.append(oc[k] if k < len(oc) else oc[0])
+                near[4] = '|'.join(I); near[5] = '|'.join(C) if len(set(C)) > 1 else (C[0] if C else '')
+        for o in [q for v in byn.values() for q in v]: cells.setdefault(cell(o[1], o[2]), []).append(o)
+        print(f'같은 자리 같은 이름이라 합친 정류장 {merged:,}곳')
         if RT: print(f'버스 번호가 붙은 정류장 {withr:,}곳')
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')
 
