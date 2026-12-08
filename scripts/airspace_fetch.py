@@ -7,8 +7,7 @@ from verify import KEY, DOMAIN   # config.js 의 브이월드 키·도메인을 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'data', 'airspace.json')
-LAYERS = [('LT_C_AISPRHC', '비행금지구역'), ('LT_C_AISRESC', '비행제한구역'), ('LT_C_AISCTRC', '관제권'), ('LT_C_AISDNGC', '위험구역'),
-          ('LT_C_AISALTC', '경계구역'), ('LT_C_AISATZC', '비행장교통구역'), ('LT_C_AISUAC', '초경량비행장치공역'), ('LT_C_AISFLDC', '경량항공기 이착륙장')]
+LAYERS = [('LT_C_AISPRHC', '비행금지구역'), ('LT_C_AISRESC', '비행제한구역'), ('LT_C_AISCTRC', '관제권')]
 BOX = 'BOX(124.0,32.8,132.2,39.0)'
 
 

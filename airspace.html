@@ -13,7 +13,7 @@ small{color:#666}</style></head><body>
 <script src="config.js"></script>
 <script>
 const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;
-const LAYERS=[['LT_C_AISPRHC','비행금지구역'],['LT_C_AISRESC','비행제한구역'],['LT_C_AISCTRC','관제권'],['LT_C_AISDNGC','위험구역'],['LT_C_AISALTC','경계구역'],['LT_C_AISATZC','비행장교통구역'],['LT_C_AISUAC','초경량비행장치공역'],['LT_C_AISFLDC','경량항공기 이착륙장']];
+const LAYERS=[['LT_C_AISPRHC','비행금지구역'],['LT_C_AISRESC','비행제한구역'],['LT_C_AISCTRC','관제권']];
 const log=t=>{const l=document.getElementById('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
 let seq=0;
 function vw(params,ms=20000){return new Promise((res,rej)=>{const cb='__as'+(++seq),s=document.createElement('script');
