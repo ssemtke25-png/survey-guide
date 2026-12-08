@@ -1,0 +1,41 @@
+name: 지방 도시철도 시간표 모으기
+# 부산·대구·대전·광주 도시철도와 부산김해경전철 역별 시간표 (국토부 TAGO 지하철정보)
+# 하루 900번씩 받고, 다 받을 때까지 이틀쯤 이어서 돌아요. 다 받은 뒤에는 한 달에 한 번 새로 받아요.
+on:
+  schedule:
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: 'yes 면 처음부터 새로 받기'
+        default: 'no'
+permissions:
+  contents: write
+concurrency:
+  group: subway-tt
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUNBUFFERED: '1'
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      SUBWAY_BUDGET: '900'
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 새로 받기 준비 (매달 1일 또는 fresh=yes)
+        run: |
+          if [ "${{ github.event.inputs.fresh }}" = "yes" ] || [ "$(TZ=Asia/Seoul date +%d)" = "01" ]; then rm -f data/life/stt/_state.json; echo '처음부터 새로 받아요'; fi
+      - name: 시간표 받기
+        run: python scripts/subway_tt_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py subway
