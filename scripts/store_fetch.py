@@ -168,6 +168,9 @@ def from_file():
                     for n in (RT.get(i) or '').split(' · '):
                         if n and n not in ns: ns.append(n)
                 if ns: o.append(' · '.join(ns)); withr += 1
+            if len(r) > 4 and r[3] and r[4]:   # 실시간 도착용 : [이름, 경도, 위도, 버스번호('' 가능), 정류장ID('|'로 여럿), 도시코드]
+                if len(o) == 3: o.append('')
+                o += [str(r[3]), str(r[4])]
             cells.setdefault(cell(r[1], r[2]), []).append(o)
         if RT: print(f'버스 번호가 붙은 정류장 {withr:,}곳')
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')

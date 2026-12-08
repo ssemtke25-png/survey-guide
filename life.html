@@ -82,6 +82,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
 .lfw svg{width:40px;height:auto;vertical-align:middle;transform-origin:50% 90%;animation:lsway 1.4s ease-in-out infinite}@keyframes lsway{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
 @media (prefers-reduced-motion:reduce){.kld svg,.lfw svg{animation:none}}
 .leaflet-container a.leaflet-popup-close-button{width:34px;height:34px;font:28px/32px Tahoma,Verdana,sans-serif;color:#555}.leaflet-container a.leaflet-popup-close-button:hover{color:#111;background:#f1f3f8;border-radius:0 12px 0 10px}.leaflet-popup-content{margin-right:36px}
+.arv{margin-top:7px;padding-top:7px;border-top:1px solid #e5e7eb;font-size:13px;line-height:1.75}.arv .bn{display:inline-block;min-width:46px;font-weight:800;color:#008a17}.arvr{border:1px solid #cfd4dc;background:#fff;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:12px;margin-top:3px}.arvn{color:#888}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
 <script>window.__T=(n,d)=>{try{if(window.umami)umami.track(n,d)}catch(e){}}</script>
@@ -153,7 +154,7 @@ async function run(la,lo){S.at=[la,lo];if(window.MASCOT&&MASCOT.tree)$('where').
   const res={};KD.forEach(k=>res[k[0]]=[]);
   // 같은 이름이 30m 안에 겹치면 하나로 (자료에 중복 등록된 가게)
   const sd=new Set();for(const r of st){const d=dist(la,lo,r[3],r[2]);if(d>S.r||!res[r[1]])continue;const k=r[1]+r[0]+Math.round(r[2]*3000)+'_'+Math.round(r[3]*3000);if(sd.has(k))continue;sd.add(k);res[r[1]].push({n:r[0],x:r[2],y:r[3],d,t:r[4]||'',s:r[5]||''})}
-  const bs=new Map();for(const r of bu){const d=dist(la,lo,r[2],r[1]);if(d<=S.r){const k=r[0]+Math.round(d/30);if(bs.has(k)){const o=bs.get(k);if(r[3])o.s=[...new Set([...(o.s?o.s.split(' · '):[]),...r[3].split(' · ')])].join(' · ');continue}const o={n:r[0],x:r[1],y:r[2],d,s:r[3]||''};bs.set(k,o);res.bus.push(o)}}
+  const bs=new Map();for(const r of bu){const d=dist(la,lo,r[2],r[1]);if(d<=S.r){const k=r[0]+Math.round(d/30);if(bs.has(k)){const o=bs.get(k);if(r[3])o.s=[...new Set([...(o.s?o.s.split(' · '):[]),...r[3].split(' · ')])].join(' · ');if(r[4]&&(!o.c||o.c===r[5])){o.c=r[5];o.id=[...new Set([...(o.id?o.id.split('|'):[]),...String(r[4]).split('|')])].filter(Boolean).join('|')}continue}const o={n:r[0],x:r[1],y:r[2],d,s:r[3]||'',id:r[4]?String(r[4]):'',c:r[5]?String(r[5]):''};bs.set(k,o);res.bus.push(o)}}
   for(const r of POST){const d=dist(la,lo,r[3],r[2]);if(d<=Math.max(S.r,3000))res.post.push({n:r[0],t:r[1],x:r[2],y:r[3],d,far:d>S.r})}
   for(const r of SCH){const d=dist(la,lo,r[3],r[2]);if(d<=Math.max(S.r,3000))res.school.push({n:r[0],s:r[1]+'·'+r[4],g:r[1][0],x:r[2],y:r[3],d,far:d>S.r})}
   for(const r of POI){if(!res[r[1]])continue;const d=dist(la,lo,r[3],r[2]);if(d<=Math.max(S.r,3000))res[r[1]].push({n:r[0],t:r[4],x:r[2],y:r[3],d,far:d>S.r})}
@@ -188,9 +189,19 @@ function nearHTML(){const N=S.near;if(!N)return '';const w=[],m=[],c=[],no=[];
   [w,m,c].forEach(a=>{a.sort((x,y)=>x[0]-y[0]);a.splice(0,a.length,...a.map(x=>x[1]))});
   const ln=(ic,t,a)=>a.length?`<div class="nr"><span>${ic} ${t}</span><b>${a.join(' · ')}</b></div>`:'';
   return `<h3>이 자리에서 <small>가장 가까운 곳까지 · 직선거리로 어림한 시간</small></h3><div class="near">${ln('🚶','걸어서',w)}${ln('🚶','조금 걸으면',m)}${ln('🚗','차로',c)}${no.length?`<div class="nr"><span>　</span><b style="color:var(--mut);font-weight:400">15km 안에 없음 : ${no.join(' · ')}</b></div>`:''}</div>`}
+// 버스 실시간 도착 : config.js 의 BUS_URL(서울 중계 함수 supabase/bus-arrival.ts)에 정류장ID를 물어봄 · 키는 함수 쪽에만 있음
+async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const ids=r.id.split('|').filter(Boolean).slice(0,3),hd={};
+  if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
+  const rs=await Promise.all(ids.map(id=>fetch(BUS_URL+'?city='+encodeURIComponent(r.c)+'&node='+encodeURIComponent(id),{headers:hd}).then(x=>x.json()).catch(()=>null)));
+  if(!document.body.contains(el))return;
+  const A=[],seen=new Set();rs.forEach(j=>(j&&j.list||[]).forEach(b=>{const q=b.no+'_'+b.t;if(!seen.has(q)){seen.add(q);A.push(b)}}));A.sort((a,b)=>a.t-b.t);
+  const tm=new Date().toTimeString().slice(0,5),bad=rs.every(j=>!j||j.error);
+  el.innerHTML=(bad?'🚌 실시간 도착 정보를 받지 못했어요':A.length?`<b>🚌 곧 오는 버스</b> <small>${tm} 기준</small><br>`+A.slice(0,8).map(b=>`<span class="bn">${esc(b.no)}</span>${b.t<60?'곧 도착':Math.round(b.t/60)+'분 뒤'}${b.n?` <small>(${b.n}정류장 전)</small>`:''}`).join('<br>'):`🚌 지금 오고 있는 버스 정보가 없어요 <small>${tm} 기준</small>`)
+    +'<br><button type="button" class="arvr">↻ 다시 보기</button> <small class="arvn">버스 위치로 어림한 시간이에요</small>';
+  el.querySelector('.arvr').onclick=()=>{el.textContent='🚌 불러오는 중…';pp&&pp.update();arv(r,pp)};pp&&pp.update()}
 // 팝업 : 이름·종류·전화 · 거리 · 길찾기 · 로드뷰 (목록·지도 아이콘 어디를 눌러도 같음)
-function popR(r){const k=encodeURIComponent(r.n);
-  L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?'<br><small>🚌 '+esc(r.s)+'</small>':' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a class="rvl" href="https://map.kakao.com/link/roadview/${r.y},${r.x}" data-t="${esc(r.n)}" data-lb="${esc(r.n)}">📷 로드뷰로 보기</a>`).openOn(map);
+function popR(r){const k=encodeURIComponent(r.n),AR=!!(r.id&&r.c&&window.BUS_URL);
+  const pp=L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?'<br><small>🚌 '+esc(r.s)+'</small>':' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a class="rvl" href="https://map.kakao.com/link/roadview/${r.y},${r.x}" data-t="${esc(r.n)}" data-lb="${esc(r.n)}">📷 로드뷰로 보기</a>${AR?'<div class="arv" id="arv">🚌 실시간 도착 불러오는 중…</div>':''}`).openOn(map);if(AR)arv(r,pp);
   document.querySelectorAll('.lst tr.on').forEach(t=>t.classList.remove('on'));if(r.i!=null){const t=document.querySelector(`.lst tr[data-i="${r.i}"]`);if(t)t.classList.add('on')}}
 function zoneHTML(){const Z=S.zone;if(!Z||!S.at)return '';const [la,lo]=S.at;
   if(!Z.length)return `<h3>배정 초등학교 <small>통학구역 밖이에요</small></h3><p class="znote">학구도 자료 기준이에요 · 실제 배정은 교육지원청에 꼭 확인하세요.</p>`;
