@@ -1,7 +1,7 @@
 name: 드론 비행 구역 모으기
 on:
-  schedule:
-    - cron: '27 0 2 * *'    # 매달 2일 오전 9시 27분(한국시간) · 공역은 잘 안 바뀜
+  # schedule:   # 서울 중계소에서 브이월드 공역이 502로 막혀서 잠시 끔 → 지금은 airspace.html(내 브라우저)로 모아 data/airspace.json 을 직접 올림
+  #   - cron: '27 0 2 * *'
   workflow_dispatch:
 permissions:
   contents: write
