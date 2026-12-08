@@ -1290,6 +1290,7 @@ const inGeom=(lat,lng)=>{const g=window.__geom;if(!g)return false;const P=g.type
     $('landInfo').innerHTML=infoHTML();const sd=$('side');if(sd)sd.scrollTop=0};
   map.on('moveend',()=>{if(window.__GPM)draw()})})();
 map.on('click',e=>{if(window.__meas&&window.__meas.on)return window.__meas.tap(e.latlng);if(window.__split&&window.__split.on)return window.__split.tap(e.latlng);if(window.__GPM)return window.__gpTap(e.latlng);
+  if(S.parcel&&window.__rvOpen&&__rvOpen()&&inGeom(e.latlng.lat,e.latlng.lng)){__rvMove(e.latlng);window.__T&&__T('로드뷰 자리 옮기기');return}   // 로드뷰가 열려 있으면 같은 땅 안을 눌렀을 때 그 자리 로드뷰로
   if(S.parcel&&inGeom(e.latlng.lat,e.latlng.lng)){$('bReset').click();window.__geom=null;S.deal=null;if(window.__split&&window.__split.clear)window.__split.clear();map.closePopup();window.__T&&__T('땅 선택 풀기');tip('선택을 풀었어요 · 다른 땅을 눌러 보세요');return}
   pick(e.latlng.lat,e.latlng.lng);identify(e.latlng)});
 // 겹쳐 보기를 켠 상태에서 누른 자리의 용도지역·도시계획 이름을 말풍선으로

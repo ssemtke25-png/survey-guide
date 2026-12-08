@@ -12,7 +12,7 @@ const st=document.createElement('style');st.textContent=`
 .rvm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#444;font-size:15px;line-height:1.6;padding:16px}.rvm small{color:#777;font-size:13px}
 .rvn{font-size:12px;color:#777;padding:5px 12px}
 .rvrs{position:absolute;left:0;bottom:0;width:22px;height:22px;cursor:nesw-resize;z-index:5;touch-action:none;background:linear-gradient(45deg,transparent 0 30%,#999 30% 36%,transparent 36% 52%,#999 52% 58%,transparent 58% 74%,#999 74% 80%,transparent 80%)}.rvrs:hover{background-color:#eef0f3}.rvp .rvn{padding-left:26px}.rvp.big .rvrs{display:none}@media (min-width:861px){.rvh{cursor:move;touch-action:none}.rvp.big .rvh{cursor:default}}.rvp.drg{user-select:none}.rvp.drg .rvv{pointer-events:none}
-.rvcone{pointer-events:none}.rvcone svg{transform-origin:45px 45px;transition:transform .08s linear}
+.rvcone{pointer-events:none}.rvdot{cursor:grab}.rvdot:active{cursor:grabbing}.rvdot i{position:absolute;left:6px;top:6px;width:18px;height:18px;border-radius:50%;background:#1a5fd0;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);box-sizing:border-box}.rvdot i:after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid #1a5fd0;opacity:0;animation:rvpulse 1.8s ease-out 0s 4}@keyframes rvpulse{0%{transform:scale(.5);opacity:.8}100%{transform:scale(1.3);opacity:0}}@media (prefers-reduced-motion:reduce){.rvdot i:after{animation:none}}.rvtip{font-weight:700;color:#1a5fd0}.rvp .rvn.hot{color:#1a5fd0;font-weight:700;display:block!important}.rvcone svg{transform-origin:45px 45px;transition:transform .08s linear}
 .rvlb{background:#e60012;color:#fff;font-weight:800;font-size:15px;padding:5px 11px;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
 .rvp.big{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important}.rvp.big .rvn{display:none}
 @media (max-width:860px){.rvrs{display:none}.rvp .rvn{padding-left:12px}.rvp{left:0;right:0;top:auto;bottom:0;width:auto;height:62dvh;border-radius:14px 14px 0 0}.rvh a{font-size:12px}.rvn{display:none}}
@@ -35,14 +35,31 @@ function rsz(b){let raf=0;if(window.ResizeObserver)new ResizeObserver(()=>{cance
   drag(b.querySelector('.rvrs'),(s,dx,dy)=>{w=Math.max(320,s.w-dx);l=s.l+s.w-w;h=s.h+dy});
   drag(b.querySelector('.rvh'),(s,dx,dy)=>{l=s.l+dx;t=s.t+dy})}
 // 지도 위 로드뷰 위치·보는 방향 (부채꼴) : 로드뷰를 돌리거나 옮기면 같이 움직임, 닫으면 사라짐
-let cone=null;
+let cone=null,tgt=null,aim=false,hinted=false,dragOn=false;
 const lmap=()=>window.__map||window.__lmap||window.__tmap||null;
-const coneOff=()=>{if(cone){try{cone.remove()}catch(e){}cone=null}};
+const coneOff=()=>{if(cone){try{cone.w.remove();cone.d.remove()}catch(e){}cone=null}};
+// 지도 위 카메라 : 부채꼴(보는 방향) + 파란 점(끌어서 옮길 수 있음 · 그림자·커지는 고리로 "움직일 수 있다"는 표시)
 function coneSet(rv){const m=lmap();if(!m||!window.L)return;let p,v;try{p=rv.getPosition();v=rv.getViewpoint()}catch(e){return}if(!p)return;
   const ll=[p.getLat(),p.getLng()];
-  if(!cone){cone=L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1800,icon:L.divIcon({className:'rvcone',iconSize:[90,90],iconAnchor:[45,45],html:'<svg viewBox="0 0 90 90" width="90" height="90"><path d="M45 45L24 8A42 42 0 0 1 66 8Z" fill="rgba(26,95,208,.32)" stroke="#1a5fd0" stroke-width="1.5"/><circle cx="45" cy="45" r="7" fill="#1a5fd0" stroke="#fff" stroke-width="2.5"/></svg>'})}).addTo(m)}
-  else cone.setLatLng(ll);
-  const el=cone.getElement();const sv=el&&el.querySelector('svg');if(sv)sv.style.transform='rotate('+((v&&v.pan)||0)+'deg)'}
+  if(!cone){
+    const w=L.marker(ll,{interactive:false,keyboard:false,zIndexOffset:1800,icon:L.divIcon({className:'rvcone',iconSize:[90,90],iconAnchor:[45,45],html:'<svg viewBox="0 0 90 90" width="90" height="90"><path d="M45 45L24 8A42 42 0 0 1 66 8Z" fill="rgba(26,95,208,.32)" stroke="#1a5fd0" stroke-width="1.5"/></svg>'})}).addTo(m);
+    const d=L.marker(ll,{draggable:true,keyboard:false,zIndexOffset:1900,title:'끌어서 옮기면 그 자리 로드뷰로 가요',icon:L.divIcon({className:'rvdot',iconSize:[30,30],iconAnchor:[15,15],html:'<i></i>'})}).addTo(m);
+    d.on('dragstart',()=>{dragOn=true;d.closeTooltip&&d.unbindTooltip();hinted=true;try{localStorage.setItem('sg_rvdrag','1')}catch(e){}});
+    d.on('drag',e=>w.setLatLng(e.target.getLatLng()));
+    d.on('dragend',e=>{dragOn=false;moveTo(e.target.getLatLng())});
+    cone={w,d};
+    let seen=hinted;try{seen=seen||localStorage.getItem('sg_rvdrag')==='1'}catch(e){}
+    if(!seen){hinted=true;d.bindTooltip('끌어서 옮겨 보세요',{permanent:true,direction:'right',offset:[14,0],className:'rvtip'}).openTooltip();setTimeout(()=>{try{d.unbindTooltip()}catch(e){}},7000)}
+  }else if(!dragOn){cone.w.setLatLng(ll);cone.d.setLatLng(ll)}
+  const el=cone.w.getElement();const sv=el&&el.querySelector('svg');if(sv)sv.style.transform='rotate('+((v&&v.pan)||0)+'deg)'}
+// 지도에서 고른 자리(끌어 놓은 곳·같은 땅 안을 누른 곳)에서 가장 가까운 로드뷰로 옮김 · 카메라는 내 땅 쪽을 봄
+function moveTo(ll){if(!box||!rvo||!rc||!window.kakao)return;const me=box,rv=rvo,pos=new kakao.maps.LatLng(ll.lat,ll.lng),n=box.querySelector('.rvn');
+  const say=t=>{if(n){n.textContent=t;n.classList.add('hot');clearTimeout(say.t);say.t=setTimeout(()=>{n.textContent='촬영할 때 모습이라 지금과 다를 수 있어요';n.classList.remove('hot')},3500)}};
+  const back=()=>{try{coneSet(rv)}catch(e){}};
+  rc.getNearestPanoId(pos,50,id=>{if(me!==box)return;const ok=id=>{aim=true;rv.setPanoId(id,pos);say('그 자리 로드뷰로 옮겼어요')};
+    if(id)return ok(id);rc.getNearestPanoId(pos,150,id2=>{if(me!==box)return;if(id2)return ok(id2);say('여기는 가까운 로드뷰가 없어요 · 길 가까이로 옮겨 보세요');back()})})}
+window.__rvOpen=()=>!!(box&&rvo&&!box.classList.contains('big'));
+window.__rvMove=ll=>moveTo(ll);
 function open(lat,lng,href,title,lb){close();
   box=document.createElement('div');box.className='rvp';box.setAttribute('role','dialog');box.setAttribute('aria-label','로드뷰');
   box.innerHTML='<div class="rvh"><b>📷 로드뷰</b><span></span><a target="_blank" rel="noopener">카카오맵에서 ↗</a><button type="button" class="rvz" title="크게 보기" aria-label="크게 보기">⛶</button><button type="button" class="rvx" aria-label="로드뷰 닫기">✕</button></div><div class="rvv"><div class="rvm">불러오는 중…</div></div><div class="rvn">촬영할 때 모습이라 지금과 다를 수 있어요</div>';
@@ -55,6 +72,7 @@ function open(lat,lng,href,title,lb){close();
       if(!id)return next?next():msg('이 땅 근처(300m 안)에는 로드뷰가 없어요<br><small>산이나 농지 안쪽은 촬영된 길이 없는 경우가 많아요</small>');
       v.innerHTML='';const rv=rvo=new kakao.maps.Roadview(v);
       kakao.maps.event.addListener(rv,'init',()=>{try{const p=rv.getPosition();rv.setViewpoint({pan:brg(p,pos),tilt:0,zoom:0});const el=document.createElement('div');el.className='rvlb';el.textContent='📍 '+(lb||'여기');new kakao.maps.CustomOverlay({position:pos,content:el,xAnchor:.5,yAnchor:1.2,map:rv})}catch(e){}});
+      tgt=pos;kakao.maps.event.addListener(rv,'position_changed',()=>{if(rv!==rvo||!aim)return;aim=false;try{rv.setViewpoint({pan:brg(rv.getPosition(),tgt),tilt:0,zoom:0})}catch(e){}});
       ['init','viewpoint_changed','position_changed'].forEach(ev=>kakao.maps.event.addListener(rv,ev,()=>{if(rv===rvo)coneSet(rv)}));
       rv.setPanoId(id,pos)});
     go(50,()=>go(300))}).catch(()=>msg('로드뷰를 불러오지 못했어요<br><small>위의 「카카오맵에서」로 열어 보세요</small>'))}
