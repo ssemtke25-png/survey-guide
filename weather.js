@@ -1,10 +1,12 @@
 // 날씨 : 기상청 예보 모델(KMA)을 Open-Meteo로 받음 · 키 없음 · 보는 자리 한 곳만 물어봄 (0.1도 칸마다 30분 기억)
-//   지도 위 날씨 칩 + 비·눈이 오면 지도에 빗줄기·눈송이 그림 (끄기 가능 · '움직임 줄이기' 설정이면 안 그림)
+//   지도 위 날씨 칩 + 날씨 그림 (비·눈·구름·햇살) (끄기 가능 · '움직임 줄이기' 설정이면 안 그림)
 //   쓰는 법 : WX.attach(map, {top:'150px', left:'12px'})  · 결과는 window 이벤트 'wx' (e.detail = 날씨) 로도 알려 줌
 (function () {
   const CODE = c => c == null ? ['', '날씨'] : c === 0 ? ['☀️', '맑음'] : c <= 2 ? ['🌤️', '구름 조금'] : c === 3 ? ['☁️', '흐림'] : c <= 48 ? ['🌫️', '안개']
     : c <= 57 ? ['🌦️', '이슬비'] : c <= 67 ? ['🌧️', '비'] : c <= 77 ? ['🌨️', '눈'] : c <= 82 ? ['🌧️', '소나기'] : c <= 86 ? ['🌨️', '눈'] : ['⛈️', '뇌우'];
-  const kind = c => c == null ? '' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95 ? 'rain' : '';
+  // 그림 종류 : 비·눈 / 흐림·안개는 구름이 흐릿하게 떠다님 / 맑은 낮엔 왼쪽 위에서 햇살이 은은하게 (밤에 맑으면 그림 없음)
+  const kind = c => { if (c == null) return ''; if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow'; if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95) return 'rain';
+    if (c >= 2) return 'cloud'; const h = new Date().getHours(); return h >= 7 && h < 18 ? 'sun' : '' };
   const C = {}, DAY = ['일', '월', '화', '수', '목', '금', '토'];
   let OFF = false, HIDE = false; try { OFF = localStorage.getItem('sg_wxoff') === '1'; HIDE = localStorage.getItem('sg_wxhide') === '1' } catch (e) {}
   const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,7 +52,28 @@
     function start() {
       cancelAnimationFrame(raf); const ctx = cv.getContext('2d');
       if (!fx || OFF || RM || HIDE || MOV) { ctx.clearRect(0, 0, cv.width, cv.height); return }
-      const W = cv.width = box.clientWidth, H = cv.height = box.clientHeight, n = Math.round(Math.min(1, .35 + amt / 6) * (fx === 'snow' ? 140 : 220) * W * H / 1.2e6);
+      const W = cv.width = box.clientWidth, H = cv.height = box.clientHeight;
+      if (fx === 'cloud') {   // 구름 : 미리 그려 둔 흐린 구름 몇 장이 천천히 오른쪽으로 흘러감
+        const n = Math.max(3, Math.round([0, 3, 5, 7][amt] * W / 1200)), fog = amt >= 3;
+        const mk = () => { const w = 260 + Math.random() * 240, h = w * .45, o = document.createElement('canvas'); o.width = w + 60; o.height = h + 60; const g = o.getContext('2d');
+          g.filter = 'blur(14px)'; g.fillStyle = '#fff';
+          for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(30 + w * (.15 + i * .14), 30 + h * (.55 + Math.sin(i * 1.7) * .15), h * (.28 + Math.random() * .22), 0, 6.28); g.fill() }
+          return { o, x: Math.random() * (W + 400) - 400, y: Math.random() * H * .85 - 40, v: .12 + Math.random() * .22, a: (fog ? .5 : .3) + Math.random() * .12 } };
+        parts = Array.from({ length: n }, mk);
+        let last = 0;
+        const tick = t => { raf = requestAnimationFrame(tick); if (t - last < 33) return; last = t; ctx.clearRect(0, 0, W, H);
+          for (const p of parts) { ctx.globalAlpha = p.a; ctx.drawImage(p.o, p.x, p.y); p.x += p.v; if (p.x > W) { Object.assign(p, mk()); p.x = -p.o.width } }
+          ctx.globalAlpha = 1 };
+        raf = requestAnimationFrame(tick); return }
+      if (fx === 'sun') {     // 햇살 : 왼쪽 위 모서리에서 은은한 빛 번짐만 (빛줄기·방사선 무늬는 넣지 않음) · 아주 천천히 숨쉬듯
+        let last = 0;
+        const tick = t => { raf = requestAnimationFrame(tick); if (t - last < 50) return; last = t; ctx.clearRect(0, 0, W, H);
+          const k = .5 + .5 * Math.sin(t / 2600), R = Math.max(W, H) * .55, cx = W * .05, cy = -H * .05;
+          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, `rgba(255,210,110,${.42 + .08 * k})`); g.addColorStop(.4, `rgba(255,222,140,${.14 + .04 * k})`); g.addColorStop(1, 'rgba(255,230,160,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          };
+        raf = requestAnimationFrame(tick); return }
+      const n = Math.round(Math.min(1, .35 + amt / 6) * (fx === 'snow' ? 140 : 220) * W * H / 1.2e6);
       parts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, v: fx === 'snow' ? .6 + Math.random() * 1.2 : 9 + Math.random() * 7, r: 1 + Math.random() * 2.2, d: Math.random() * 6.28 }));
       const tick = () => { ctx.clearRect(0, 0, W, H);
         if (fx === 'rain') { ctx.strokeStyle = 'rgba(170,200,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath();
@@ -64,12 +87,12 @@
     function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, h = new Date().getHours(), [ic0, nm] = CODE(c.weather_code), ic = (h >= 18 || h < 6) && c.weather_code <= 2 ? '🌙' : ic0;
       const days = D.time.map((t, i) => { const dt = new Date(t + 'T00:00:00'), [e, w] = CODE(D.weather_code[i]), rn = D.precipitation_sum[i], sn = D.snowfall_sum[i];
         return `<div><span>${i ? DAY[dt.getDay()] + '요일' : '오늘'} ${e} ${w}</span><span>${Math.round(D.temperature_2m_min[i])}° / ${Math.round(D.temperature_2m_max[i])}°${sn > .2 ? ` · 눈 ${sn.toFixed(1)}cm` : rn >= 1 ? ` · 비 ${Math.round(rn)}mm` : ''}</span></div>` }).join('');
-      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}${MASCOT.ddangi(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small>${fx && !RM ? `<button type="button" class="wx0">${OFF ? '비·눈 그림 켜기' : '비·눈 그림 끄기'}</button>` : ''}</div></div>`;
+      chip.innerHTML = `${ic} <b>${Math.round(c.temperature_2m)}°</b> ${nm} <small>· 3일 예보 보기</small><button type="button" class="wxx" aria-label="날씨 끄기" title="날씨 끄기">✕</button><div class="wd">${window.MASCOT ? `<div class="wxmsc">${MASCOT.malttuk(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}${MASCOT.ddangi(MASCOT.kind(c.weather_code), MASCOT.day && MASCOT.day())}</div>` : ''}${days}<div><small>${d.src === 'kma' ? '기상청 예보 모델' : '날씨 예보'} · Open-Meteo 제공</small>${fx && !RM ? `<button type="button" class="wx0">${OFF ? '날씨 그림 켜기' : '날씨 그림 끄기'}</button>` : ''}</div></div>`;
       chip.hidden = HIDE; mini.hidden = !HIDE;
-      fxb.hidden = HIDE || !fx || RM; fxb.classList.toggle('off', OFF); fxb.textContent = (fx === 'snow' ? '🌨️ 눈' : '🌧️ 비') + ' 그림 ' + (OFF ? '켜기' : '끄기'); mini.textContent = ic || '🌤️' }
+      fxb.hidden = HIDE || !fx || RM; fxb.classList.toggle('off', OFF); fxb.textContent = ({ snow: '🌨️ 눈', rain: '🌧️ 비', cloud: '☁️ 구름', sun: '☀️ 햇살' }[fx] || '') + ' 그림 ' + (OFF ? '켜기' : '끄기'); mini.textContent = ic || '🌤️' }
     async function upd() { const c = map.getCenter(), my = ++seq; if (map.getZoom() < 8) return;
       const d = await get(c.lat, c.lng); if (my !== seq || !d || !d.current) return; last = d;
-      const k = kind(d.current.weather_code), a = (d.current.precipitation || 0) + (d.current.snowfall || 0) * 3;
+      const wc = d.current.weather_code, k = kind(wc), a = k === 'cloud' ? (wc === 2 ? 1 : wc === 3 ? 2 : 3) : (d.current.precipitation || 0) + (d.current.snowfall || 0) * 3;
       if (k !== fx || Math.abs(a - amt) > .5) { fx = k; amt = a; start() } show();
       window.dispatchEvent(new CustomEvent('wx', { detail: d })) }
     let tm = 0; map.on('moveend', () => { clearTimeout(tm); tm = setTimeout(upd, 400) }); map.on('resize', () => start());
