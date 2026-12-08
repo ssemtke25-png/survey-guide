@@ -190,7 +190,7 @@ function nearHTML(){const N=S.near;if(!N)return '';const w=[],m=[],c=[],no=[];
   const ln=(ic,t,a)=>a.length?`<div class="nr"><span>${ic} ${t}</span><b>${a.join(' · ')}</b></div>`:'';
   return `<h3>이 자리에서 <small>가장 가까운 곳까지 · 직선거리로 어림한 시간</small></h3><div class="near">${ln('🚶','걸어서',w)}${ln('🚶','조금 걸으면',m)}${ln('🚗','차로',c)}${no.length?`<div class="nr"><span>　</span><b style="color:var(--mut);font-weight:400">15km 안에 없음 : ${no.join(' · ')}</b></div>`:''}</div>`}
 // 버스 실시간 도착 : config.js 의 BUS_URL(서울 중계 함수 supabase/bus-arrival.ts)에 정류장ID를 물어봄 · 키는 함수 쪽에만 있음
-async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const I=r.id.split('|'),C=String(r.c).split('|'),P=I.map((id,i)=>[C[i]||C[0],id]).filter(x=>x[1]),Q=[],qc=new Set();for(const x of P)if(Q.length<3&&!qc.has(x[0])){qc.add(x[0]);Q.push(x)}for(const x of P)if(Q.length<3&&!Q.includes(x))Q.push(x);   // 도시마다 하나씩 먼저 (최대 3곳)const hd={};
+async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const I=r.id.split('|'),C=String(r.c).split('|'),P=I.map((id,i)=>[C[i]||C[0],id]).filter(x=>x[1]),Q=[],qc=new Set();for(const x of P)if(Q.length<3&&!qc.has(x[0])){qc.add(x[0]);Q.push(x)}for(const x of P)if(Q.length<3&&!Q.includes(x))Q.push(x);const hd={};   // 도시마다 하나씩 먼저 (최대 3곳)
   if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
   const rs=await Promise.all(Q.map(([c,id])=>fetch(BUS_URL+'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(18000):undefined}).then(x=>x.json()).catch(e=>{console.warn('실시간 도착 못 받음',id,e);return null})));
   if(!document.body.contains(el))return;
@@ -213,7 +213,9 @@ async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;c
   pp&&pp.update()}
 // 팝업 : 이름·종류·전화 · 거리 · 길찾기 · 로드뷰 (목록·지도 아이콘 어디를 눌러도 같음)
 function popR(r){const k=encodeURIComponent(r.n),AR=!!(r.id&&r.c&&window.BUS_URL);
-  const pp=L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?(AR?'':'<br><small>🚌 '+esc((a=>a.length>12?a.slice(0,12).join(' · ')+' 외 '+(a.length-12)+'개 노선':r.s)(r.s.split(' · ')))+'</small>'):' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a class="rvl" href="https://map.kakao.com/link/roadview/${r.y},${r.x}" data-t="${esc(r.n)}" data-lb="${esc(r.n)}">📷 로드뷰로 보기</a>${AR?'<div class="arv" id="arv">🚌 실시간 도착 불러오는 중…</div>':''}`).openOn(map);if(AR)arv(r,pp);
+  const pb=document.createElement('div');   // 말풍선 내용은 글이 아니라 요소로 넣음 : 글로 넣으면 pp.update() 때마다 처음 글로 되돌아가서 실시간 도착이 '불러오는 중'에 머묾
+  pb.innerHTML=`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?(AR?'':'<br><small>🚌 '+esc((a=>a.length>12?a.slice(0,12).join(' · ')+' 외 '+(a.length-12)+'개 노선':r.s)(r.s.split(' · ')))+'</small>'):' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a class="rvl" href="https://map.kakao.com/link/roadview/${r.y},${r.x}" data-t="${esc(r.n)}" data-lb="${esc(r.n)}">📷 로드뷰로 보기</a>${AR?'<div class="arv" id="arv">🚌 실시간 도착 불러오는 중…</div>':''}`;
+  const pp=L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(pb).openOn(map);if(AR)arv(r,pp);
   document.querySelectorAll('.lst tr.on').forEach(t=>t.classList.remove('on'));if(r.i!=null){const t=document.querySelector(`.lst tr[data-i="${r.i}"]`);if(t)t.classList.add('on')}}
 function zoneHTML(){const Z=S.zone;if(!Z||!S.at)return '';const [la,lo]=S.at;
   if(!Z.length)return `<h3>배정 초등학교 <small>통학구역 밖이에요</small></h3><p class="znote">학구도 자료 기준이에요 · 실제 배정은 교육지원청에 꼭 확인하세요.</p>`;

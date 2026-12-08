@@ -21,8 +21,9 @@ function busPop(r){const AR=!!(r[4]&&r[5]&&window.BUS_URL),rs=r[3]?r[3].split(' 
 function addBus(r){const k='b'+r[1]+','+r[2]+r[0];if(drawn.has(k))return;drawn.add(k);
   const m=L.marker([r[2],r[1]],{icon:IB,keyboard:false});
   m.bindTooltip(esc(r[0]),{direction:'top',offset:[0,-4]});
-  m.on('click',()=>{const pp=L.popup({maxWidth:300,autoPanPadding:[20,20],offset:[0,-6]}).setLatLng([r[2],r[1]]).setContent(busPop(r)).openOn(map);
-    const el=pp.getElement()&&pp.getElement().querySelector('.arv');if(el)arv(r,el,pp)});
+  m.on('click',()=>{const pb=document.createElement('div');pb.innerHTML=busPop(r);   // 요소로 넣어야 pp.update() 때 내용이 처음 글로 되돌아가지 않음
+    const pp=L.popup({maxWidth:300,autoPanPadding:[20,20],offset:[0,-6]}).setLatLng([r[2],r[1]]).setContent(pb).openOn(map);
+    const el=pb.querySelector('.arv');if(el)arv(r,el,pp)});
   G.addLayer(m)}
 function addSub(s){const k='s'+s.n;if(drawn.has(k))return;drawn.add(k);
   const m=L.marker([s.y,s.x],{icon:IS,keyboard:false,zIndexOffset:500});
@@ -30,7 +31,7 @@ function addSub(s){const k='s'+s.n;if(drawn.has(k))return;drawn.add(k);
   m.bindPopup(`<div class="trp"><b class="tn">${esc(s.n)}</b><span class="tk sub">🚇 전철역</span>${s.l?`<div class="trs">${esc(s.l)}</div>`:''}</div>`);
   G.addLayer(m)}
 // 실시간 도착 : 생활 탭과 같은 모양 (노선 하나에 한 줄 · 오는 노선이 위)
-async function arv(r,el,pp){const I=String(r[4]).split('|'),C=String(r[5]).split('|'),P=I.map((id,i)=>[C[i]||C[0],id]).filter(x=>x[1]),Q=[],qc=new Set();for(const x of P)if(Q.length<3&&!qc.has(x[0])){qc.add(x[0]);Q.push(x)}for(const x of P)if(Q.length<3&&!Q.includes(x))Q.push(x);   // 도시마다 하나씩 먼저 (최대 3곳)const hd={};
+async function arv(r,el,pp){const I=String(r[4]).split('|'),C=String(r[5]).split('|'),P=I.map((id,i)=>[C[i]||C[0],id]).filter(x=>x[1]),Q=[],qc=new Set();for(const x of P)if(Q.length<3&&!qc.has(x[0])){qc.add(x[0]);Q.push(x)}for(const x of P)if(Q.length<3&&!Q.includes(x))Q.push(x);const hd={};   // 도시마다 하나씩 먼저 (최대 3곳)
   if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
   const rs=await Promise.all(Q.map(([c,id])=>fetch(BUS_URL+'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(18000):undefined}).then(x=>x.json()).catch(e=>{console.warn('실시간 도착 못 받음',id,e);return null})));
   if(!document.body.contains(el))return;
