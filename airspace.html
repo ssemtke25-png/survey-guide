@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>드론 비행 구역 모으기 (관리용)</title>
+<style>body{font:15px/1.6 system-ui,'Malgun Gothic',sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#222}
+button{font:inherit;padding:8px 16px;border:1px solid #1b2340;border-radius:8px;background:#1b2340;color:#fff;cursor:pointer}button:disabled{opacity:.5}
+#log{white-space:pre-wrap;background:#f5f6f8;border-radius:8px;padding:12px;font:13px/1.5 ui-monospace,Consolas,monospace;max-height:55vh;overflow:auto;margin-top:12px}
+small{color:#666}</style></head><body>
+<h1 style="font-size:20px">드론 비행 구역 모으기 <small>(관리용 · 사이트에는 링크 없음)</small></h1>
+<p>내 브라우저에서 브이월드 2D 데이터(항공·공항 공역)를 전국 범위로 받아 <b>airspace.json</b> 파일로 내려받아요.<br>
+받은 파일을 저장소의 <b>data/airspace.json</b> 으로 올리면 "드론 구역" 단추와 땅 정보 줄이 동작해요. 공역은 잘 안 바뀌니 몇 달에 한 번이면 충분해요.</p>
+<button id="go" type="button">모으기 시작</button> <small id="st"></small>
+<div id="log"></div>
+<script src="config.js"></script>
+<script>
+const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;
+const LAYERS=[['LT_C_AISPRHC','비행금지구역'],['LT_C_AISRESC','비행제한구역'],['LT_C_AISCTRC','관제권'],['LT_C_AISDNGC','위험구역'],['LT_C_AISALTC','경계구역'],['LT_C_AISATZC','비행장교통구역'],['LT_C_AISUAC','초경량비행장치공역'],['LT_C_AISFLDC','경량항공기 이착륙장'],['LT_C_AISMOAC','군작전구역'],['LT_C_AISACMC','공중전투기동훈련구역']];
+const log=t=>{const l=document.getElementById('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight};
+let seq=0;
+function vw(params,ms=20000){return new Promise((res,rej)=>{const cb='__as'+(++seq),s=document.createElement('script');
+  const t=setTimeout(()=>{window[cb]=()=>delete window[cb];s.remove();rej(new Error('응답 없음'))},ms);
+  window[cb]=d=>{clearTimeout(t);delete window[cb];s.remove();res(d)};
+  s.onerror=()=>{clearTimeout(t);delete window[cb];s.remove();rej(new Error('연결 실패'))};
+  s.src='https://api.vworld.kr/req/data?'+new URLSearchParams(Object.assign({key:KEY,domain:DOMAIN,format:'json',errorformat:'json',callback:cb},params));
+  document.head.appendChild(s)})}
+const rnd=c=>{if(typeof c[0]==='number')return[+c[0].toFixed(5),+c[1].toFixed(5)];const o=c.map(rnd);if(o.length&&typeof o[0][0]==='number')return o.filter((p,i)=>!i||p[0]!==o[i-1][0]||p[1]!==o[i-1][1]);return o};
+// 전국을 2도×2도 칸으로 나눠 받음 (한 번에 전국을 물으면 응답이 너무 크거나 끊김) · 여러 칸에 걸친 구역은 한 번만 남김
+const CELLS=[];for(let x=124;x<132;x+=2)for(let y=33;y<39;y+=2)CELLS.push([x,y,x+2,y+2]);
+document.getElementById('go').onclick=async()=>{
+  const btn=document.getElementById('go'),st=document.getElementById('st');if(!KEY){log('config.js 에 브이월드 키가 없어요');return}
+  btn.disabled=true;const out={};let n=0;
+  for(const [lay,nm] of LAYERS){const feats=[],seen=new Set();let ok=false,err='';
+    for(const c of CELLS){for(let page=1;page<=10;page++){st.textContent=`${nm} 받는 중… (${++n})`;let d;
+        try{d=await vw({service:'data',version:'2.0',request:'GetFeature',data:lay,geomFilter:`BOX(${c.join(',')})`,size:'1000',page:String(page),geometry:'true',attribute:'true',crs:'EPSG:4326'})}catch(e){err=e.message;break}
+        const r=(d||{}).response||{};if(r.status==='NOT_FOUND'){ok=true;break}if(r.status!=='OK'){err=r.status+' '+JSON.stringify(r.error||'').slice(0,120);break}
+        ok=true;const fs=((r.result||{}).featureCollection||{}).features||[];
+        if(!feats.length&&fs.length)log(`  ${nm} 속성 예시: ${JSON.stringify(fs[0].properties).slice(0,200)}`);
+        for(const f of fs){const g=f.geometry||{};if(g.type!=='Polygon'&&g.type!=='MultiPolygon')continue;const k=JSON.stringify(f.properties)+JSON.stringify(g.coordinates).slice(0,80);if(seen.has(k))continue;seen.add(k);
+          const p={};for(const [kk,v] of Object.entries(f.properties||{}))if(typeof v==='string'&&v.trim()&&v.length<=60)p[kk]=v;feats.push({p,g:{type:g.type,coordinates:rnd(g.coordinates)}})}
+        const tot=+((r.page||{}).total||1);if(page>=tot)break}
+      if(err&&!ok)break}
+    if(feats.length){out[lay.toLowerCase()]={nm,f:feats};log(`✔ ${nm} (${lay}) : ${feats.length}개`)}
+    else log(ok?`– ${nm} (${lay}) : 해당 구역 없음`:`✘ ${nm} (${lay}) : 못 받음 ${err}`)}
+  btn.disabled=false;st.textContent='';
+  if(!Object.keys(out).length){log('받은 공역이 하나도 없어요. 브이월드 점검 중이거나 레이어 이름이 다를 수 있어요.');return}
+  const txt=JSON.stringify({updated:new Date().toISOString().slice(0,10),src:'브이월드 2D 데이터(항공·공항)',layers:out});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download='airspace.json';a.textContent='📥 airspace.json 내려받기 ('+Math.round(txt.length/1024)+' KB)';
+  a.style.cssText='display:inline-block;margin-top:12px;font-weight:700';document.body.appendChild(a);a.click();log('끝! 내려받은 airspace.json 을 저장소 data 폴더에 올려 주세요.')};
+</script></body></html>
