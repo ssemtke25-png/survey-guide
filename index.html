@@ -283,6 +283,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
       <button class="fab alt ov gpfab" id="bGp" type="button" aria-pressed="false">국가지점번호</button>
       <button class="fab alt ov" id="bUse" type="button" aria-pressed="false">용도지역</button>
       <button class="fab alt ov" id="bPlan" type="button" aria-pressed="false">도시계획</button>
+      <button class="fab alt ov" id="bDrone" type="button" aria-pressed="false">드론 구역</button>
       <button class="fab alt ov" id="bJibun" type="button" aria-pressed="false">지번</button>
       <button class="fab alt ov" id="bMkt" type="button" aria-pressed="false">전통시장</button>
       <button class="fab alt ov" id="bCctv" type="button" aria-pressed="false">CCTV</button>
@@ -656,7 +657,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
 function infoHTML(){
   if(window.__GPM)return gpHTML();
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'표시된 비행 제한 공역 없음'}</b> <span style="font-size:12px">(비행·촬영 전 승인 여부는 드론원스톱에서 확인)</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -1087,9 +1088,12 @@ const OVL={};
 function ovl(name,lays,op){if(!KEY)return null;if(lays.length>4){const g=L.layerGroup();for(let i=0;i<lays.length;i+=4)g.addLayer(ovl(name,lays.slice(i,i+4),op));g.bringToBack=()=>{g.eachLayer(x=>x.bringToBack());return g};return g}
   const L2=lays.join(',');return L.tileLayer.wms('https://api.vworld.kr/req/wms',{layers:L2,styles:L2,format:'image/png',transparent:true,version:'1.3.0',crs:CRS900913,key:KEY,domain:DOMAIN,minZoom:12,maxZoom:21,opacity:op||.55,referrerPolicy:'no-referrer',tileSize:512,...FAST,attribution:'브이월드 '+name})}
 OVL.use=ovl('용도지역',['lt_c_uq111','lt_c_uq112','lt_c_uq113','lt_c_uq114']);
+// 드론 비행 구역(항공·공항 공역) : 레이어 이름이 하나라도 틀리면 그 묶음 그림이 통째로 안 나와서 하나씩 따로 받음
+const DRONE_WMS=['lt_c_aisprhc','lt_c_aisresc','lt_c_aisctrc','lt_c_aisdngc','lt_c_aisaltc','lt_c_aisatzc','lt_c_aisuac','lt_c_aisfldc'];
+OVL.drone=KEY?L.layerGroup(DRONE_WMS.map(l=>ovl('드론 비행 구역',[l],.45))):null;if(OVL.drone)OVL.drone.bringToBack=()=>{OVL.drone.eachLayer(x=>x.bringToBack());return OVL.drone};
 OVL.plan=ovl('도시계획',['lt_c_upisuq151','lt_c_upisuq152','lt_c_upisuq153','lt_c_upisuq154','lt_c_upisuq155','lt_c_upisuq156','lt_c_upisuq157','lt_c_upisuq158','lt_c_upisuq159'],.8);
-function legend(){const box=$('legend');if(!box)return;const ks=[];if(isOn('bUse'))ks.push(['용도지역','lt_c_uq111']);if(isOn('bPlan'))ks.push(['도시계획(도로)','lt_c_upisuq151']);
-  box.hidden=!ks.length;box.innerHTML='<div class="lghd"><span>⠿ 범례 · 끌어서 옮기기</span><button type="button" id="lgFold">접기</button></div><div class="lgbd">'+ks.map(([t,l])=>`<div><b>${t}</b><img alt="${t} 범례" src="https://api.vworld.kr/req/image?service=image&request=GetLegendGraphic&format=png&type=ALL&layer=${l}&style=${l}&key=${encodeURIComponent(KEY)}&domain=${encodeURIComponent(DOMAIN)}" onerror="this.replaceWith(Object.assign(document.createElement('small'),{textContent:'지도를 눌러 이름을 확인하세요'}))"></div>`).join('')+'<small>지도를 누르면 그 자리 이름이 떠요</small></div>';
+function legend(){const box=$('legend');if(!box)return;const ks=[];if(isOn('bUse'))ks.push(['용도지역','lt_c_uq111']);if(isOn('bPlan'))ks.push(['도시계획(도로)','lt_c_upisuq151']);if(isOn('bDrone'))DRONE_WMS.forEach((l,i)=>ks.push([i?'':'드론 비행 구역',l]));
+  box.hidden=!ks.length;box.innerHTML='<div class="lghd"><span>⠿ 범례 · 끌어서 옮기기</span><button type="button" id="lgFold">접기</button></div><div class="lgbd">'+ks.map(([t,l])=>`<div><b>${t}</b><img alt="${t} 범례" src="https://api.vworld.kr/req/image?service=image&request=GetLegendGraphic&format=png&type=ALL&layer=${l}&style=${l}&key=${encodeURIComponent(KEY)}&domain=${encodeURIComponent(DOMAIN)}" onerror="this.replaceWith(Object.assign(document.createElement('small'),{textContent:'지도를 눌러 이름을 확인하세요'}))"></div>`).join('')+'<small>지도를 누르면 그 자리 이름이 떠요</small></div>';box.querySelectorAll('img[src*="lt_c_ais"]').forEach(i=>i.onerror=()=>i.parentNode.remove());
   $('lgFold').onclick=e=>{e.stopPropagation();box.classList.toggle('fold');$('lgFold').textContent=box.classList.contains('fold')?'펴기':'접기'}}
 // 범례 끌어 옮기기 (마우스·손가락)
 {const box=$('legend');let st=null;
@@ -1097,11 +1101,12 @@ function legend(){const box=$('legend');if(!box)return;const ks=[];if(isOn('bUse
   box.addEventListener('pointermove',e=>{if(!st)return;const l=Math.max(0,Math.min(st.pw-st.w,st.l+e.clientX-st.x)),t=Math.max(0,Math.min(st.ph-40,st.t+e.clientY-st.y));Object.assign(box.style,{left:l+'px',top:t+'px',right:'auto'})});
   box.addEventListener('pointerup',()=>st=null);
   L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box)}
-function setOv(k,on){const l=OVL[k],b=$(k==='use'?'bUse':'bPlan');if(!l)return tip('겹쳐 보기는 브이월드 키가 있어야 해요');
+function setOv(k,on){const l=OVL[k],b=$(k==='use'?'bUse':k==='drone'?'bDrone':'bPlan');if(!l)return tip('겹쳐 보기는 브이월드 키가 있어야 해요');
   if(on){l.addTo(map);l.bringToBack();if(layers[cur])layers[cur].bringToBack();if(map.getZoom()<12)map.setZoom(15)}else map.removeLayer(l);b.setAttribute('aria-pressed',on);
-  legend();if(on)tip(k==='use'?'용도지역을 칠했어요. 지도를 누르면 이름이 떠요':'도시계획시설을 겹쳤어요. 지도를 누르면 이름이 떠요')}
+  legend();if(on)tip(k==='use'?'용도지역을 칠했어요. 지도를 누르면 이름이 떠요':k==='drone'?'드론 비행 구역(공역)을 칠했어요. 땅을 누르면 걸리는 구역 이름이 땅 정보에 나와요':'도시계획시설을 겹쳤어요. 지도를 누르면 이름이 떠요')}
 $('bUse').onclick=()=>setOv('use',$('bUse').getAttribute('aria-pressed')!=='true');
 $('bPlan').onclick=()=>setOv('plan',$('bPlan').getAttribute('aria-pressed')!=='true');
+$('bDrone').onclick=()=>setOv('drone',$('bDrone').getAttribute('aria-pressed')!=='true');
 window.__planOn=()=>{if(OVL.plan&&$('bPlan').getAttribute('aria-pressed')!=='true')setOv('plan',true)};
 // 위성 사진일 때는 건물·장소 이름을 자동으로 얹음
 const syncNames=()=>{if(!NAMES)return;if(cur==='sat'){NAMES.addTo(map);NAMES.bringToFront()}else map.removeLayer(NAMES)};
@@ -1171,7 +1176,7 @@ async function ledger(p){
       if(L[0]){p.price=+L[0].pblntfPclnd;p.year=L[0].stdrYear;p.month='';S.price=p.price}
       const H={};for(const x of L){const y=String(x.stdrYear||'');if(y&&!(y in H))H[y]=+x.pblntfPclnd}p.hist=Object.keys(H).sort().map(y=>[y,H[y]]).slice(-10)}).catch(()=>{});
   job1.then(soon);job2.then(soon);
-  const job3=landUse(p).catch(()=>{}).then(soon),job4=roadAddr(p).catch(()=>{}).then(()=>{soon();if(same())addrTip()});extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
+  droneZones(p).catch(()=>{}).then(soon);const job3=landUse(p).catch(()=>{}).then(soon),job4=roadAddr(p).catch(()=>{}).then(()=>{soon();if(same())addrTip()});extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
   await Promise.all([job1,job2,job3,job4]);if(same()){lcPut(pnu,{area:p.areaSrc==='대장'?S.area:0,jimok:p.jimok,scale:p.scale,price:p.price,year:p.year,hist:p.hist,uses:p.uses,road:p.road,own:p.own});if(PENDING){applyShare(PENDING);PENDING=null}render();addrTip()}
 }
 // 용도지역·지구 : 토지이용계획(NED) → 안 되면 용도지역 도면(2D 데이터)에서 찾기
@@ -1187,6 +1192,14 @@ async function roadAddr(p){if(p.road)return;
   for(const type of ['road','both']){try{const d=await vw('address',{service:'address',request:'getAddress',version:'2.0',crs:'EPSG:4326',point:`${lon.toFixed(7)},${lat.toFixed(7)}`,type,simple:'false'});
     console.log('도로명 조회('+type+')',d&&d.response&&d.response.status,d&&d.response&&d.response.result);
     const t=pick(d);if(t&&(type==='road'||!/\d+-?\d*$/.test(t)||/로|길/.test(t))){p.road=t;return}}catch(e){}}p.roadNone=1}
+// 드론 비행 구역 : 땅 가운데 점이 걸리는 항공 공역 (브이월드 2D 데이터 · 항공·공항) → 이름만 나열 (해석 없음)
+const DRONE_LAYERS=[['LT_C_AISPRHC','비행금지구역'],['LT_C_AISRESC','비행제한구역'],['LT_C_AISCTRC','관제권'],['LT_C_AISDNGC','위험구역'],['LT_C_AISALTC','경계구역'],['LT_C_AISATZC','비행장교통구역'],['LT_C_AISUAC','초경량비행장치공역'],['LT_C_AISFLDC','경량항공기 이착륙장']];
+async function droneZones(p){if(!p.center)return;const [lat,lon]=p.center;let ok=0;const out=[];
+  await Promise.all(DRONE_LAYERS.map(async([lay,nm])=>{try{const d=await vw('data',{service:'data',version:'2.0',request:'getfeature',data:lay,geomfilter:`POINT(${lon.toFixed(7)} ${lat.toFixed(7)})`,size:'5',geometry:'false',attribute:'true',crs:'EPSG:4326'});
+    const r=d&&d.response;if(!r||(r.status!=='OK'&&r.status!=='NOT_FOUND'))return;ok++;if(r.status!=='OK')return;
+    for(const f of ((r.result||{}).featureCollection||{}).features||[]){const pr=f.properties||{};const k=Object.keys(pr).find(k=>/nam|lbl|name|nm$/i.test(k)&&typeof pr[k]==='string'&&pr[k].trim()&&!/^\d+$/.test(pr[k]));
+      const t=nm+(k?' ('+String(pr[k]).trim().slice(0,24)+')':'');if(!out.includes(t))out.push(t)}}catch(e){}}));
+  if(ok)p.drone=out}
 async function landUse(p){
   try{const d=await ned('getLandUseAttr',{pnu:p.pnu,numOfRows:'100'});
     const L=deep(d,'prposAreaDstrcCodeNm');if(L.length){const seen=new Set(),u=[];
@@ -1536,7 +1549,7 @@ fetch('data/verify/status.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).
 if(window.MARKET&&window.__map){window.__mkt=MARKET.layer(window.__map,document.getElementById('bMkt'),{on:false,tip:t=>{try{tip(t)}catch(e){}}})}</script>
 <script>
 // 켜고 끈 것 기억 : 지도 버튼(용도지역·도시계획·지번·전통시장·CCTV)과 위성/일반을 이 브라우저에 적어 두고 다음에 그대로
-(()=>{const ID=['bUse','bPlan','bJibun','bMkt'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+(()=>{const ID=['bUse','bPlan','bDrone','bJibun','bMkt'],K='sg_tog';let T={};try{T=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
   const $b=id=>document.getElementById(id),on=id=>$b(id)&&$b(id).getAttribute('aria-pressed')==='true',sat=()=>$b('bLayer')&&$b('bLayer').textContent.trim()==='일반';
   const save=()=>{const o={};ID.forEach(id=>{if($b(id)&&!$b(id).hidden)o[id]=on(id)});if($b('bLayer'))o.sat=sat();T=o;try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
   let restoring=true;
