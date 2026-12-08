@@ -10,6 +10,7 @@ JOBS = {
     'parking': ('공영주차장 갱신',     ['data/life/p', 'data/life/p_index.json']),
     'childcare': ('어린이집 갱신',     ['data/life/k', 'data/life/k_index.json']),
     'atch':   ('아파트 단지 필지 갱신', ['data/apt/atch']),
+    'subway': ('지방 도시철도 시간표',  ['data/life/stt']),
 }
 
 def git(*a, ok=False):
