@@ -25,7 +25,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="내땅 보이소">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 글꼴은 화면을 막지 않게 나중에 입힘 (그동안은 기본 글꼴로 먼저 보임) -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap"></noscript>
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#17203a;--mut:#5b6580;--line:#d9deea;--panel:#f4f6fb;--red:#d7262b;--blue:#1f4fbf;--cell:#dbe6ff;--cell2:#ffd8d9}
 *{box-sizing:border-box;min-width:0}
@@ -364,7 +367,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 <script src="contacts.js"></script>
 <script src="lx.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js"></script>
 <script>
 {
 // ───────── 수수료 계산 (2026 고시 단가산출서 품셈 그대로) ─────────
@@ -1545,7 +1548,7 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 <script src="dokdo.js"></script>
 <script src="reb.js"></script>
 <script>if(window.DOKDO&&window.__map)DOKDO.layer(window.__map)</script>
-<script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
+<script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}},at:()=>{try{return S.parcel&&S.parcel.center||null}catch(e){return null}}})</script>
 <script>
 // 자료 점검 결과 (하루 두 번 · scripts/verify.py) : 기준필지를 공식 자료와 맞춰 본 결과를 한 줄로
 fetch('data/verify/status.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(v=>{const el=document.getElementById('vsLine');if(!v||!el)return;

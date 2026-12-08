@@ -51,7 +51,27 @@
       pop.on('remove', () => { try { v.pause(); v.removeAttribute('src'); v.load() } catch (_) {} });
     }
     btn.onclick = () => { on = !on; btn.setAttribute('aria-pressed', on); window.__T && __T('CCTV', { 켬: on });
-      if (on) { layer.addTo(map); load(); opt.tip && opt.tip('📹를 누르면 실시간 영상이 나와요') } else { seq++; layer.clearLayers(); map.removeLayer(layer) } };
+      if (on) { layer.addTo(map); nearest(); } else { seq++; layer.clearLayers(); map.removeLayer(layer) } };
+    // 켜면 : 고른 땅(없으면 지도 가운데)에서 가장 가까운 CCTV를 찾아, 땅과 CCTV가 한 화면에 들어오게 조금 넓혀 보여 줌
+    async function nearest() {
+      const at = (opt.at && opt.at()) || null, c0 = at ? L.latLng(at[0], at[1]) : map.getCenter(), my = ++seq;
+      opt.tip && opt.tip('가까운 CCTV를 찾는 중…');
+      const ci = Math.floor(c0.lat * 4), cj = Math.floor(c0.lng * 4);
+      let best = null;
+      for (const R of [1, 2, 3]) {   // 0.25도 칸 : 둘레 1칸(약 25km) → 2칸 → 3칸까지 넓혀 찾음
+        const ks = []; for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) === R || R === 1) ks.push([i, j]);
+        const res = await Promise.all(ks.flatMap(([i, j]) => [cell('ex', i, j), cell('its', i, j)]));
+        if (my !== seq || !on) return;
+        for (const r of res.flat()) { if (!r || !isFinite(r.x)) continue; const d = c0.distanceTo([r.y, r.x]); if (!best || d < best.d) best = { r, d } }
+        if (best && best.d < R * 25000) break;
+      }
+      if (!best) { opt.tip && opt.tip('근처에서 CCTV를 찾지 못했어요'); load(); return }
+      const p = L.latLng(best.r.y, best.r.x);
+      if (best.d < 300) map.setView(p, Math.max(map.getZoom(), 15)); else map.fitBounds(L.latLngBounds([c0, p]), { padding: [90, 90], maxZoom: 16 });
+      const km = best.d < 1000 ? Math.round(best.d) + 'm' : (best.d / 1000).toFixed(1) + 'km';
+      opt.tip && opt.tip(`가장 가까운 CCTV : ${best.r.n} (${at ? '이 땅에서' : '지도 가운데서'} 약 ${km}) · 📹를 누르면 실시간 영상`);
+      setTimeout(load, 400);
+    }
     let tm = 0; map.on('moveend', () => { clearTimeout(tm); tm = setTimeout(load, 350) });
   }
   window.CCTV = { attach };
