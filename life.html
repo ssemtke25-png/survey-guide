@@ -192,7 +192,7 @@ function nearHTML(){const N=S.near;if(!N)return '';const w=[],m=[],c=[],no=[];
 // 버스 실시간 도착 : config.js 의 BUS_URL(서울 중계 함수 supabase/bus-arrival.ts)에 정류장ID를 물어봄 · 키는 함수 쪽에만 있음
 async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const ids=r.id.split('|').filter(Boolean).slice(0,3),hd={};
   if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
-  const rs=await Promise.all(ids.map(id=>fetch(BUS_URL+'?city='+encodeURIComponent(r.c)+'&node='+encodeURIComponent(id),{headers:hd}).then(x=>x.json()).catch(()=>null)));
+  const rs=await Promise.all(ids.map(id=>fetch(BUS_URL+'?city='+encodeURIComponent(r.c)+'&node='+encodeURIComponent(id),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined}).then(x=>x.json()).catch(e=>{console.warn('실시간 도착 못 받음',id,e);return null})));
   if(!document.body.contains(el))return;
   const A=[],seen=new Set();rs.forEach(j=>(j&&j.list||[]).forEach(b=>{const q=b.no+'_'+b.t;if(!seen.has(q)){seen.add(q);A.push(b)}}));A.sort((a,b)=>a.t-b.t);
   const tm=new Date().toTimeString().slice(0,5),bad=rs.every(j=>!j||j.error);
