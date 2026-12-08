@@ -160,6 +160,12 @@ def from_file():
         rf = os.path.join(SRCD, 'busroutes.json.gz')   # 정류장별 버스 번호 (scripts/bus_route_fetch.py)
         RT = json.load(gzip.open(rf, 'rt', encoding='utf-8')) if os.path.exists(rf) else {}
         withr = 0
+        # 정류장ID 앞 3글자(예: DGB=대구, GYB=경산)로 도시코드를 알아냄 : 두 도시 정류장이 한 곳으로 합쳐진 경우 ID마다 제 도시코드를 붙이려고
+        from collections import Counter
+        pc = {}
+        for r in rows:
+            if len(r) > 4 and r[3] and r[4] and '|' not in str(r[3]): pc.setdefault(str(r[3])[:3], Counter())[str(r[4])] += 1
+        PC = {k: v.most_common(1)[0][0] for k, v in pc.items() if v.most_common(1)[0][1] >= 0.98 * sum(v.values())}   # 여러 도시가 같이 쓰는 앞글자(TSB·GGB 등)는 빼고
         for r in rows:
             o = [r[0], r[1], r[2]]
             if len(r) > 3 and RT:
@@ -170,7 +176,8 @@ def from_file():
                 if ns: o.append(' · '.join(ns)); withr += 1
             if len(r) > 4 and r[3] and r[4]:   # 실시간 도착용 : [이름, 경도, 위도, 버스번호('' 가능), 정류장ID('|'로 여럿), 도시코드]
                 if len(o) == 3: o.append('')
-                o += [str(r[3]), str(r[4])]
+                ids = str(r[3]).split('|'); cs = [PC.get(i[:3], str(r[4])) for i in ids]
+                o += [str(r[3]), '|'.join(cs) if len(set(cs)) > 1 else cs[0]]   # 도시코드도 ID 순서대로 ('|'), 모두 같으면 하나만
             cells.setdefault(cell(r[1], r[2]), []).append(o)
         if RT: print(f'버스 번호가 붙은 정류장 {withr:,}곳')
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')

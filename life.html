@@ -190,9 +190,9 @@ function nearHTML(){const N=S.near;if(!N)return '';const w=[],m=[],c=[],no=[];
   const ln=(ic,t,a)=>a.length?`<div class="nr"><span>${ic} ${t}</span><b>${a.join(' · ')}</b></div>`:'';
   return `<h3>이 자리에서 <small>가장 가까운 곳까지 · 직선거리로 어림한 시간</small></h3><div class="near">${ln('🚶','걸어서',w)}${ln('🚶','조금 걸으면',m)}${ln('🚗','차로',c)}${no.length?`<div class="nr"><span>　</span><b style="color:var(--mut);font-weight:400">15km 안에 없음 : ${no.join(' · ')}</b></div>`:''}</div>`}
 // 버스 실시간 도착 : config.js 의 BUS_URL(서울 중계 함수 supabase/bus-arrival.ts)에 정류장ID를 물어봄 · 키는 함수 쪽에만 있음
-async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const ids=r.id.split('|').filter(Boolean).slice(0,3),hd={};
+async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const I=r.id.split('|'),C=String(r.c).split('|'),Q=[],qs=new Set();I.forEach((id,i)=>{const c=C[i]||C[0];if(id&&!qs.has(c+id)&&Q.length<3){qs.add(c+id);Q.push([c,id])}});const hd={};
   if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
-  const rs=await Promise.all(ids.map(id=>fetch(BUS_URL+'?city='+encodeURIComponent(r.c)+'&node='+encodeURIComponent(id),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined}).then(x=>x.json()).catch(e=>{console.warn('실시간 도착 못 받음',id,e);return null})));
+  const rs=await Promise.all(Q.map(([c,id])=>fetch(BUS_URL+'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined}).then(x=>x.json()).catch(e=>{console.warn('실시간 도착 못 받음',id,e);return null})));
   if(!document.body.contains(el))return;
   const A=[],seen=new Set();rs.forEach(j=>(j&&j.list||[]).forEach(b=>{const q=b.no+'_'+b.t;if(!seen.has(q)){seen.add(q);A.push(b)}}));A.sort((a,b)=>a.t-b.t);
   const tm=new Date().toTimeString().slice(0,5),bad=rs.every(j=>!j||j.error);
