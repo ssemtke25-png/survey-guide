@@ -98,7 +98,9 @@ def main():
                         rows = call('GetSubwaySttnAcctoSchdulList', subwayStationId=sid, dailyTypeCode=day, upDownTypeCode=ud)
                         tt = []
                         for x in rows:
-                            t = hhmm(x.get('depTime')) or hhmm(x.get('arrTime'))
+                            # 이 역이 종착인 열차(도착만 하고 떠나지 않음 · depTime 0)는 뺌 : 탈 수 있는 열차만
+                            if str(x.get('endSubwayStationId', '')) == str(sid): continue
+                            t = hhmm(x.get('depTime'))
                             if t: tt.append([t, str(x.get('endSubwayStationNm', '') or '')])
                         tt.sort()
                         st['done'][k] = tt
@@ -114,6 +116,9 @@ def main():
                 d, e, dn = {}, {}, []
                 for day, dk in (('01', '1'), ('02', '2'), ('03', '3')):
                     tt = st['done'].get(f'{sid}|{day}|{ud}')
+                    if not tt: continue
+                    me = re.sub(r'\(.*?\)|역$', '', n).strip()
+                    tt = [q for q in tt if re.sub(r'\(.*?\)|역$', '', q[1]).strip() != me]   # 예전에 받은 것 중 이 역이 종착인 열차도 뺌
                     if not tt: continue
                     d[dk] = [t for t, _ in tt]
                     e[dk] = []
