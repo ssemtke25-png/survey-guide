@@ -195,12 +195,19 @@ def from_file():
                 o += ['|'.join(ids), '|'.join(cs) if len(set(cs)) > 1 else cs[0]]   # 도시코드도 ID 순서대로 ('|'), 모두 같으면 하나만
             out.append(o)
         # 두 도시 자료에 같은 정류장이 따로 들어 있으면(대구·칠곡, 구미·칠곡처럼) 하나로 합침 : 노선·ID·도시코드를 모음
-        #   · 40m 안 · 서로 다른 도시 자료 · 이름이 같거나 한쪽이 다른 쪽으로 시작 (칠곡 자료 「사곡전원리빙필」 = 구미 자료 「사곡전원리빙필건너」)
+        #   · 40m 안 · 서로 다른 도시 자료 · 이름(방향 꼬리 뗀 것)이 같거나 한쪽이 다른 쪽으로 시작 (칠곡 자료 「사곡전원리빙필」 = 구미 자료 「사곡전원리빙필건너」)
         #   · 같은 도시 안의 길 건너 정류장은 그대로 둠 · 후보가 여럿이면 가장 가까운 쪽 (길 건너 두 정류장이 30m 안에 붙어 있는 곳이 많음)
         import math
+        #   · 방향 꼬리(앞·건너·맞은편·(○○방면))는 떼고 비교 : 도시마다 같은 자리를 「칠곡시장앞」「칠곡시장건너」로 거꾸로 적은 곳이 있음
+        #   · 좌표가 사실상 같으면(3m 안) 이름·도시와 상관없이 같은 정류장
         def nm(x): return re.sub(r'\s+', '', str(x))
-        def same(a, b):
-            a, b = nm(a), nm(b)
+        def base(x):
+            x0 = x = nm(x)
+            for _ in range(2): x = re.sub(r'(\([^()]*\)|앞|건너편?|맞은편|정류[장소])$', '', x)
+            return x or x0
+        def same(a, b, d):
+            if d < 3: return True
+            a, b = base(a), base(b)
             return a == b or (min(len(a), len(b)) >= 2 and (a.startswith(b) or b.startswith(a)))
         grid, keep, merged = {}, [], 0
         gk = lambda x, y: (round(x * 1000), round(y * 1000))
@@ -210,10 +217,9 @@ def from_file():
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
                     for q in grid.get((gx + dx, gy + dy), ()):
-                        if len(q) > 5 and len(o) > 5 and set(str(q[5]).split('|')) & set(str(o[5]).split('|')): continue
-                        if not same(q[0], o[0]): continue
                         d = math.hypot((q[1] - o[1]) * 88000, (q[2] - o[2]) * 111000)
-                        if d < 40: cand.append((d, id(q), q))
+                        if d >= 3 and len(q) > 5 and len(o) > 5 and set(str(q[5]).split('|')) & set(str(o[5]).split('|')): continue   # 같은 도시끼리는 3m 안(사실상 같은 점)일 때만
+                        if d < 40 and same(q[0], o[0], d): cand.append((d, id(q), q))
             near = min(cand)[2] if cand else None
             if not near: grid.setdefault((gx, gy), []).append(o); keep.append(o); continue
             merged += 1
