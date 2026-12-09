@@ -662,7 +662,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
 function infoHTML(){
   if(window.__GPM)return gpHTML();
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}${p.roadMore?` <small>외 ${p.roadMore.map(esc).join(' · ')}</small>`:''}${p.bdNm?` <small>· ${esc(p.bdNm)}</small>`:''}${p.zip?` <small>· 우편번호 ${esc(p.zip)}</small>`:''}${p.ent?` <a class="entgo" href="https://map.kakao.com/link/to/${encodeURIComponent((p.ent[0].bd||p.road||p.addr)+' 출입구')},${p.ent[0].ll[0].toFixed(6)},${p.ent[0].ll[1].toFixed(6)}" target="_blank" rel="noopener">🚪 출입구까지 길찾기 ↗</a>`:''}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'승인 필요 구역 아님'}</b> <span style="font-size:12px">${p.drone.length?'· 비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가':'· 고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가'}</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}${p.roadMore?` <small>외 ${p.roadMore.map(esc).join(' · ')}</small>`:''}${p.bdNm?` <small>· ${esc(p.bdNm)}</small>`:''}${p.zip?` <small>· 우편번호 ${esc(p.zip)}</small>`:''}${p.ent?` <a class="entgo" href="https://map.kakao.com/link/to/${encodeURIComponent((p.bdNm||p.road||p.addr)+' 출입구')},${p.ent[0].ll[0].toFixed(6)},${p.ent[0].ll[1].toFixed(6)}" target="_blank" rel="noopener">🚪 출입구까지 길찾기 ↗</a>`:''}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'승인 필요 구역 아님'}</b> <span style="font-size:12px">${p.drone.length?'· 비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가':'· 고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가'}</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -1216,15 +1216,21 @@ async function jusoEnt(j){const k=String(window.JUSO_COORD_KEY||'').trim();if(!k
   return (lat>33&&lat<39&&lng>124&&lng<132)?{ll:[lat,lng],bd:e.bdNm||j.bdNm||''}:null}
 // 도로명주소 결과 → 필지번호(PNU 19자리) : 법정동코드 10 + 산(1 일반·2 산) + 본번 4 + 부번 4
 const jusoPnu=j=>j&&/^\d{10}$/.test(j.admCd)?j.admCd+(String(j.mtYn)==='1'?'2':'1')+String(+j.lnbrMnnm||0).padStart(4,'0')+String(+j.lnbrSlno||0).padStart(4,'0'):'';
-// 주출입구 : 필지에 있는 건물(최대 3동)의 출입구를 🚪로 찍고, 로드뷰·길찾기를 출입구 기준으로
-// ※ 쉬는 중 : 좌표제공 API의 출입구 좌표가 실제 대문이 아니라 건물 가운데쯤으로 오는 경우가 대부분이라 (2026-12 확인) 찍지 않음
-async function entInfo(p){return;if(!window.JUSO_COORD_KEY||!window.JUSO_KEY||!p||!p.addr){console.log('주출입구 : 키 없음',!!window.JUSO_KEY,!!window.JUSO_COORD_KEY);return}
-  const J0=(await jusoQ(p.addr,20))||[],J=J0.filter(j=>jusoPnu(j)===p.pnu);console.log('주출입구 : 주소 검색',J0.length,'건 · 이 필지',J.length,'건',J0.slice(0,3).map(j=>jusoPnu(j)+' '+j.jibunAddr),p.pnu);if(S.parcel!==p||!J.length)return;
-  const seen=new Set(),U=J.filter(j=>{const k=j.rnMgtSn+'_'+j.buldMnnm+'_'+j.buldSlno+'_'+j.udrtYn;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
-  const E=(await Promise.all(U.map(jusoEnt))).filter(Boolean);console.log('주출입구 : 좌표',E);if(S.parcel!==p||!E.length)return;
-  p.ent=E;const e0=E[0].ll;p.rv=[+e0[0].toFixed(6),+e0[1].toFixed(6)];
-  for(const e of E)L.marker(e.ll,{keyboard:false,zIndexOffset:1900,icon:L.divIcon({className:'entmk',iconSize:[24,24],iconAnchor:[12,12],html:'<span>🚪</span>'})})
-    .bindTooltip((e.bd?e.bd+' ':'')+'주출입구',{direction:'top',offset:[0,-10]}).addTo(window.__hl);
+// 주출입구 : 도로명주소 출입구 자료(브이월드 「(도로명주소)출입구」 → data/ent/위도칸_경도칸.json, 0.02° 칸)
+//   이 필지 경계 안(또는 경계에서 1.5m 안)에 있는 출입구만 🚪로 찍음 · 자료가 없는 곳은 아무것도 안 찍음
+//   좌표제공 API는 출입구가 건물 가운데쯤으로 와서 쓰지 않음 (2026-12)
+const ENTF={};
+async function entInfo(p){const g=window.__geom;if(!p||!g)return;const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  let x0=180,y0=90,x1=-180,y1=-90;for(const pl of P)for(const [x,y] of pl[0]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  const CS=.02,ks=[];for(let i=Math.floor((y0-1e-4)/CS);i<=Math.floor((y1+1e-4)/CS);i++)for(let j=Math.floor((x0-1e-4)/CS);j<=Math.floor((x1+1e-4)/CS);j++)ks.push([i,j]);if(ks.length>4)return;
+  const kx=111320*Math.cos(y0*Math.PI/180),ky=110540;
+  const near=(x,y)=>{for(const pl of P)for(const r of pl)for(let n=0;n<r.length-1;n++){const ax=(r[n][0]-x)*kx,ay=(r[n][1]-y)*ky,bx=(r[n+1][0]-x)*kx,by=(r[n+1][1]-y)*ky,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy;
+    const t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0,ex=ax+t*dx,ey=ay+t*dy;if(ex*ex+ey*ey<2.25)return true}return false};   // 경계에서 1.5m 안
+  const E=[];for(const [i,j] of ks){const u=`data/ent/${i}_${j}.json`,a=await (ENTF[u]=ENTF[u]||fetch(u).then(r=>r.ok?r.json():null).catch(()=>null));if(S.parcel!==p)return;if(!a)continue;
+    for(let n=0;n<a.length;n+=2){const x=j*CS+a[n]/1e6,y=i*CS+a[n+1]/1e6;if(x<x0-3e-5||x>x1+3e-5||y<y0-3e-5||y>y1+3e-5)continue;if(inGeo(x,y,g)||near(x,y))E.push({ll:[y,x],bd:''})}}
+  if(!E.length||S.parcel!==p)return;p.ent=E.slice(0,8);const e0=p.ent[0].ll;p.rv=[+e0[0].toFixed(6),+e0[1].toFixed(6)];
+  for(const e of p.ent)L.marker(e.ll,{keyboard:false,zIndexOffset:1900,icon:L.divIcon({className:'entmk',iconSize:[24,24],iconAnchor:[12,12],html:'<span>🚪</span>'})})
+    .bindTooltip('주출입구 (도로명주소 자료)',{direction:'top',offset:[0,-10]}).addTo(window.__hl);
   if(window.__rvFollow)window.__rvFollow(p.rv[0],p.rv[1],p.addr||'');
   render()}
 // 도로명주소 : ① 도로명주소 API(공식 · 우편번호·건물 이름까지) ② 브이월드 지번 검색 ③ 브이월드 주소 API(땅 가운데 점 기준)
@@ -1524,7 +1530,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='244';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='246';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
