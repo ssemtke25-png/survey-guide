@@ -1172,7 +1172,7 @@ async function ledger(p){
   if(c){if(c.area){S.area=c.area;p.ar=c.area;S.partsEdited=false;p.areaSrc='대장'}else p.areaSrc='지도';
     for(const k of ['jimok','scale','price','year','hist','uses','road','zip','bdNm','roadMore','own'])if(c[k]!=null)p[k]=c[k];
     if(c.price)S.price=c.price;if(p.scale&&/수치|없음|좌표|^0+$/.test(p.scale)&&S.land!=='임야'){S.land='수치';p.autoLand=true}
-    if(!p.road)roadAddr(p).then(()=>{if(S.parcel!==p)return;if(p.road)lcPut(pnu,Object.assign({},c,{road:p.road,zip:p.zip,bdNm:p.bdNm,roadMore:p.roadMore}));render();addrTip()});
+    if(!p.road||(window.JUSO_KEY&&!p.zip))roadAddr(p).then(()=>{if(S.parcel!==p)return;if(p.road)lcPut(pnu,Object.assign({},c,{road:p.road,zip:p.zip,bdNm:p.bdNm,roadMore:p.roadMore}));render();addrTip()});
     if(c.xi&&!PROBE&&((c.bld&&c.bld.length)||(c.mv&&c.mv.length)||(c.lc&&c.lc.use!==undefined))){for(const k of ['bld','mv','lc'])if(c[k])p[k]=c[k];aptInfo(p).then(()=>{if(S.parcel===p&&p.apt)render()}).catch(()=>{})}
     else extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
     if(PENDING){applyShare(PENDING);PENDING=null}render();return}
@@ -1217,17 +1217,18 @@ async function jusoEnt(j){const k=String(window.JUSO_COORD_KEY||'').trim();if(!k
 // 도로명주소 결과 → 필지번호(PNU 19자리) : 법정동코드 10 + 산(1 일반·2 산) + 본번 4 + 부번 4
 const jusoPnu=j=>j&&/^\d{10}$/.test(j.admCd)?j.admCd+(String(j.mtYn)==='1'?'2':'1')+String(+j.lnbrMnnm||0).padStart(4,'0')+String(+j.lnbrSlno||0).padStart(4,'0'):'';
 // 주출입구 : 필지에 있는 건물(최대 3동)의 출입구를 🚪로 찍고, 로드뷰·길찾기를 출입구 기준으로
-async function entInfo(p){if(!window.JUSO_COORD_KEY||!window.JUSO_KEY||!p||!p.addr)return;
-  const J=((await jusoQ(p.addr,20))||[]).filter(j=>jusoPnu(j)===p.pnu);if(S.parcel!==p||!J.length)return;
+// ※ 쉬는 중 : 좌표제공 API의 출입구 좌표가 실제 대문이 아니라 건물 가운데쯤으로 오는 경우가 대부분이라 (2026-12 확인) 찍지 않음
+async function entInfo(p){return;if(!window.JUSO_COORD_KEY||!window.JUSO_KEY||!p||!p.addr){console.log('주출입구 : 키 없음',!!window.JUSO_KEY,!!window.JUSO_COORD_KEY);return}
+  const J0=(await jusoQ(p.addr,20))||[],J=J0.filter(j=>jusoPnu(j)===p.pnu);console.log('주출입구 : 주소 검색',J0.length,'건 · 이 필지',J.length,'건',J0.slice(0,3).map(j=>jusoPnu(j)+' '+j.jibunAddr),p.pnu);if(S.parcel!==p||!J.length)return;
   const seen=new Set(),U=J.filter(j=>{const k=j.rnMgtSn+'_'+j.buldMnnm+'_'+j.buldSlno+'_'+j.udrtYn;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
-  const E=(await Promise.all(U.map(jusoEnt))).filter(Boolean);if(S.parcel!==p||!E.length)return;
+  const E=(await Promise.all(U.map(jusoEnt))).filter(Boolean);console.log('주출입구 : 좌표',E);if(S.parcel!==p||!E.length)return;
   p.ent=E;const e0=E[0].ll;p.rv=[+e0[0].toFixed(6),+e0[1].toFixed(6)];
   for(const e of E)L.marker(e.ll,{keyboard:false,zIndexOffset:1900,icon:L.divIcon({className:'entmk',iconSize:[24,24],iconAnchor:[12,12],html:'<span>🚪</span>'})})
     .bindTooltip((e.bd?e.bd+' ':'')+'주출입구',{direction:'top',offset:[0,-10]}).addTo(window.__hl);
   if(window.__rvFollow)window.__rvFollow(p.rv[0],p.rv[1],p.addr||'');
   render()}
 // 도로명주소 : ① 도로명주소 API(공식 · 우편번호·건물 이름까지) ② 브이월드 지번 검색 ③ 브이월드 주소 API(땅 가운데 점 기준)
-async function roadAddr(p){if(p.road)return;
+async function roadAddr(p){if(p.road&&(p.zip||!window.JUSO_KEY))return;   // 예전에 저장한 도로명만 있고 우편번호가 없으면 도로명주소 API로 한 번 더
   try{const J=await jusoQ(p.addr,20);if(J&&J.length){const hit=J.filter(j=>jusoPnu(j)===p.pnu);
     if(hit.length){const r=[...new Set(hit.map(j=>j.roadAddrPart1).filter(Boolean))];p.road=r[0];if(r.length>1)p.roadMore=r.slice(1,4);
       p.zip=hit[0].zipNo||'';const bd=[...new Set(hit.map(j=>j.bdNm).filter(Boolean))];if(bd.length)p.bdNm=bd.slice(0,3).join(' · ');return}}}catch(e){}
@@ -1523,7 +1524,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='241';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='244';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
