@@ -97,6 +97,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 @media(min-width:1280px){.wxwrap,.wxmini{top:calc(12px + env(safe-area-inset-top))!important;left:548px!important}.wxwrap{max-width:calc(100% - 640px)!important}}
 .vsl{font-size:12px;color:var(--mut);margin:-4px 0 10px;padding-left:2px}.vsl b{color:#1f7a3a}.vsl.w b{color:#b5541c}
 .mymark{position:absolute;transform:translate(-50%,-150%);white-space:nowrap;background:#d7262b;color:#fff;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.35)}.mkdist{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;background:#fff;color:#7a1d10;border:1.5px solid #b23a1e;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px}
+.entmk span{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;border:2.5px solid #7a4a12;font-size:13px;line-height:1;box-shadow:0 1px 5px rgba(0,0,0,.45);box-sizing:border-box}.entgo{font-size:12.5px;font-weight:700;color:#7a4a12;white-space:nowrap;margin-left:4px}
 .me{position:relative}.me b{position:absolute;left:50%;top:-20px;transform:translateX(-50%);background:#e60012;color:#fff;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:9px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .mscm{font-size:13px;font-weight:700;color:#b5541c;margin-bottom:2px}
 .mscs.hi .wave{animation:mscw .7s ease-in-out 5}
@@ -661,7 +662,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
 function infoHTML(){
   if(window.__GPM)return gpHTML();
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}${p.roadMore?` <small>외 ${p.roadMore.map(esc).join(' · ')}</small>`:''}${p.bdNm?` <small>· ${esc(p.bdNm)}</small>`:''}${p.zip?` <small>· 우편번호 ${esc(p.zip)}</small>`:''}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'승인 필요 구역 아님'}</b> <span style="font-size:12px">${p.drone.length?'· 비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가':'· 고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가'}</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}${p.roadMore?` <small>외 ${p.roadMore.map(esc).join(' · ')}</small>`:''}${p.bdNm?` <small>· ${esc(p.bdNm)}</small>`:''}${p.zip?` <small>· 우편번호 ${esc(p.zip)}</small>`:''}${p.ent?` <a class="entgo" href="https://map.kakao.com/link/to/${encodeURIComponent((p.ent[0].bd||p.road||p.addr)+' 출입구')},${p.ent[0].ll[0].toFixed(6)},${p.ent[0].ll[1].toFixed(6)}" target="_blank" rel="noopener">🚪 출입구까지 길찾기 ↗</a>`:''}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'승인 필요 구역 아님'}</b> <span style="font-size:12px">${p.drone.length?'· 비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가':'· 고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가'}</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -1196,17 +1197,35 @@ async function ledger(p){
 // 용도지역·지구 : 토지이용계획(NED) → 안 되면 용도지역 도면(2D 데이터)에서 찾기
 // 도로명주소 검색 API (행정안전부 주소기반산업지원서비스 · config.js 의 JUSO_KEY) : 건물 이름·도로명·지번 모두 공식 주소 DB에서 찾음
 //   브라우저에서 바로(fetch) 부르고, 막히면 JSONP 로 다시 부름 · 키가 없거나 실패하면 null (브이월드 검색만 씀)
-function jusoQ(q,n=8){const k=String(window.JUSO_KEY||'').trim();q=String(q||'').replace(/[%=><\[\]'"&;]/g,' ').trim();if(!k||q.length<2)return Promise.resolve(null);
-  const P={confmKey:k,currentPage:'1',countPerPage:String(n),keyword:q,resultType:'json'};
-  const ok=d=>{const r=d&&d.results,c=r&&r.common;if(!c)return null;if(String(c.errorCode)!=='0'){console.warn('도로명주소 API',c.errorCode,c.errorMessage);return null}return r.juso||[]};
+const JM=new Map();   // 같은 물음은 1분 동안 다시 묻지 않음
+function jusoGet(api,P){const k=api+JSON.stringify(P),o=JM.get(k);if(o&&Date.now()-o.t<60000)return o.p;
+  const ok=d=>{const r=d&&d.results,c=r&&r.common;if(!c)return null;if(String(c.errorCode)!=='0'){console.warn('도로명주소 API',api,c.errorCode,c.errorMessage);return null}return r.juso||[]};
   const jp=()=>new Promise(res=>{const cb='__juso'+(++seq),sc=document.createElement('script'),t=setTimeout(()=>{window[cb]=()=>delete window[cb];sc.remove();res(null)},7000);
     window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();try{if(d&&typeof d.returnXml==='string'){const x=new DOMParser().parseFromString(d.returnXml,'text/xml'),g=(e,t)=>(e.getElementsByTagName(t)[0]||{}).textContent||'';
         d={results:{common:{errorCode:g(x,'errorCode'),errorMessage:g(x,'errorMessage')},juso:[...x.getElementsByTagName('juso')].map(j=>Object.fromEntries([...j.children].map(c=>[c.tagName,c.textContent])))}}}}catch(e){}res(ok(d))};
     sc.onerror=()=>{clearTimeout(t);delete window[cb];sc.remove();res(null)};
-    sc.src='https://business.juso.go.kr/addrlink/addrLinkApiJsonp.do?'+new URLSearchParams(Object.assign({},P,{callback:cb}));document.head.appendChild(sc)});
-  return fetch('https://business.juso.go.kr/addrlink/addrLinkApi.do?'+new URLSearchParams(P),{signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined}).then(r=>r.json()).then(ok).catch(()=>jp())}
+    sc.src=`https://business.juso.go.kr/addrlink/${api}Jsonp.do?`+new URLSearchParams(Object.assign({},P,{callback:cb}));document.head.appendChild(sc)});
+  const p=fetch(`https://business.juso.go.kr/addrlink/${api}.do?`+new URLSearchParams(P),{signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined}).then(r=>r.json()).then(ok).catch(()=>jp());
+  if(JM.size>200)JM.clear();JM.set(k,{t:Date.now(),p});return p}
+function jusoQ(q,n=8){const k=String(window.JUSO_KEY||'').trim();q=String(q||'').replace(/[%=><\[\]'"&;]/g,' ').trim();if(!k||q.length<2)return Promise.resolve(null);
+  return jusoGet('addrLinkApi',{confmKey:k,currentPage:'1',countPerPage:String(n),keyword:q,resultType:'json'})}
+// 건물 주출입구 (도로명주소 좌표제공 API · config.js 의 JUSO_COORD_KEY) : 받는 좌표는 UTM-K(EPSG:5179) → 위경도로 바꿈
+async function jusoEnt(j){const k=String(window.JUSO_COORD_KEY||'').trim();if(!k||!j||!j.admCd||!j.rnMgtSn)return null;
+  const r=await jusoGet('addrCoordApi',{confmKey:k,admCd:j.admCd,rnMgtSn:j.rnMgtSn,udrtYn:String(j.udrtYn||'0'),buldMnnm:String(j.buldMnnm||'0'),buldSlno:String(j.buldSlno||'0'),resultType:'json'});
+  const e=r&&r[0];if(!e||!+e.entX||!+e.entY)return null;const [lat,lng]=GPK.inv(+e.entX,+e.entY);
+  return (lat>33&&lat<39&&lng>124&&lng<132)?{ll:[lat,lng],bd:e.bdNm||j.bdNm||''}:null}
 // 도로명주소 결과 → 필지번호(PNU 19자리) : 법정동코드 10 + 산(1 일반·2 산) + 본번 4 + 부번 4
 const jusoPnu=j=>j&&/^\d{10}$/.test(j.admCd)?j.admCd+(String(j.mtYn)==='1'?'2':'1')+String(+j.lnbrMnnm||0).padStart(4,'0')+String(+j.lnbrSlno||0).padStart(4,'0'):'';
+// 주출입구 : 필지에 있는 건물(최대 3동)의 출입구를 🚪로 찍고, 로드뷰·길찾기를 출입구 기준으로
+async function entInfo(p){if(!window.JUSO_COORD_KEY||!window.JUSO_KEY||!p||!p.addr)return;
+  const J=((await jusoQ(p.addr,20))||[]).filter(j=>jusoPnu(j)===p.pnu);if(S.parcel!==p||!J.length)return;
+  const seen=new Set(),U=J.filter(j=>{const k=j.rnMgtSn+'_'+j.buldMnnm+'_'+j.buldSlno+'_'+j.udrtYn;if(seen.has(k))return false;seen.add(k);return true}).slice(0,3);
+  const E=(await Promise.all(U.map(jusoEnt))).filter(Boolean);if(S.parcel!==p||!E.length)return;
+  p.ent=E;const e0=E[0].ll;p.rv=[+e0[0].toFixed(6),+e0[1].toFixed(6)];
+  for(const e of E)L.marker(e.ll,{keyboard:false,zIndexOffset:1900,icon:L.divIcon({className:'entmk',iconSize:[24,24],iconAnchor:[12,12],html:'<span>🚪</span>'})})
+    .bindTooltip((e.bd?e.bd+' ':'')+'주출입구',{direction:'top',offset:[0,-10]}).addTo(window.__hl);
+  if(window.__rvFollow)window.__rvFollow(p.rv[0],p.rv[1],p.addr||'');
+  render()}
 // 도로명주소 : ① 도로명주소 API(공식 · 우편번호·건물 이름까지) ② 브이월드 지번 검색 ③ 브이월드 주소 API(땅 가운데 점 기준)
 async function roadAddr(p){if(p.road)return;
   try{const J=await jusoQ(p.addr,20);if(J&&J.length){const hit=J.filter(j=>jusoPnu(j)===p.pnu);
@@ -1269,7 +1288,7 @@ async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Eve
     S.area=Math.round(polyArea(polys));S.parcel.mapAr=S.area;S.partsEdited=false;S.parcel.areaSrc='대기';if(S.parcel.price)S.price=S.parcel.price;
     if(pnu[10]==='2')S.land='임야';else if(S.land==='임야')S.land='토지';
     window.__geom=g;S.parcel.center=innerPt(g);if(window.__searchRoad){S.parcel.road=window.__searchRoad;window.__searchRoad=''}if(window.__searchJuso){const j=window.__searchJuso;window.__searchJuso=null;if(jusoPnu(j)===S.parcel.pnu){S.parcel.zip=j.zipNo||'';if(j.bdNm)S.parcel.bdNm=j.bdNm}}if(window.__split)window.__split.clear();
-    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=L.latLng(...S.parcel.center);S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];window.__rvFollow&&setTimeout(()=>window.__rvFollow(S.parcel.rv[0],S.parcel.rv[1],S.parcel.addr||''),0);L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});[lat,lon]=S.parcel.center}
+    hl.clearLayers();const gj=L.geoJSON(g,{style:{color:'#d7262b',weight:3,fillColor:'#d7262b',fillOpacity:.15}}).addTo(hl);{const cc=L.latLng(...S.parcel.center);S.parcel.rv=[+cc.lat.toFixed(6),+cc.lng.toFixed(6)];window.__rvFollow&&setTimeout(()=>window.__rvFollow(S.parcel.rv[0],S.parcel.rv[1],S.parcel.addr||''),0);L.marker(cc,{interactive:false,keyboard:false,zIndexOffset:2000,icon:L.divIcon({className:'me',iconSize:[40,52],iconAnchor:[20,50],html:'<svg viewBox="0 0 40 52" width="40" height="52"><ellipse cx="20" cy="49" rx="8" ry="3" fill="rgba(0,0,0,.35)"/><path d="M20 48C20 48 4 30 4 18a16 16 0 0 1 32 0c0 12-16 30-16 30z" fill="#e60012" stroke="#fff" stroke-width="3"/><circle cx="20" cy="18" r="6.5" fill="#fff"/></svg><b>내 땅</b>'})}).addTo(hl)}if(pnuQ){map.fitBounds(gj.getBounds(),{maxZoom:19,padding:[60,60]});[lat,lon]=S.parcel.center}entInfo(S.parcel);
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);render();{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
     window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;if(window.MARKET&&tp.center)MARKET.near(tp.center[0],tp.center[1],15,3).then(M=>{tp.mkt=M;if(S.parcel===tp&&M.length)render()}).catch(()=>{});tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{});if(window.REB)REB.forAddr(tp.addr).then(r=>{tp.reb=r;if(S.parcel===tp&&r)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);
@@ -1504,7 +1523,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='239';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='241';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
