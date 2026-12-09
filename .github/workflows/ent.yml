@@ -1,0 +1,31 @@
+name: 건물 주출입구 만들기
+# 브이월드 「(도로명주소)출입구」 시도별 SHP(zip)를 GitHub 「Releases」의 ent-src 에 올려 두고 실행해요. (올린 zip 전부 처리)
+# (zip이 커서 저장소에 바로 못 올리니 Releases 첨부 파일로 받음 · 2GB까지 됨)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 준비
+        run: pip install -q pyshp pyproj
+      - name: Releases 에서 zip 받기 (ent-src)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/ent && gh release download ent-src -D /tmp/ent -p '*.zip'
+          ls -la /tmp/ent
+      - name: 출입구 파일 만들기
+        run: python scripts/ent_build.py /tmp/ent/*.zip
+      - name: 저장
+        run: python scripts/git_save.py ent
