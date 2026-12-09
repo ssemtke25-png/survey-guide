@@ -49,8 +49,12 @@
     // 지도를 끌거나 확대하는 동안에는 비·눈을 멈춤 (손을 떼면 다시 내림) : 느린 PC에서 지도가 버벅이지 않게
     map.on('movestart zoomstart', () => { if (MOV) return; MOV = true; cancelAnimationFrame(raf); const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height) });
     map.on('moveend', () => { if (!MOV) return; MOV = false; start() });
+    // 날씨 그림은 지도를 움직인 뒤 15초 동안만 움직이고 멈춤 : 계속 돌면 느린 PC에서 사이트 전체가 무거워짐
+    let stopT = 0;
     function start() {
-      cancelAnimationFrame(raf); const ctx = cv.getContext('2d');
+      cancelAnimationFrame(raf); clearTimeout(stopT); const ctx = cv.getContext('2d');
+      stopT = setTimeout(() => { cancelAnimationFrame(raf); let a = 1; const f = () => { a -= .08; cv.style.opacity = Math.max(0, a); if (a > 0) requestAnimationFrame(f); else { ctx.clearRect(0, 0, cv.width, cv.height); cv.style.opacity = '' } }; f() }, 15000);
+      cv.style.opacity = '';
       if (!fx || OFF || RM || HIDE || MOV) { ctx.clearRect(0, 0, cv.width, cv.height); return }
       const W = cv.width = box.clientWidth, H = cv.height = box.clientHeight;
       if (fx === 'cloud') {   // 구름 : 미리 그려 둔 흐린 구름 몇 장이 천천히 오른쪽으로 흘러감
@@ -73,15 +77,15 @@
           ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
           };
         raf = requestAnimationFrame(tick); return }
-      const n = Math.round(Math.min(1, .35 + amt / 6) * (fx === 'snow' ? 140 : 220) * W * H / 1.2e6);
+      const n = Math.min(260, Math.round(Math.min(1, .35 + amt / 6) * (fx === 'snow' ? 120 : 180) * W * H / 1.2e6));
       parts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, v: fx === 'snow' ? .6 + Math.random() * 1.2 : 9 + Math.random() * 7, r: 1 + Math.random() * 2.2, d: Math.random() * 6.28 }));
-      const tick = () => { ctx.clearRect(0, 0, W, H);
+      let last = 0;
+      const tick = t => { raf = requestAnimationFrame(tick); if (t - last < 33) return; last = t; ctx.clearRect(0, 0, W, H);   // 초당 30번만 그림
         if (fx === 'rain') { ctx.strokeStyle = 'rgba(170,200,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath();
-          for (const p of parts) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 12); p.y += p.v; p.x -= 1.2; if (p.y > H) { p.y = -14; p.x = Math.random() * (W + 40) } } ctx.stroke() }
+          for (const p of parts) { ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - 2, p.y + 12); p.y += p.v * 2; p.x -= 2.4; if (p.y > H) { p.y = -14; p.x = Math.random() * (W + 40) } } ctx.stroke() }
         else { ctx.fillStyle = 'rgba(255,255,255,.9)';
-          for (const p of parts) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); p.d += .02; p.y += p.v; p.x += Math.sin(p.d) * .6; if (p.y > H) { p.y = -4; p.x = Math.random() * W } } }
-        raf = requestAnimationFrame(tick) };
-      tick();
+          for (const p of parts) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); p.d += .04; p.y += p.v * 2; p.x += Math.sin(p.d) * 1.2; if (p.y > H) { p.y = -4; p.x = Math.random() * W } } } };
+      raf = requestAnimationFrame(tick);
     }
     let last = null;
     function show() { const d = last; if (!d) return; const c = d.current, D = d.daily, h = new Date().getHours(), [ic0, nm] = CODE(c.weather_code), ic = (h >= 18 || h < 6) && c.weather_code <= 2 ? '🌙' : ic0;

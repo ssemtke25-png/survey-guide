@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<link rel="preconnect" href="https://api.vworld.kr" crossorigin><link rel="dns-prefetch" href="https://api.vworld.kr">
+<link rel="preconnect" href="https://api.vworld.kr"><link rel="preconnect" href="https://api.vworld.kr" crossorigin><link rel="dns-prefetch" href="https://api.vworld.kr">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>내땅 보이소</title>
 <meta name="description" content="개인이 만든 비공식 사이트예요">
@@ -1019,7 +1019,7 @@ if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(
 L.control.zoom({position:'topright'}).addTo(map);
 const FAST={updateWhenIdle:true,updateWhenZooming:false,keepBuffer:1};   // 무거운 그림(WMS: 지적선·용도지역·도시계획) : 손 뗀 뒤 한 번
 const SMOOTH=FAST; // 끄는 동안 받기는 잔상이 생겨서 되돌림
-const VW=Object.assign({maxZoom:21,maxNativeZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer'},SMOOTH);
+const VW=Object.assign({maxZoom:21,maxNativeZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer'},SMOOTH,{updateWhenIdle:false,keepBuffer:3});   // 바탕·위성 사진은 가벼워서 끄는 동안에도 받고, 화면 둘레를 넉넉히 미리 받아 둠 (확대·축소 중 받기는 잔상 때문에 그대로 끔)
 // 키가 없으면(내려받은 파일을 직접 연 경우 등) 막힌 지도 대신 안내를 띄움
 const SITE='https://ssemtke25-png.github.io/survey-guide/';
 if(!KEY){const m=document.createElement('div');m.className='nokey';
@@ -1483,7 +1483,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='235';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='237';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
