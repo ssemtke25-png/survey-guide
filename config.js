@@ -6,3 +6,4 @@ window.ITS_KEY = "ea139e42901746cbab70b6ec6b8da234";
 window.KAKAO_JS_KEY = "47df2c09050f9a12fc5111d1c0b0bbec";
 window.BUS_URL = "https://jslmwmkcnzhzgvcyuvlv.supabase.co/functions/v1/bus-arrival";
 JUSO_KEY='devU01TX0FVVEgyMDI2MTIwOTA5MzIwNTEyMTU1NTY='
+const JUSO_COORD_KEY='U01TX0FVVEgyMDI2MTIwOTA5Mjk0OTEyMTU1NTQ=';
