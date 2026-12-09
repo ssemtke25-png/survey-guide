@@ -50,6 +50,18 @@ def bad():   # 연달아 5번 실패하면 주소나 인증이 잘못된 것 : �
     errs += 1
     if errs >= 5: print('연달아 실패해서 멈춰요. 로그의 요청 오류 내용을 확인해 주세요.', flush=True); raise StopIteration
 
+# TAGO 역 ID 앞 글자로 도시를 가림 : MTRGJ…(광주) · MTRBGB…(부산김해경전철) 처럼 'MTR' 뒤 영문
+PFX = [('BGB', '김해'), ('GH', '김해'), ('KH', '김해'), ('BS', '부산'), ('PS', '부산'), ('BU', '부산'), ('DG', '대구'), ('TG', '대구'), ('DJ', '대전'), ('TJ', '대전'), ('GJ', '광주'), ('KJ', '광주')]
+unk = set()
+def city_of(sid, rn):
+    for c in ('부산김해', '김해', '부산', '대구', '대전', '광주'):
+        if c in rn: return '김해' if '김해' in c else c
+    m = re.match(r'MTR([A-Z]+)', sid)
+    if m:
+        for p, c in PFX:
+            if m.group(1).startswith(p): return c
+    return ''
+
 def hhmm(v):
     s = re.sub(r'\D', '', str(v or ''))
     if len(s) < 4 or s in ('0000', '000000'): return ''
@@ -67,12 +79,14 @@ def main():
     try:
         # 1) 역 ID 찾기
         for n, cities in names.items():
-            if n in st['ids']: continue
+            if st['ids'].get(n): continue   # 못 찾은 역(빈 목록)은 다시 찾음
             kw = re.sub(r'\(.*?\)', '', n).replace('역', '').strip() or n
             got = []
             for x in call('GetKwrdFndSubwaySttnList', subwayStationName=kw):
-                rn = str(x.get('subwayRouteName', ''))
-                if any(c in rn for c in cities) and x.get('subwayStationId'): got.append([x['subwayStationId'], rn])
+                sid, rn = str(x.get('subwayStationId', '')), str(x.get('subwayRouteName', ''))
+                c = city_of(sid, rn)
+                if not c: unk.add(re.sub(r'^MTR([A-Z]+).*', r'\1', sid) + ':' + rn)
+                if sid and c in cities: got.append([sid, c + ' ' + rn])   # TAGO 노선 이름엔 도시가 없음(예: '1호선') → '광주 1호선'으로
             st['ids'][n] = got
         # 2) 시간표 받기
         for n, ids in st['ids'].items():
@@ -106,9 +120,11 @@ def main():
                     for _, to in tt:
                         if to not in dn: dn.append(to)
                         e[dk].append(dn.index(to))
-                if d: L.append({'ln': rn, 'ud': ud, 'd': d, 'e': e, 'dn': dn})
+                c = city_of(sid, rn); ln = rn if (not c or c in rn) else c + ' ' + rn   # 예전에 받은 것도 도시 이름을 붙임
+                if d: L.append({'ln': ln, 'ud': ud, 'd': d, 'e': e, 'dn': dn})
         if L:
             json.dump({'L': L}, open(os.path.join(OUT, n + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); made += 1
+    if unk: print('도시를 못 가린 역 ID 앞글자 :', sorted(unk)[:40], flush=True)
     left = sum(1 for ids in st['ids'].values() for sid, _ in ids for day in ('01', '02', '03') for ud in ('U', 'D') if f'{sid}|{day}|{ud}' not in st['done'])
     print(f'부른 횟수 {used} · 역 ID 찾은 곳 {sum(1 for v in st["ids"].values() if v)}/{len(names)} · 시간표 파일 {made}곳 · 남은 시간표 {left}개', flush=True)
 
