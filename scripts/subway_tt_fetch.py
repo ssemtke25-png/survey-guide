@@ -4,7 +4,7 @@
 #   2) 역 ID마다 평일·토요일·일요일(공휴일) × 상행·하행 시간표 받기 (getSubwaySttnAcctoSchdulList)
 #   → data/life/stt/역이름.json  (사이트가 지금 시각으로 '다음 열차 몇 분 뒤'를 계산해요 · 실시간 아님)
 # 개발계정 하루 1,000번이라 SUBWAY_BUDGET(기본 900)번까지만 부르고, 남은 건 다음 실행 때 이어서 받아요 (_state.json).
-import os, sys, json, re, time, urllib.request, urllib.parse
+import os, sys, json, re, time, urllib.request, urllib.parse, urllib.error
 sys.path.insert(0, os.path.dirname(__file__))
 import kr_relay  # noqa: F401
 
@@ -13,7 +13,7 @@ BUDGET = int(os.environ.get('SUBWAY_BUDGET', '900'))
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'data', 'life')
 OUT = os.path.join(ROOT, 'stt'); os.makedirs(OUT, exist_ok=True)
 STF = os.path.join(OUT, '_state.json')
-BASE = 'http://apis.data.go.kr/1613000/SubwayInfoService/'
+BASE = 'https://apis.data.go.kr/1613000/SubwayInfo/'   # 2026년 지금 주소 (예전 SubwayInfoService 아님)
 CITY = re.compile(r'부산|대구|대전|광주|김해')
 used = 0
 shown = set()
@@ -29,14 +29,26 @@ def call(op, **p):
             with urllib.request.urlopen(u, timeout=40) as r: txt = r.read().decode('utf-8', 'replace')
             if op not in shown: shown.add(op); print(op, '첫 응답 :', txt[:400], flush=True)   # 응답 모양 확인용 (처음 한 번)
             d = json.loads(txt)
+            global errs; errs = 0
             h = d.get('response', {}).get('header', {})
             if str(h.get('resultCode', '00')) not in ('00', '0000'): print('오류', op, h, flush=True); return []
             it = (d.get('response', {}).get('body', {}).get('items') or {})
             it = it.get('item', []) if isinstance(it, dict) else []
             return it if isinstance(it, list) else [it]
+        except urllib.error.HTTPError as e:   # 400·404 같은 요청 오류는 다시 해도 같음 : 바로 그만
+            body = ''
+            try: body = e.read().decode('utf-8', 'replace')[:300]
+            except Exception: pass
+            print('요청 오류', op, e.code, body, flush=True); bad(); return []
         except Exception as e:
             print('다시', op, e, flush=True); time.sleep(2 + i * 3)
-    return []
+    bad(); return []
+
+errs = 0
+def bad():   # 연달아 5번 실패하면 주소나 인증이 잘못된 것 : 사용량을 아끼려고 멈춤
+    global errs
+    errs += 1
+    if errs >= 5: print('연달아 실패해서 멈춰요. 로그의 요청 오류 내용을 확인해 주세요.', flush=True); raise StopIteration
 
 def hhmm(v):
     s = re.sub(r'\D', '', str(v or ''))
@@ -58,7 +70,7 @@ def main():
             if n in st['ids']: continue
             kw = re.sub(r'\(.*?\)', '', n).replace('역', '').strip() or n
             got = []
-            for x in call('getKwrdFndSubwaySttnList', subwayStationName=kw):
+            for x in call('GetKwrdFndSubwaySttnList', subwayStationName=kw):
                 rn = str(x.get('subwayRouteName', ''))
                 if any(c in rn for c in cities) and x.get('subwayStationId'): got.append([x['subwayStationId'], rn])
             st['ids'][n] = got
@@ -69,7 +81,7 @@ def main():
                     for ud in ('U', 'D'):
                         k = f'{sid}|{day}|{ud}'
                         if k in st['done']: continue
-                        rows = call('getSubwaySttnAcctoSchdulList', subwayStationId=sid, dailyTypeCode=day, upDownTypeCode=ud)
+                        rows = call('GetSubwaySttnAcctoSchdulList', subwayStationId=sid, dailyTypeCode=day, upDownTypeCode=ud)
                         tt = []
                         for x in rows:
                             t = hhmm(x.get('depTime')) or hhmm(x.get('arrTime'))
