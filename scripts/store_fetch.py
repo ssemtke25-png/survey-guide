@@ -194,15 +194,30 @@ def from_file():
                 ids = [q[0] for q in pr]; cs = [q[1] for q in pr]
                 o += ['|'.join(ids), '|'.join(cs) if len(set(cs)) > 1 else cs[0]]   # 도시코드도 ID 순서대로 ('|'), 모두 같으면 하나만
             out.append(o)
-        # 같은 이름 정류장이 40m 안에 다른 도시 자료로 따로 있으면(대구·칠곡처럼 두 도시 자료에 같은 정류장이 각각 들어 있음) 하나로 합침 · 같은 도시 안의 길 건너 정류장은 그대로 둠 : 노선·ID·도시코드를 모음
+        # 두 도시 자료에 같은 정류장이 따로 들어 있으면(대구·칠곡, 구미·칠곡처럼) 하나로 합침 : 노선·ID·도시코드를 모음
+        #   · 40m 안 · 서로 다른 도시 자료 · 이름이 같거나 한쪽이 다른 쪽으로 시작 (칠곡 자료 「사곡전원리빙필」 = 구미 자료 「사곡전원리빙필건너」)
+        #   · 같은 도시 안의 길 건너 정류장은 그대로 둠 · 후보가 여럿이면 가장 가까운 쪽 (길 건너 두 정류장이 30m 안에 붙어 있는 곳이 많음)
         import math
-        byn, merged = {}, 0
+        def nm(x): return re.sub(r'\s+', '', str(x))
+        def same(a, b):
+            a, b = nm(a), nm(b)
+            return a == b or (min(len(a), len(b)) >= 2 and (a.startswith(b) or b.startswith(a)))
+        grid, keep, merged = {}, [], 0
+        gk = lambda x, y: (round(x * 1000), round(y * 1000))
         for o in out:
-            near = None
-            for q in byn.get(o[0], ()):
-                if abs(q[2] - o[2]) < 0.0005 and not (set(str(q[5]).split('|')) & set(str(o[5]).split('|')) if len(q) > 5 and len(o) > 5 else True) and math.hypot((q[1] - o[1]) * 88000, (q[2] - o[2]) * 111000) < 40: near = q; break
-            if not near: byn.setdefault(o[0], []).append(o); continue
+            cand = []
+            gx, gy = gk(o[1], o[2])
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for q in grid.get((gx + dx, gy + dy), ()):
+                        if len(q) > 5 and len(o) > 5 and set(str(q[5]).split('|')) & set(str(o[5]).split('|')): continue
+                        if not same(q[0], o[0]): continue
+                        d = math.hypot((q[1] - o[1]) * 88000, (q[2] - o[2]) * 111000)
+                        if d < 40: cand.append((d, id(q), q))
+            near = min(cand)[2] if cand else None
+            if not near: grid.setdefault((gx, gy), []).append(o); keep.append(o); continue
             merged += 1
+            if len(o) > 3 and o[3] and not (len(near) > 3 and near[3]) or (nm(o[0]) != nm(near[0]) and len(nm(o[0])) > len(nm(near[0])) and len(o) > 3 and o[3]): near[0] = o[0]   # 이름은 노선이 붙은 쪽, 둘 다면 더 자세한 쪽
             if len(o) > 3 and o[3]:
                 ns = [n for n in (near[3].split(' · ') if len(near) > 3 and near[3] else [])]
                 for n in o[3].split(' · '):
@@ -218,8 +233,8 @@ def from_file():
                 for k, i in enumerate(o[4].split('|')):
                     if i and i not in I: I.append(i); C.append(oc[k] if k < len(oc) else oc[0])
                 near[4] = '|'.join(I); near[5] = '|'.join(C) if len(set(C)) > 1 else (C[0] if C else '')
-        for o in [q for v in byn.values() for q in v]: cells.setdefault(cell(o[1], o[2]), []).append(o)
-        print(f'시험용 정류장 빼기 {fake:,}곳 · 같은 자리 같은 이름이라 합친 정류장 {merged:,}곳')
+        for o in keep: cells.setdefault(cell(o[1], o[2]), []).append(o)
+        print(f'시험용 정류장 빼기 {fake:,}곳 · 두 도시 자료에 겹쳐 있어 합친 정류장 {merged:,}곳')
         if RT: print(f'버스 번호가 붙은 정류장 {withr:,}곳')
         ch = write_cells(cells, os.path.join(OUT, 'b')); print(f'버스정류장 {len(rows):,}곳 → 칸 {len(cells)}개 (바뀐 칸 {ch}개)')
 
