@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '23 3 22 * *'   # 매달 22일 낮 12시 23분 (한국시간) · 지가변동률(20일 받기) 뒤
   workflow_dispatch:
+    inputs:
+      only:
+        description: '빈칸 = 전부 · kosis = 주택 공급만 · rone = 부동산원만'
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -21,6 +25,7 @@ jobs:
       KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
       RELAY_URL: ${{ secrets.RELAY_URL }}
       RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      BRIEF_ONLY: ${{ github.event.inputs.only }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
