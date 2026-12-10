@@ -219,11 +219,11 @@ def from_file():
                     for q in grid.get((gx + dx, gy + dy), ()):
                         d = math.hypot((q[1] - o[1]) * 88000, (q[2] - o[2]) * 111000)
                         if d >= 3 and len(q) > 5 and len(o) > 5 and set(str(q[5]).split('|')) & set(str(o[5]).split('|')): continue   # 같은 도시끼리는 3m 안(사실상 같은 점)일 때만
-                        if d < 40 and same(q[0], o[0], d): cand.append((d, id(q), q))
-            near = min(cand)[2] if cand else None
+                        if d < 40 and same(q[0], o[0], d): cand.append((0 if d < 3 or nm(q[0]) == nm(o[0]) else 1, d, id(q), q))   # 같은 점 > 이름이 똑같은 쪽 > 가까운 쪽
+            near = min(cand)[3] if cand else None
             if not near: grid.setdefault((gx, gy), []).append(o); keep.append(o); continue
             merged += 1
-            if len(o) > 3 and o[3] and not (len(near) > 3 and near[3]) or (nm(o[0]) != nm(near[0]) and len(nm(o[0])) > len(nm(near[0])) and len(o) > 3 and o[3]): near[0] = o[0]   # 이름은 노선이 붙은 쪽, 둘 다면 더 자세한 쪽
+            if len(o) > 3 and o[3] and not (len(near) > 3 and near[3]) or (nm(o[0]) != nm(near[0]) and nm(o[0]).startswith(nm(near[0])) and len(o) > 3 and o[3]): near[0] = o[0]   # 이름은 노선이 붙은 쪽, 둘 다면 같은 이름을 더 자세히 적은 쪽 (앞↔건너는 바꾸지 않음)
             if len(o) > 3 and o[3]:
                 ns = [n for n in (near[3].split(' · ') if len(near) > 3 and near[3] else [])]
                 for n in o[3].split(' · '):
