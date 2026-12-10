@@ -1,0 +1,33 @@
+name: 부동산 동향 재료 모으기
+# 「경북 부동산 동향」(월간) : 부동산원 R-ONE(토지·주택 거래량, 가격지수) + KOSIS(미분양·인허가·착공·준공) → data/brief/
+on:
+  schedule:
+    - cron: '23 3 22 * *'   # 매달 22일 낮 12시 23분 (한국시간) · 지가변동률(20일 받기) 뒤
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: brief
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUNBUFFERED: '1'
+      REB_KEY: ${{ secrets.REB_KEY }}
+      KOSIS_KEY: ${{ secrets.KOSIS_KEY }}
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 재료 받기
+        run: python scripts/brief_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py brief
