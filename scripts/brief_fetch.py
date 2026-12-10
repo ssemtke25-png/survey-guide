@@ -90,12 +90,13 @@ def reb_part(yms, chosen):
 
 # ───────── KOSIS ─────────
 KOS = 'https://kosis.kr/openapi/'
-KOSIS_WANT = [   # (이름표, 검색어, 표 이름에 꼭 들어갈 말, 빼야 할 말)
-    ('unsold',     '미분양주택현황', ['미분양', '시군구'], r'공사완료|준공후|규모|사업주체'),
-    ('unsold_done', '준공후 미분양', ['준공후', '미분양'], r'규모|사업주체'),
-    ('permit',     '주택건설인허가실적', ['인허가', '시군구'], r'규모|유형|사업주체|연도'),
-    ('start',      '주택 착공실적', ['착공', '시군구'], r'규모|유형|사업주체|연도'),
-    ('done',       '주택 준공실적', ['준공', '시군구'], r'규모|유형|사업주체|연도|미분양'),
+# 표 번호 고정 (2026-12-11 로그로 확인 : 이름으로 찾으니 「시·군·구」 「공사완료후」 「월계」 같은 표기 차이로 놓쳤음)
+KOSIS_WANT = [   # (이름표, 통계표 ID, 설명)
+    ('unsold',      'DT_MLTM_2082', '시·군·구별 미분양현황'),
+    ('unsold_done', 'DT_MLTM_5328', '공사완료후 미분양현황'),
+    ('permit',      'DT_MLTM_1946', '부문별 주택건설 인허가실적(월별 누계)'),
+    ('start',       'DT_MLTM_5386', '주택건설 착공실적(월계)'),
+    ('done',        'DT_MLTM_5372', '주택건설 준공실적(월계)'),
 ]
 
 def kos(path, **p):
@@ -103,32 +104,46 @@ def kos(path, **p):
     try: return json.loads(txt)
     except ValueError: print('  KOSIS 응답이 JSON이 아님 :', txt[:300]); return []
 
+def kos_data(tbl, yms):
+    # 한 번에 4만 칸까지라 많으면 기간을 나눠 받음 (25개월 → 12·6·3개월씩)
+    for step in (len(yms), 12, 6, 3, 1):
+        out, bad = [], False
+        for i in range(0, len(yms), step):
+            part = yms[i:i + step]
+            d = kos('Param/statisticsParameterData.do', method='getList', orgId='116', tblId=tbl, itmId='ALL', objL1='ALL', objL2='ALL', objL3='ALL', objL4='ALL',
+                    prdSe='M', startPrdDe=part[0], endPrdDe=part[-1])
+            if isinstance(d, dict):
+                print(f'    {tbl} {part[0]}~{part[-1]} 오류 :', json.dumps(d, ensure_ascii=False)[:200]); bad = True; break
+            out += d
+        if not bad: return out
+    return []
+
 def kosis_part(yms, chosen):
     if not KOSIS_KEY: print('KOSIS_KEY 가 없어 KOSIS는 건너뜀'); return
-    for key, q, must, bad in KOSIS_WANT:
-        res = kos('statisticsSearch.do', method='getList', searchNm=q, orgId='116', resultCount='50', startCount='1', sort='RANK')
-        if isinstance(res, dict): print(f'  [{key}] 검색 오류 :', json.dumps(res, ensure_ascii=False)[:300]); continue
-        c = [r for r in res if all(m in str(r.get('TBL_NM', '')) for m in must) and not re.search(bad, str(r.get('TBL_NM', '')))]
-        print(f'  [{key}] 검색 {len(res)} · 후보 {len(c)} :', ' / '.join(f"{r.get('TBL_ID')} {r.get('TBL_NM')}" for r in c[:6]) or ' / '.join(f"{r.get('TBL_ID')} {r.get('TBL_NM')}" for r in res[:6]), flush=True)
-        if not c: continue
-        t = c[0]
-        d = kos('Param/statisticsParameterData.do', method='getList', orgId=t.get('ORG_ID', '116'), tblId=t['TBL_ID'], itmId='ALL', objL1='ALL', objL2='ALL', objL3='ALL',
-                prdSe='M', startPrdDe=yms[0], endPrdDe=yms[-1])
-        if isinstance(d, dict): print(f'  [{key}] 자료 오류 :', json.dumps(d, ensure_ascii=False)[:300]); continue
-        if d: print(f'  [{key}] {t["TBL_ID"]} 응답 예시 :', json.dumps(d[0], ensure_ascii=False)[:300])
+    for key, tbl, desc in KOSIS_WANT:
+        d = kos_data(tbl, yms)
+        print(f'  [{key}] {tbl} {desc} : {len(d):,}줄', flush=True)
+        if not d: continue
+        print(f'  [{key}] 응답 예시 :', json.dumps(d[0], ensure_ascii=False)[:400])
+        for k in ('C1_NM', 'C2_NM', 'C3_NM', 'ITM_NM'):
+            v = sorted({str(r.get(k)) for r in d if r.get(k)})
+            if v: print(f'    {k} {len(v)}가지 :', ' / '.join(v[:25]), flush=True)
         keep = []
         for r in d:
             reg = ' '.join(str(r.get(k, '')) for k in ('C1_NM', 'C2_NM', 'C3_NM'))
-            if GB.search(reg) or re.search(r'전국|^계$|합계', str(r.get('C1_NM', ''))):
-                keep.append({'r': reg.strip(), 'i': r.get('ITM_NM'), 'u': r.get('UNIT_NM'), 'm': str(r.get('PRD_DE', ''))[:6], 'v': r.get('DT')})
-        json.dump({'src': '국토교통부(KOSIS)', 'id': t['TBL_ID'], 'name': t.get('TBL_NM'), 'rows': keep}, open(os.path.join(OUT, f'{key}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        chosen[key] = {'src': 'KOSIS', 'id': t['TBL_ID'], 'name': t.get('TBL_NM'), 'rows': len(keep)}
+            if GB.search(reg) or re.search(r'전국|^계$|합계|총계', str(r.get('C1_NM', ''))):
+                keep.append({'c1': r.get('C1_NM'), 'c2': r.get('C2_NM'), 'c3': r.get('C3_NM'), 'i': r.get('ITM_NM'), 'u': r.get('UNIT_NM'), 'm': str(r.get('PRD_DE', ''))[:6], 'v': r.get('DT')})
+        json.dump({'src': '국토교통부(KOSIS)', 'id': tbl, 'name': desc, 'rows': keep}, open(os.path.join(OUT, f'{key}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        chosen[key] = {'src': 'KOSIS', 'id': tbl, 'name': desc, 'rows': len(keep)}
         print(f'  [{key}] 경북·전국 {len(keep):,}줄 저장', flush=True)
 
 def main():
-    yms = months(N); chosen = {}
-    print(f'기간 {yms[0]}~{yms[-1]}', flush=True)
-    for part in (reb_part, kosis_part):
+    yms = months(N)
+    tf = os.path.join(OUT, '_tables.json')
+    chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
+    only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림)
+    print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
+    for part in [x for x in (reb_part, kosis_part) if not only or only in x.__name__.replace('reb', 'rone')]:
         try: part(yms, chosen)
         except Exception as e: print('  실패 :', part.__name__, e, flush=True)
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'tables': chosen}, open(os.path.join(OUT, '_tables.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
