@@ -662,7 +662,7 @@ function emptyHTML(){const M=window.MASCOT,g=M&&M.greet?M.greet():{},a=MSCANI&&g
 function infoHTML(){
   if(window.__GPM)return gpHTML();
   const p=S.parcel;
-  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}${p.roadMore?` <small>외 ${p.roadMore.map(esc).join(' · ')}</small>`:''}${p.bdNm?` <small>· ${esc(p.bdNm)}</small>`:''}${p.zip?` <small>· 우편번호 ${esc(p.zip)}</small>`:''}${p.ent?` <a class="entgo" href="https://map.kakao.com/link/to/${encodeURIComponent((p.bdNm||p.road||p.addr)+' 출입구')},${p.ent[0].ll[0].toFixed(6)},${p.ent[0].ll[1].toFixed(6)}" target="_blank" rel="noopener">🚪 출입구까지 길찾기 ↗</a>`:''}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'승인 필요 구역 아님'}</b> <span style="font-size:12px">${p.drone.length?'· 비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가':'· 고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가'}</span></div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
+  return p?`<div><div class="addr">${esc(p.addr)}${p.rv?` <a class="rvb" href="https://map.kakao.com/link/roadview/${p.rv[0]},${p.rv[1]}" target="_blank" rel="noopener" title="로드뷰로 이 땅 주변 보기">📷 로드뷰로 이 땅 보기${window.KAKAO_JS_KEY?'':' ↗'}</a>`:''}</div>${p.road?`<div class="road">도로명 ${esc(p.road)}${p.roadMore?` <small>외 ${p.roadMore.map(esc).join(' · ')}</small>`:''}${p.bdNm?` <small>· ${esc(p.bdNm)}</small>`:''}${p.zip?` <small>· 우편번호 ${esc(p.zip)}</small>`:''}${p.ent?` <a class="entgo" href="https://map.kakao.com/link/to/${encodeURIComponent((p.bdNm||p.road||p.addr)+' 출입구')},${p.ent[0].ll[0].toFixed(6)},${p.ent[0].ll[1].toFixed(6)}" target="_blank" rel="noopener">🚪 출입구까지 길찾기 ↗</a>`:''}</div>`:p.roadNone?`<div class="road" style="color:var(--mut)">도로명주소 없음 <span style="font-size:12px">(건물이 없는 땅은 도로명주소가 없어요)</span></div>`:''}${p.center&&window.__gpno(p.center[0],p.center[1])?`<div class="road" style="color:var(--mut)">국가지점번호 <b style="color:var(--ink)">${window.__gpno(p.center[0],p.center[1])}</b> <span style="font-size:12px">(땅 가운데)</span>${qm('gp')}</div>`:''}${p.drone?`<div class="road" style="color:var(--mut)">🚁 드론 비행 구역 <b style="color:var(--ink)">${p.drone.length?esc(p.drone.join(' · ')):'승인 필요 구역 아님'}</b> <span style="font-size:12px">${p.drone.length?'· 비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가':'· 고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가'}</span></div>`:''}${p.sea?`<div class="road" style="color:var(--mut)">🌊 ${esc(p.sea.n)} 관측소 <span style="font-size:12px">(${p.sea.d<1?'1km 안':Math.round(p.sea.d)+'km'})</span> · <b style="color:var(--ink)">${esc(p.sea.ev.concat(p.sea.ob).join(' · '))}</b>${p.sea.t?` <span style="font-size:12px">(${esc(p.sea.t)} 관측)</span>`:''}</div>`:''}<div class="meta">${p.ar?`면적 <b>${(+p.ar).toLocaleString()}㎡</b> (${Math.round(p.ar*0.3025).toLocaleString()}평) · `:p.mapAr?`면적 약 ${(+p.mapAr).toLocaleString()}㎡ (지도에서 잰 값) · `:''}${p.jimok?'지목 '+esc(p.jimok)+qm('jimok')+' · ':''}${p.own?'소유 '+esc(p.own)+qm('own')+' · ':''}${p.scale?'축척 '+esc(/^\d+$/.test(p.scale)&&+p.scale>0?'1/'+p.scale:p.scale)+' · ':''}공시지가 ${p.price?p.price.toLocaleString()+'원/㎡'+(p.year?' ('+esc(p.year)+'년'+(p.month?' '+esc(p.month)+'월':'')+')':''):'자료 없음'}</div></div>`
     +(p&&p.uses&&p.uses.length?useHTML(p.uses):'')
     +(p&&window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
     +(p&&p.hist&&p.hist.length>1?histHTML(p.hist):'')
@@ -1191,7 +1191,7 @@ async function ledger(p){
       if(L[0]){p.price=+L[0].pblntfPclnd;p.year=L[0].stdrYear;p.month='';S.price=p.price}
       const H={};for(const x of L){const y=String(x.stdrYear||'');if(y&&!(y in H))H[y]=+x.pblntfPclnd}p.hist=Object.keys(H).sort().map(y=>[y,H[y]]).slice(-10)}).catch(()=>{});
   job1.then(soon);job2.then(soon);
-  droneZones(p).catch(()=>{}).then(soon);const job3=landUse(p).catch(()=>{}).then(soon),job4=roadAddr(p).catch(()=>{}).then(()=>{soon();if(same())addrTip()});extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
+  droneZones(p).catch(()=>{}).then(soon);seaInfo(p).catch(()=>{}).then(soon);const job3=landUse(p).catch(()=>{}).then(soon),job4=roadAddr(p).catch(()=>{}).then(()=>{soon();if(same())addrTip()});extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
   await Promise.all([job1,job2,job3,job4]);if(same()){lcPut(pnu,{area:p.areaSrc==='대장'?S.area:0,jimok:p.jimok,scale:p.scale,price:p.price,year:p.year,hist:p.hist,uses:p.uses,road:p.road,zip:p.zip,bdNm:p.bdNm,roadMore:p.roadMore,own:p.own});if(PENDING){applyShare(PENDING);PENDING=null}render();addrTip()}
 }
 // 용도지역·지구 : 토지이용계획(NED) → 안 되면 용도지역 도면(2D 데이터)에서 찾기
@@ -1254,6 +1254,15 @@ const inGeo=(x,y,g)=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).some(P=>
 async function droneZones(p){if(!p.center)return;const A=await airGet();if(!A||!A.layers)return;const [lat,lon]=p.center,out=[];
   let need=false;for(const [k,v] of Object.entries(A.layers)){if(!DRONE_COL[k])continue;for(const f of v.f)if(inGeo(lon,lat,f.g)){const n=airName(f),t=v.nm+(n?' ('+String(n).trim().slice(0,24)+')':'');if(!out.includes(t))out.push(t);need=true}}
   p.drone=out;p.droneNeed=need}   // 관제권·비행금지구역·비행제한구역 = 항공안전법상 비행승인 대상
+// 바다 물때·수온 : 바닷가 관측소에서 15km 안의 땅만 (data/sea/tide.json · GitHub Actions가 하루 네 번 국립해양조사원에서 모음) → 다음 만조·간조와 마지막 관측값만 (해석 없음)
+let SEA=null;const seaGet=()=>SEA||(SEA=fetch('data/sea/tide.json').then(r=>r.ok?r.json():null).catch(()=>null));
+async function seaInfo(p){if(!p.center)return;const D=await seaGet();if(!D||!D.st)return;const [lat,lon]=p.center;
+  let b=null,bd=1e9;for(const s of D.st){const d=Math.hypot((s.y-lat)*111,(s.x-lon)*88.8);if(d<bd){bd=d;b=s}}
+  if(!b||bd>15)return;const now=new Date(),pad=n=>String(n).padStart(2,'0'),td=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`,nt=td+' '+pad(now.getHours())+':'+pad(now.getMinutes());
+  const ev=(b.t||[]).filter(e=>e[0]>=nt).slice(0,2).map(e=>`${e[2]==='H'?'만조':'간조'} ${e[0].slice(0,10)===td?'':'내일 '}${e[0].slice(11)} (${e[1]}cm)`);
+  const o=b.o,ob=o&&o.dt&&o.dt.slice(0,10)===td?[o.wt!=null?`수온 ${o.wt}℃`:'',o.at!=null?`기온 ${o.at}℃`:'',o.ws!=null?`바람 ${o.ws}m/s`:''].filter(Boolean):[];
+  if(!ev.length&&!ob.length)return;
+  p.sea={n:b.n,d:bd,ev,ob,t:ob.length?o.dt.slice(11):''}}
 async function landUse(p){
   try{const d=await ned('getLandUseAttr',{pnu:p.pnu,numOfRows:'100'});
     const L=deep(d,'prposAreaDstrcCodeNm');if(L.length){const seen=new Set(),u=[];
@@ -1530,7 +1539,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='249';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='250';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)

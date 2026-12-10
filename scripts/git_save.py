@@ -12,6 +12,8 @@ JOBS = {
     'atch':   ('아파트 단지 필지 갱신', ['data/apt/atch']),
     'subway': ('지방 도시철도 시간표',  ['data/life/stt']),
     'ent':    ('건물 주출입구',         ['data/ent']),
+    'ev':     ('전기차 충전소 갱신',    ['data/life/e', 'data/life/e_index.json']),
+    'sea':    ('바다 물때',             ['data/sea']),
 }
 
 def git(*a, ok=False):

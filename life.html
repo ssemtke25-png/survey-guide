@@ -115,7 +115,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c
 const KEY=(window.VWORLD_KEY||'').trim();
 // 종류 : 순서대로 보여 줌
 const KD=[['pharm','💊','약국','#ec4647'],['clinic','🩺','의원','#f47230'],['hosp','🏥','병원','#d7262b'],['conv','🏪','편의점','#00b894'],['mart','🛒','마트·슈퍼','#257de0'],['food','🥩','정육·반찬·과일','#6a4ce2'],
-  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','전철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유·충전','#333']];
+  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','전철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유소·가스충전','#333'],['ev','⚡','전기차 충전','#0a8f6a']];
 const KM=Object.fromEntries(KD.map(k=>[k[0],k]));
 const map=L.map('map',{zoomControl:true,minZoom:7,maxZoom:19}).setView([36.5759,128.5056],15);window.__lmap=map;
 if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
@@ -148,8 +148,8 @@ async function run(la,lo){S.at=[la,lo];if(window.MASCOT&&MASCOT.tree)$('where').
   $('out').innerHTML='<p class="empty">세는 중…</p>';
   const dLat=S.r/111000,dLon=S.r/(111000*Math.cos(la*rad)),ks=[];
   for(let i=Math.floor((la-dLat)*G);i<=Math.floor((la+dLat)*G);i++)for(let j=Math.floor((lo-dLon)*G);j<=Math.floor((lo+dLon)*G);j++)ks.push(i+'_'+j);
-  const [st0,bu,pk,kd]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('p',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('k',k))).then(a=>a.flat())]);
-  const st=st0.concat(pk,kd);   // 어린이집(k 칸)도 같은 모양 [이름, 'kid', 경도, 위도, 전화, 설명]   // 공영주차장(p 칸)은 생활 시설과 같은 모양 [이름, 'park', 경도, 위도, 전화, 설명]
+  const [st0,bu,pk,kd,ev]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('p',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('k',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('e',k))).then(a=>a.flat())]);
+  const st=st0.concat(pk,kd,ev);   // 전기차 충전소(e 칸)도 같은 모양 [이름, 'ev', 경도, 위도, 전화, '급속 2 · 완속 4 · 24시간 · 주차 무료']   // 어린이집(k 칸)도 같은 모양 [이름, 'kid', 경도, 위도, 전화, 설명]   // 공영주차장(p 칸)은 생활 시설과 같은 모양 [이름, 'park', 경도, 위도, 전화, 설명]
   SUB=SUB||await get('data/life/subway.json')||[];POST=[];   /* 우체국 : 좌표 자료를 공식 도로명주소 위치정보로 다시 만들 때까지 쉬어요 */SCH=SCH||((await get('data/life/school.json'))||{}).rows||[];POI=POI||((await get('data/life/poi.json'))||{}).rows||[];S.zone=await zoneAt(la,lo);POP=POP||await get('data/life/pop.json');
   const res={};KD.forEach(k=>res[k[0]]=[]);
   // 같은 이름이 30m 안에 겹치면 하나로 (자료에 중복 등록된 가게)
