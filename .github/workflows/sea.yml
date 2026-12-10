@@ -1,0 +1,39 @@
+name: 바다 물때·수온 모으기
+# 국립해양조사원 조석예보(고, 저조) · 조위관측소 최신 관측 : 하루 네 번 (물때는 사흘치, 수온·기온·바람은 그때 마지막 관측값)
+on:
+  schedule:
+    - cron: '13 20,2,8,14 * * *'   # 한국시간 05:13 · 11:13 · 17:13 · 23:13
+  workflow_dispatch:
+    inputs:
+      find:
+        description: 'yes 면 관측소 목록을 새로 찾기'
+        default: 'no'
+permissions:
+  contents: write
+concurrency:
+  group: sea-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUNBUFFERED: '1'
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 관측소 새로 찾기 (find=yes)
+        if: github.event.inputs.find == 'yes'
+        run: rm -f data/sea/stations.json
+      - name: 물때·수온 받기
+        run: python scripts/sea_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py sea
