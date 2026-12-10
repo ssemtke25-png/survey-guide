@@ -14,6 +14,8 @@ JOBS = {
     'ent':    ('건물 주출입구',         ['data/ent']),
     'ev':     ('전기차 충전소 갱신',    ['data/life/e', 'data/life/e_index.json']),
     'sea':    ('바다 물때',             ['data/sea']),
+    'rent':   ('아파트 전월세 갱신',    ['data/apt/rent']),
+    'brief':  ('부동산 동향 재료',      ['data/brief']),
 }
 
 def git(*a, ok=False):
