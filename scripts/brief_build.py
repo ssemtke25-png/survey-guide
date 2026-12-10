@@ -250,8 +250,12 @@ SRC = '자료 : 한국부동산원(전국지가변동률조사, 부동산거래�
 NOTE = ['지가 누계는 월 변동률을 이어 계산한 값', '가격지수 변동률은 지수에서 계산하며 부동산원 공표 지역(경북 11개 시군)만 있음',
         '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만', '+는 상승·증가, -는 하락·감소']
 # 실거래(매매·전월세)는 계약 후 30일 안에 신고 → 만든 날까지 신고된 자료임을 적음
-TXD = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))).strftime('%Y. %m. %d.')
-NOTE.append(f'실거래(아파트 매매·전월세)는 {TXD}까지 신고된 자료 (신고 기한 30일, 늦게 신고된 건은 다음 호의 전월 수치에 반영)')
+TXD = ''
+def txd(ym):   # 실거래 기준일 = 그 호를 내는 날 (다음 달 22일) · 그보다 일찍 만들면 만든 날
+    y, m = int(ym[:4]), int(ym[4:]) + 1
+    if m > 12: y, m = y + 1, 1
+    pub = datetime.date(y, m, 22); today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
+    return min(pub, today).strftime('%Y. %m. %d.')
 
 def text(ym, L, R, A, W, short):
     t = [f"이달의 경북 부동산 {ymk(ym)}{' (한 장 보기)' if short else ''}"]
@@ -494,6 +498,8 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
 def main():
     gb = json.load(open(D('reb', 'land', '경북.json'), encoding='utf-8'))
     ym = sys.argv[1] if len(sys.argv) > 1 else gb['months'][-1]
+    global TXD; TXD = txd(ym)
+    NOTE.append(f'실거래(아파트 매매·전월세)는 {TXD}까지 신고된 자료 (신고 기한 30일, 늦게 신고된 건은 다음 호의 전월 수치에 반영)')
     L, A, R, W = land(ym), apt(ym), rone(ym), rent(ym)
     od = D('brief', 'out', ym); os.makedirs(od, exist_ok=True)
     for f in glob.glob(os.path.join(od, '*')): os.remove(f)
