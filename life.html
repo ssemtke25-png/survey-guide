@@ -234,7 +234,8 @@ async function sttArv(n,lines,el,pp){const u='data/life/stt/'+encodeURIComponent
     +(rows.length?`<ul class="arl">${rows.map(line).join('')}</ul>`:'<p class="arx">이 역 시간표가 아직 없어요</p>')
     +'<small class="arvn">시간표 기준이라 실제 도착과 다를 수 있어요 · 공휴일은 요일 기준으로 보여요</small>';
   pp.update()}
-async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;const Q=busQ(r.id,r.c),rs=Q.map(()=>undefined),fresh=!!arv.fresh;arv.fresh=false;
+async function arv(r,pp,el){if(!el)return;   // 말풍선 안 칸을 직접 받음 : id로 찾으면 닫히며 사라지는 중인 앞 말풍선 칸을 잡아 새 말풍선이 '불러오는 중'에 머물렀음
+  const Q=busQ(r.id,r.c),rs=Q.map(()=>undefined),fresh=!!arv.fresh;arv.fresh=false;
   let left=Q.length;Q.forEach(([c,id],i)=>busGet(c,id,fresh).then(j=>{rs[i]=j;left--;if(document.body.contains(el))draw()}));   // 먼저 온 도시부터 바로 그림 (느린 도시를 기다리지 않음)
   function draw(){if(left&&rs.every(j=>j===undefined))return;
   const A=[],seen=new Set();rs.forEach(j=>(j&&j.list||[]).forEach(b=>{const q=b.no+'_'+b.t;if(!seen.has(q)){seen.add(q);A.push(b)}}));A.sort((a,b)=>a.t-b.t);
@@ -253,7 +254,7 @@ async function arv(r,pp){const el=document.getElementById('arv');if(!el)return;c
   el.innerHTML=`<div class="arh"><b>🚌 실시간 도착</b><small>${tm} 기준${left?' · 더 받는 중…':''}</small><button type="button" class="arvr" title="다시 보기" aria-label="다시 보기">↻</button></div>`
     +(bad?'<p class="arx">실시간 정보를 받지 못했어요</p>':rows.length?`<ul class="arl">${rows.slice(0,N).map(line).join('')}</ul>`+(more>0?`<ul class="arl arm" hidden>${rows.slice(N).map(line).join('')}</ul><button type="button" class="arvm">노선 ${more}개 더 보기 ▾</button>`:''):'<p class="arx">지금 오고 있는 버스 정보가 없어요</p>')
     +'<small class="arvn">버스 위치로 어림한 시간이에요</small>';
-  el.querySelector('.arvr').onclick=()=>{el.querySelector('.arvr').classList.add('spin');pp&&pp.update();arv(r,pp)};
+  el.querySelector('.arvr').onclick=()=>{el.querySelector('.arvr').classList.add('spin');pp&&pp.update();arv(r,pp,el)};
   const mb=el.querySelector('.arvm');if(mb)mb.onclick=()=>{const u=el.querySelector('.arm');u.hidden=!u.hidden;mb.textContent=u.hidden?`노선 ${more}개 더 보기 ▾`:'접기 ▴';pp&&pp.update()};
   pp&&pp.update()}}
 // 팝업 : 이름·종류·전화 · 거리 · 길찾기 · 로드뷰 (목록·지도 아이콘 어디를 눌러도 같음)
@@ -262,7 +263,7 @@ function popR(r){const k=encodeURIComponent(r.n),AR=!!(r.id&&r.c&&window.BUS_URL
   pb.innerHTML=`<b>${esc(r.n)}</b>${r.s?(S.kind==='bus'?(AR?'':'<br><small>🚌 '+esc((a=>a.length>12?a.slice(0,12).join(' · ')+' 외 '+(a.length-12)+'개 노선':r.s)(r.s.split(' · ')))+'</small>'):' <small>'+esc(r.s)+'</small>'):''}<br>${r.t?`☎ <a href="tel:${esc(r.t)}">${esc(r.t)}</a><br>`:''}${r.d!=null?dk(r.d)+' · ':''}<a href="https://map.kakao.com/link/to/${k},${r.y},${r.x}" target="_blank" rel="noopener">카카오맵 길찾기 ↗</a><br><a class="rvl" href="https://map.kakao.com/link/roadview/${r.y},${r.x}" data-t="${esc(r.n)}" data-lb="${esc(r.n)}">📷 로드뷰로 보기</a>${AR?'<div class="arv" id="arv">🚌 실시간 도착 불러오는 중…</div>':''}`;
   const LT=S.kind==='subway'&&isLocalMetro(r.s);if(LT){const d=document.createElement('div');d.className='arv';d.textContent='🚇 열차 시간표 불러오는 중…';pb.appendChild(d)}
   const SA=S.kind==='subway'&&window.BUS_URL&&inSeoul(r.x,r.y);if(SA){const d=document.createElement('div');d.className='arv';d.textContent='🚇 실시간 도착 불러오는 중…';pb.appendChild(d)}
-  const pp=L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(pb).openOn(map);if(AR)arv(r,pp);if(SA)subArv(r.n,pb.querySelector('.arv'),pp);if(LT)sttArv(r.n,r.s,pb.querySelector('.arv'),pp);
+  const pp=L.popup({offset:[0,-6]}).setLatLng([r.y,r.x]).setContent(pb).openOn(map);if(AR)arv(r,pp,pb.querySelector('#arv'));if(SA)subArv(r.n,pb.querySelector('.arv'),pp);if(LT)sttArv(r.n,r.s,pb.querySelector('.arv'),pp);
   document.querySelectorAll('.lst tr.on').forEach(t=>t.classList.remove('on'));if(r.i!=null){const t=document.querySelector(`.lst tr[data-i="${r.i}"]`);if(t)t.classList.add('on')}}
 function zoneHTML(){const Z=S.zone;if(!Z||!S.at)return '';const [la,lo]=S.at;
   if(!Z.length)return `<h3>배정 초등학교 <small>통학구역 밖이에요</small></h3><p class="znote">학구도 자료 기준이에요 · 실제 배정은 교육지원청에 꼭 확인하세요.</p>`;
