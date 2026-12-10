@@ -103,15 +103,27 @@ def cell(x, y): return f'{int(y * G)}_{int(x * G)}'
 
 def build_grid():
     # 시군구 임시 파일을 모아 칸 파일로 → 내용이 바뀐 칸만 덮어씀
-    cells = {}; med = medical()
+    cells = {}; med = medical(); big = bigmart(); bx = {}
+    for b in big: bx.setdefault((round(b[2] * 100), round(b[3] * 100)), []).append(b)
+    def dup_big(r):   # 상가정보 쪽 마트가 대규모점포 목록에 이미 있는 점포인지 (150m 안 · 같은 상호)
+        n = r[0].replace(' ', ''); k = (round(r[2] * 100), round(r[3] * 100))
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for b in bx.get((k[0] + dx, k[1] + dy), ()):
+                    if abs(b[2] - r[2]) < 0.0017 and abs(b[3] - r[3]) < 0.0014 and any(t.search(n) and t.search(b[0].replace(' ', '')) for t in BRANDS): return True
+        return False
+    drop = 0
     for f in glob.glob(os.path.join(TMP, '*.json')):
         for r in json.load(open(f, encoding='utf-8')):
             if med and r[1] in MEDK: continue          # 약국·병의원은 심평원 자료로 (전화번호 있음)
+            if r[1] == 'mart' and (NOTMART.search(r[0]) or (big and dup_big(r))): drop += 1; continue
             cells.setdefault(cell(r[2], r[3]), []).append(r)
+    for r in big: cells.setdefault(cell(r[2], r[3]), []).append(r)
+    if big: print(f'대형마트·슈퍼(대규모점포) {len(big):,}곳 넣음 · 상가정보 쪽 겹치거나 마트가 아닌 줄 {drop:,}곳 뺌')
     for r in med or []: cells.setdefault(cell(r[2], r[3]), []).append(r)
     for rows in cells.values(): rows.sort(key=lambda r: (r[1], r[0]))
     changed = write_cells(cells, SDIR)
-    json.dump({'updated': datetime.date.today().isoformat(), 'cells': len(cells), 'count': sum(len(v) for v in cells.values()), 'medical': med_hash(), 'routes': route_hash()},
+    json.dump({'updated': datetime.date.today().isoformat(), 'cells': len(cells), 'count': sum(len(v) for v in cells.values()), 'medical': med_hash(), 'routes': route_hash(), 'bigmart': big_hash()},
               open(os.path.join(OUT, 'store_index.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     return len(cells), changed
 
@@ -124,6 +136,16 @@ def med_hash():
 def medical():
     import gzip
     return json.load(gzip.open(MEDF, 'rt', encoding='utf-8')) if os.path.exists(MEDF) else None
+BIGF = os.path.join(SRCD, 'bigmart.json.gz')   # 대형마트·슈퍼 (행정안전부 대규모점포, scripts/make_bigmart.py 로 만듦)
+def big_hash():
+    import hashlib
+    return hashlib.md5(open(BIGF, 'rb').read()).hexdigest() if os.path.exists(BIGF) else ''
+def bigmart():
+    import gzip
+    return json.load(gzip.open(BIGF, 'rt', encoding='utf-8')) if os.path.exists(BIGF) else []
+# 상가정보에는 대형마트 본점 대신 매장 안 계산대·서점이 '마트'로 들어 있는 경우가 많음 (홈플러스도서○○점문화비, 메가마트간편결제)
+NOTMART = re.compile(r'문화비|도서|간편결제|주유소|충전소|약국|세탁|크린토피아')
+BRANDS = [re.compile(p) for p in (r'(?<![가-힣])이마트|신세계이마트', '홈플러스', '롯데', r'(?i)GS', '지에스', '하나로', '농협', '축협', '코스트코', '트레이더스', '탑마트', '노브랜드', '메가마트', '에브리데이', '킴스', '식자재')]   # 오케이마트 ≠ 이마트
 def route_hash():
     import hashlib
     f = os.path.join(SRCD, 'busroutes.json.gz')
@@ -131,7 +153,7 @@ def route_hash():
 def med_changed():
     ix = os.path.join(OUT, 'store_index.json')
     old = json.load(open(ix, encoding='utf-8')) if os.path.exists(ix) else {}
-    return med_hash() != old.get('medical', '') or route_hash() != old.get('routes', '')
+    return med_hash() != old.get('medical', '') or route_hash() != old.get('routes', '') or big_hash() != old.get('bigmart', '')
 
 def write_cells(cells, d):
     os.makedirs(d, exist_ok=True); changed = 0
