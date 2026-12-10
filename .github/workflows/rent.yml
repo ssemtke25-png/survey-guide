@@ -1,0 +1,37 @@
+name: 아파트 전월세 모으기
+# 국토교통부 아파트 전월세 실거래가 (매매와 별도 활용신청) : 처음엔 최근 12개월을 하루 한도 안에서 이어 받고, 그 뒤로는 매일 이번 달·지난달만 갱신
+on:
+  schedule:
+    - cron: '17 1 * * *'    # 아침 10시 17분 (한국시간) · 매매 받기가 끝난 뒤
+  workflow_dispatch:
+    inputs:
+      months:
+        description: 'auto (보통) / 12 (처음부터 새로)'
+        default: 'auto'
+permissions:
+  contents: write
+concurrency:
+  group: rent-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUNBUFFERED: '1'
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      RENT_BUDGET: '6500'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 전월세 받기
+        run: python scripts/rent_fetch.py ${{ github.event.inputs.months || 'auto' }}
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py rent
