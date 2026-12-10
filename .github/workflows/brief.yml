@@ -6,7 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: '빈칸 = 전부 · kosis = 주택 공급만 · rone = 부동산원만'
+        description: '빈칸 = 재료 받고 보고서까지 · build = 보고서만 다시 만들기 · kosis = 주택 공급만 · rone = 부동산원만'
+        default: ''
+      ym:
+        description: '보고서 달 (예 202610) · 빈칸 = 가장 최근 달'
         default: ''
 permissions:
   contents: write
@@ -32,7 +35,27 @@ jobs:
         with:
           python-version: '3.12'
       - name: 재료 받기
+        if: github.event.inputs.only != 'build'
         run: python scripts/brief_fetch.py
       - name: 저장
-        if: always()
+        if: always() && github.event.inputs.only != 'build'
         run: python scripts/git_save.py brief
+      # ↓ 보고서(PDF·엑셀·본문 txt·그림) 만들기 → 실행 화면 아래 「Artifacts」에서 zip으로 받기 (저장소·사이트에는 안 올라감)
+      - name: 보고서 도구 설치
+        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
+          pip install -q matplotlib openpyxl playwright
+          python -m playwright install --with-deps chromium
+      - name: 보고서 만들기
+        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        run: |
+          git pull -q || true
+          python scripts/brief_build.py ${{ github.event.inputs.ym }}
+      - name: 보고서 내려받기 준비
+        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        uses: actions/upload-artifact@v4
+        with:
+          name: 이달의경북부동산
+          path: data/brief/out/
+          retention-days: 90
