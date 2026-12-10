@@ -458,12 +458,23 @@ async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파
     <div class="kp" id="cxKp"></div>${pnu?`<a class="lk" href="./#p=${pnu}" target="_top">🗺️ 내 땅에서 이 단지 땅 보기 →</a><br>`:''}<button type="button" class="cxa" id="cxAdd">＋ 비교에 담기</button></div><button type="button" class="x" id="cxX" aria-label="단지 닫기">✕</button></div>
     ${rows.length?`<h3>평당 가격 흐름 <small>분기별 중위값</small></h3><svg id="cxChart" role="img" aria-label="분기별 평당 가격"></svg>
     <h3>면적별 가장 최근 거래</h3><table><tbody>${g}</tbody></table>
-    <h3>최근 거래</h3><table><thead><tr><th>계약일</th><th>전용·층</th><th class="r">금액</th></tr></thead><tbody>${rec}</tbody></table>`:'<p class="s">이 단지의 최근 3년 거래가 없어요.</p>'}`;
+    <h3>최근 거래</h3><table><thead><tr><th>계약일</th><th>전용·층</th><th class="r">금액</th></tr></thead><tbody>${rec}</tbody></table>`:'<p class="s">이 단지의 최근 3년 거래가 없어요.</p>'}<div id="cxRent"></div>`;
   $('cxX').onclick=()=>{$('cx').hidden=true;if(PIN){map.removeLayer(PIN);PIN=null}$('cxQ').value=''};
   const me={n,sgg,umd,umdNm,jb,by},ab=$('cxAdd'),sync=()=>{const has=CMP.some(c=>c.sgg===sgg&&c.umd===umd&&c.jb===jb&&c.n===n);ab.disabled=has||CMP.length>=4;ab.textContent=has?'✓ 비교에 담았어요':CMP.length>=4?'비교는 4곳까지예요':'＋ 비교에 담기'};sync();
   ab.onclick=()=>{cmpAdd(me);sync();window.__T&&__T('단지 비교 담기')};
   kaptOf(me).then(k=>{const el=$('cxKp');if(el&&k)el.innerHTML=kaptLine(k)});
+  rentShow(sgg,umd,jb,n);
   if(rows.length)cxChart(rows);document.querySelector('aside').scrollTop=0}
+// 전세·월세 : data/apt/rent/{시군구}/{읍면동}.json (국토부 전월세 실거래, 최근 1년) · 신고된 값 그대로 · 갱신 계약은 종전 금액도
+//   줄 모양 [계약일, 전용㎡, 층, 보증금(만원), 월세(만원), 구분 1신규·2갱신·0없음, 종전 보증금, 종전 월세]
+async function rentShow(sgg,umd,jb,n){const el=$('cxRent');if(!el)return;const d=await get(`data/apt/rent/${sgg}/${umd||'00000'}.json`);if($('cxRent')!==el)return;
+  const R=(d&&d.cx&&d.cx[jb+'|'+n])||[];if(!R.length){el.innerHTML=d?'<h3>전세·월세</h3><p class="s">이 단지의 최근 1년 전월세 신고가 없어요.</p>':'';return}
+  const amt=r=>r[4]?`월세 ${eok(r[3]).replace(/원$/,'')} / ${r[4].toLocaleString()}만`:`전세 ${eok(r[3])}`,
+    kind=r=>r[5]===2?`갱신${r.length>6?` <span class="s">(종전 ${r[7]?eok(r[6]).replace(/원$/,'')+' / '+r[7].toLocaleString()+'만':eok(r[6])})</span>`:''}`:r[5]===1?'신규':'';
+  const nj=R.filter(r=>!r[4]).length,nw=R.length-nj,grp={};R.filter(r=>!r[4]).forEach(r=>{const k=Math.round(+r[1]);(grp[k]=grp[k]||[]).push(r)});
+  const g=Object.keys(grp).map(Number).sort((a,b)=>a-b).map(k=>{const x=grp[k][0];return `<tr><td>${k}㎡ <span class="s">(${Math.round(k*0.3025)}평)</span></td><td class="r"><b>${eok(x[3])}</b></td><td class="s">${day(x[0])} · ${esc(x[2])}층</td><td class="r s">${grp[k].length}건</td></tr>`}).join('');
+  el.innerHTML=`<h3>전세·월세 <small>최근 1년 신고 · 전세 ${nj}건 · 월세 ${nw}건</small></h3>${g?`<table><tbody>${g}</tbody></table>`:''}
+    <table><thead><tr><th>계약일</th><th>전용·층</th><th class="r">보증금·월세</th><th>구분</th></tr></thead><tbody>${R.slice(0,10).map(r=>`<tr><td>${day(r[0])}</td><td>${Math.round(+r[1])}㎡ · ${esc(r[2])}층</td><td class="r">${amt(r)}</td><td class="s">${kind(r)}</td></tr>`).join('')}</tbody></table>`}
 function cxChart(rows){const q={};rows.forEach(x=>{const y=x.d.slice(0,4),m=+x.d.slice(4,6),k=`${y}Q${Math.ceil(m/3)}`,v=x.p/(+x.a)*PY;if(isFinite(v))(q[k]=q[k]||[]).push(v)});
   const ks=Object.keys(q).sort(),med=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]},vs=ks.map(k=>med(q[k]));
   const sv=$('cxChart'),W=sv.clientWidth||400,H=120,pl=46,pb=18,pt=10,mx=Math.max(...vs),mn=Math.min(...vs)*0.9,y=v=>H-pb-(H-pb-pt)*(v-mn)/((mx-mn)||1),x=i=>pl+(W-pl-8)*(ks.length>1?i/(ks.length-1):.5);
