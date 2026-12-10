@@ -1,0 +1,33 @@
+name: 전기차 충전소 모으기
+# 한국환경공단 전기자동차 충전소 정보 (공공데이터포털 15076352) : 전국 충전기를 통째로 받아 충전소별로 묶음
+on:
+  schedule:
+    # 매주 수요일 낮 12시 37분(한국시간)
+    - cron: '37 3 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ev-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUNBUFFERED: '1'
+      RELAY_URL: ${{ secrets.RELAY_URL }}         # 서울 중계소 (정부 사이트가 해외 서버를 막을 때)
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 충전소 받기
+        run: python scripts/ev_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py ev
