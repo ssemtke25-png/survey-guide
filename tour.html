@@ -82,7 +82,7 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .sfoot{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:12.5px;color:#555}.sfoot svg{width:92px;height:92px;flex:none}.sfoot>span:empty{display:none}#sKM{margin-left:auto}
 .sumBtns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}.sumBtns button{border:1.5px solid #111;background:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}.sumBtns #sumPrint{background:#111;color:#fff}
 @media print{@page{size:A4;margin:12mm}body>*:not(#sumModal){display:none!important}#sumModal{position:static;background:none;padding:0;overflow:visible}.sumIn{max-width:none;padding:0;border-radius:0}.sumBtns{display:none}}
-.cnote{background:#fff7e0;border-left:3px solid #f2a600;padding:7px 10px;margin:4px 0 10px;font-size:13.5px;line-height:1.5}.pkn{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.pkn h4{margin:0 0 6px;font-size:14px}.pkr{padding:5px 0;font-size:13.5px}.pkr span{color:var(--mut);font-size:12.5px}.pkr small{display:block;color:var(--mut);font-size:12px}.pkr a{font-size:12.5px}.pkh{color:var(--mut);font-size:11.5px;margin:4px 0 0}.cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
+.cnote{background:#fff7e0;border-left:3px solid #f2a600;padding:7px 10px;margin:4px 0 10px;font-size:13.5px;line-height:1.5}.pkn{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.pkn h4{margin:0 0 6px;font-size:14px}.pkr{padding:5px 0;font-size:13.5px}.pkr span{color:var(--mut);font-size:12.5px}.pkr small{display:block;color:var(--mut);font-size:12px}.pkr a{font-size:12.5px}.pkr.on{background:#eef4ff;margin:0 -6px;padding:5px 6px;border-radius:6px}.pkg{float:right;border:1px solid #1b64be;color:#1b64be;background:#fff;border-radius:6px;font-size:12.5px;font-weight:700;padding:3px 8px;cursor:pointer}.pkr.on .pkg{background:#1b64be;color:#fff}.pkm{background:#1b64be;color:#fff;border:2px solid #fff;border-radius:6px;font:800 15px/22px sans-serif;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.4)}.pkt{font-weight:700;font-size:12.5px}.pkh{color:var(--mut);font-size:11.5px;margin:4px 0 0}.cbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;font-weight:700;cursor:pointer;margin:0 6px 10px 0}
 .cn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#d7262b;color:#fff;font-weight:800;font-size:14px;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5)}.cn.l{background:#f2a600;font-size:15px}
 .it:first-of-type{border-top:0}
 .it:hover b{text-decoration:underline}
@@ -288,7 +288,7 @@ const layer=L.layerGroup().addTo(map),mk={};let items=[],seq=0,want=null;
 // 설명창은 점·사진과 따로 지도에 띄움 → 지도를 옮기거나 확대해도 그대로 있고, 다른 곳을 누르거나 X를 눌러야 바뀜/닫힘
 // 관광지를 누르면 : 지도는 그대로 두고 오른쪽 칸에 자세한 설명 · ✕(또는 ← 목록)를 누르면 원래 목록으로
 const SEL=L.circleMarker([0,0],{radius:30,weight:4,color:'#d7262b',fill:false,interactive:false});let selId=null;
-function openPop(r,photo){if(!r)return;window.__sideOpen&&__sideOpen();window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;
+function openPop(r,photo){if(!r)return;window.__sideOpen&&__sideOpen();window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;PKL._r=r;pkClear();
   SEL.setLatLng([r.y,r.x]).setRadius(photo?30:12);if(!map.hasLayer(SEL))SEL.addTo(map);
   if(!map.getBounds().pad(-.1).contains([r.y,r.x]))map.panTo([r.y,r.x]);
   const inC=crsEdit&&crsEdit.some(x=>x[0]===r.id);$('det').innerHTML=`<button type="button" class="back" id="detX">← ${crsOn?'코스로':'목록으로'}</button>${crsEdit?(inC?'<p class="sub">이미 코스에 들어 있어요</p>':'<button type="button" class="cbtn pri" id="detAdd">＋ 코스에 넣기</button>'):''}${popHTML(r)}`;$('det').hidden=false;$('lst').hidden=true;$('crs').hidden=true;$('fes').hidden=true;
@@ -299,10 +299,19 @@ const PKC={},pkCell=k=>PKC[k]||(PKC[k]=fetch(`data/life/p/${k}.json`).then(x=>x.
 async function parkNear(r){const ci=Math.floor(r.y*20),cj=Math.floor(r.x*20),ks=[];for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)ks.push(i+'_'+j);
   const all=(await Promise.all(ks.map(pkCell))).flat().map(p=>({p,d:dm(r,{x:p[2],y:p[3]})})).filter(o=>o.d<=1000).sort((a,b)=>a.d-b.d).slice(0,2);
   if(!all.length)return '';const dk=d=>d<1000?Math.round(d)+'m':(d/1000).toFixed(1)+'km';
-  return `<h4>🅿️ 가까운 공영주차장</h4>`+all.map(({p,d})=>`<div class="pkr"><b>${esc(p[0])}</b> <span>${dk(d)}</span>${p[5]?`<small>${esc(p[5])}</small>`:''}<a href="https://map.kakao.com/link/map/${encodeURIComponent(p[0])},${p[3]},${p[2]}" target="_blank" rel="noopener">카카오맵 ↗</a></div>`).join('')
+  return `<h4>🅿️ 가까운 공영주차장</h4>`+all.map(({p,d})=>`<div class="pkr" data-y="${p[3]}" data-x="${p[2]}" data-n="${esc(p[0])}" data-d="${dk(d)}"><button type="button" class="pkg">📍 지도에서 보기</button><b>${esc(p[0])}</b> <span>${dk(d)}</span>${p[5]?`<small>${esc(p[5])}</small>`:''}<a href="https://map.kakao.com/link/map/${encodeURIComponent(p[0])},${p[3]},${p[2]}" target="_blank" rel="noopener">카카오맵 ↗</a></div>`).join('')
     +`<p class="pkh">직선거리 · 요금·운영시간은 바뀔 수 있어 현장 확인 · 전국주차장정보표준데이터</p>`}
+// 주차장 「지도에서 보기」 : 관광지(축제장)와 주차장을 점선으로 잇고 🅿️ 표시 · 둘 다 보이게 지도 맞춤 · 다시 누르면 지움
+const PKL=L.layerGroup().addTo(map);
+function pkClear(){PKL.clearLayers();document.querySelectorAll('.pkr.on').forEach(x=>x.classList.remove('on'))}
+$('det').addEventListener('click',e=>{const g=e.target.closest('.pkg');if(!g)return;const row=g.closest('.pkr'),r=PKL._r;if(!r)return;
+  const was=row.classList.contains('on');pkClear();if(was)return;row.classList.add('on');
+  const a=[r.y,r.x],b=[+row.dataset.y,+row.dataset.x];
+  L.polyline([a,b],{color:'#1b64be',weight:4,dashArray:'8 7',interactive:false}).addTo(PKL);
+  L.marker(b,{icon:L.divIcon({className:'pkm',html:'P',iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip(row.dataset.n+' · '+row.dataset.d,{permanent:true,direction:'top',offset:[0,-12],className:'pkt'}).addTo(PKL);
+  map.fitBounds(L.latLngBounds([a,b]).pad(.6),{maxZoom:17})});
 $('det').addEventListener('click',e=>{const b=e.target.closest('.mor');if(!b)return;const p=b.closest('.pop'),on=p.classList.toggle('more');b.textContent=LANG==='ko'?(on?'소개 접기 ▴':'소개 더 보기 ▾'):(on?'Less ▴':'More ▾')});
-function closeDet(){if(document.body.classList.contains('detopen')){document.body.classList.remove('detopen');setTimeout(()=>map.invalidateSize(),80)}selId=null;$('det').hidden=true;$('lst').hidden=crsOn||feOn;$('crs').hidden=!crsOn;$('fes').hidden=!feOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
+function closeDet(){pkClear();if(document.body.classList.contains('detopen')){document.body.classList.remove('detopen');setTimeout(()=>map.invalidateSize(),80)}selId=null;$('det').hidden=true;$('lst').hidden=crsOn||feOn;$('crs').hidden=!crsOn;$('fes').hidden=!feOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
 // 이용 안내 : 시간·쉬는 날·요금·대표 메뉴·주차·문의 (관광공사 자료에 있는 것만)
 const hpName=u=>/\.go\.kr(\/|$)/i.test((u.match(/^https?:\/\/([^/]+)/i)||['',''])[1]+'/')?'시·군 관광 안내':'공식 홈페이지';
 function popF(r,T){const u=r.u||{},U=T.use,tel=(u.i||r.tel||'').trim();
