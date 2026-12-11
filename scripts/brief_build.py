@@ -393,6 +393,8 @@ table.big{font-size:11pt;line-height:1.45}table.big td{padding:var(--bp,4px) 7px
 .strip{display:flex;border-top:3px solid #0d5c4a;border-bottom:1px solid #cfd8d5;margin-top:4mm}
 .strip div{flex:1;padding:7px 9px;border-left:1px solid #cfd8d5}.strip div:first-child{border-left:0}
 .strip span{display:block;font-size:11pt;font-weight:700;color:#3e4b47}.strip b{font-size:21pt;letter-spacing:-.03em}.strip small{display:block;font-size:10.5pt;font-weight:700;color:#3e4b47;line-height:1.4}.strip .na b{color:#aab4b1}
+.toca .map img{width:auto;max-width:96%;max-height:138mm}
+.cv .toc{display:flex;justify-content:space-between;margin-top:4mm;padding:3mm 0;border-bottom:1px solid #cfd8d5;font-size:12.5pt;font-weight:700}.cv .toc span{flex:1}.cv .toc i{font-style:normal;font-family:Georgia,serif;color:#0d5c4a;font-size:15pt;margin-right:5px}.cv .toc b{color:#3e4b47;margin-left:8px;font-size:11.5pt;font-weight:700}.cv .toc b:before{content:'… ';color:#9aa6a2}
 .cv .org{display:flex;justify-content:space-between;font-size:11pt;font-weight:700;color:#3e4b47;margin-top:4mm}
 .part{margin:0 0 8px;padding-bottom:5px;border-bottom:1px solid #0d5c4a;display:flex;align-items:flex-end;gap:10px;page-break-after:avoid}
 .part i{font-style:normal;font-family:Georgia,serif;font-size:30pt;line-height:.9;color:#0d5c4a}.part h2{font-size:17pt;margin:0;line-height:1.1}.part span{margin-left:auto;font-size:10pt;color:#5d6a66}
@@ -457,6 +459,8 @@ EQJS = """document.querySelectorAll('.eq').forEach(e=>{const t=e.querySelector('
 const H=t.offsetHeight+(h3?h3.offsetHeight+parseFloat(getComputedStyle(h3).marginTop)+parseFloat(getComputedStyle(h3).marginBottom):0);
 im.style.height=H+'px';im.style.width='100%';im.style.objectFit='contain';im.style.objectPosition='center top'})"""
 
+TOC = os.environ.get('BRIEF_TOC', 'a')   # 표지 목차 : a = 숫자 띠 아래 한 줄(쪽 번호) · b = 부제 줄 · 그 밖 = 없음
+TOCKEY = {'Ⅰ': '지가 · 토지 거래', 'Ⅱ': '주택 매매 · 아파트 가격 · 전월세', 'Ⅲ': '22개 시군 · 직제순', 'Ⅳ': '담당자가 적는 칸'}
 def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
     def img(n): return f'<img src="data:image/png;base64,{base64.b64encode(open(imgs[n], "rb").read()).decode()}">' if n in imgs and imgs[n] else ''
     S = sentences(ym, L, R, A, W, short)
@@ -469,10 +473,10 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
 <div class="two"><div>{img('지도_지가.png')}</div><div>{ps('지가', 'land_tx', 'pure_tx', 'house_tx', 'price', 'rent', only_main=True)}</div></div>
 {strip(ym, L, R, A, W, ALL[:4])}{strip(ym, L, R, A, W, ALL[4:])}<div class="pb"></div>{html_table(sg_lines(ym, L, R, W), False, 'sgl sbig')}"""
     else:
-        body = f"""<div class="cv"><div class="t1">경상북도 월간 부동산 통계</div><h1>이달의 <em>경북</em> 부동산</h1>
-<div class="t2">{ymk(ym)} · {no} · 땅값 · 거래 · 아파트 가격 · 전월세</div>
+        body = f"""<div class="cv{' toca' if TOC == 'a' else ''}"><div class="t1">경상북도 월간 부동산 통계</div><h1>이달의 <em>경북</em> 부동산</h1>
+<div class="t2">{ymk(ym)} · {no} · {'Ⅰ 땅 · Ⅱ 집 · Ⅲ 우리 시군 · Ⅳ 알림' if TOC == 'b' else '땅값 · 거래 · 아파트 가격 · 전월세'}</div>
 <div class="map">{img('지도_지가.png')}</div><div class="mc">시군별 지가변동률({ymk(ym)}, %) · 빨강 상승 · 파랑 하락 · 자료 한국부동산원</div>
-{strip(ym, L, R, A, W, ['land', 'land_tx', 'house_tx', 'rent'])}<div class="org"><span>경상북도 건설도시국 토지정보과</span><span>매월 발행</span></div></div>"""
+{strip(ym, L, R, A, W, ['land', 'land_tx', 'house_tx', 'rent'])}{'<div class="toc">' + ' '.join(f'<span><i>{n}</i>{t}<b>{{{{P{n}}}}}쪽</b></span>' for n, t in (('Ⅰ', '땅'), ('Ⅱ', '집'), ('Ⅲ', '우리 시군'), ('Ⅳ', '알림'))) + '</div>' if TOC == 'a' else ''}<div class="org"><span>경상북도 건설도시국 토지정보과</span><span>매월 발행</span></div></div>"""
         def blk(*x): return '<div class="blk">' + ''.join(x) + '</div>'
         body += '<div class="pb"></div>' + part('Ⅰ', '땅', '지가 · 토지 거래') + blk('<h3>지가</h3>', ps('지가'), img('그림_1_지가변동률_추이.png'))
         body += html_table(T['land'], True, 'wide', [L['전국']['m'], L['경북']['m']] + [L['sg'][n]['m'] for n, _, _ in SG if n in L['sg']])
@@ -487,6 +491,21 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
         body += '<div class="pb"></div>' + part('Ⅳ', '알림')
         body += '<div class="memo">이달의 정책·제도 소식과 도·시군 알림을 담당자가 적는 칸입니다.</div>'
     body += f'<p class="note">{SRC}<br>유의 : {" · ".join(NOTE)}</p>'
+    pages = {'Ⅰ': 2, 'Ⅱ': 4, 'Ⅲ': 9, 'Ⅳ': 10}
+    for rnd_ in range(2):   # 1번째로 만든 PDF에서 각 부의 쪽을 찾아 표지 목차 쪽 번호를 맞춤
+        bd = body
+        for k, v in pages.items(): bd = bd.replace('{{P' + k + '}}', str(v))
+        _render(bd, path, ym)
+        if short or TOC != 'a': break
+        try:
+            from pypdf import PdfReader
+            txt = [pg_.extract_text() or '' for pg_ in PdfReader(path).pages]
+            found = {k: next((i + 1 for i, t in enumerate(txt) if key in t), pages[k]) for k, key in TOCKEY.items()}
+        except Exception as e: print('목차 쪽 번호 확인 못 함 :', e); break
+        if found == pages: break
+        pages = found
+
+def _render(body, path, ym):
     hp = path[:-4] + '.html'; open(hp, 'w', encoding='utf-8').write(f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><style>{CSS}</style></head><body>{body}<script>{EQJS}</script></body></html>')
     try:
         from playwright.sync_api import sync_playwright
