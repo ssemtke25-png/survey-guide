@@ -16,6 +16,7 @@ JOBS = {
     'sea':    ('바다 물때',             ['data/sea']),
     'rent':   ('아파트 전월세 갱신',    ['data/apt/rent']),
     'brief':  ('부동산 동향 재료',      ['data/brief']),
+    'toilet': ('공중화장실 갱신',       ['data/life/w', 'data/life/w_index.json', 'data/life/src/toilet_geo.json']),
 }
 
 def git(*a, ok=False):
