@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: '빈칸 = 재료 받고 보고서까지 · build = 보고서만 다시 만들기 · rone = 부동산원만 · find = 새 자료 표 찾기(확인만)'
+        description: '빈칸 = 재료 받고 보고서까지 · build = 보고서만 다시 만들기 · rone = 부동산원만 · extra = 거주지·지목·연령 토지거래만 · find = 새 자료 표 찾기(확인만)'
         default: ''
       ym:
         description: '보고서 달 (예 202610) · 빈칸 = 가장 최근 달'
