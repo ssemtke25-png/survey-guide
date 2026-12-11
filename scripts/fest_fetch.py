@@ -2,7 +2,8 @@
 #   오늘 진행 중이거나 앞으로 3개월 안에 시작하는 전국 축제·행사만 남김 → 관광 탭 🎉 축제, 부동산 브리프 Ⅳ 알림(다음 달 경북 축제)
 #
 # 사용법 : python scripts/fest_fetch.py   (매일 한 번 · 호출 몇 번이면 끝)
-# 결과   : data/tour/fest.json  {'updated', 'rows': [[번호, 이름, 경도, 위도, 시작 YYYYMMDD, 끝 YYYYMMDD, 주소, 전화, 사진, 시도, 시군구]]}
+# 결과   : data/tour/fest.json  {'updated', 'rows': [[번호, 이름, 경도, 위도, 시작 YYYYMMDD, 끝 YYYYMMDD, 주소, 전화, 사진, 시도, 시군구, 자세히{}]]}
+#          자세히 = 홈페이지·소개·장소·시간·요금·연령·주최·예매·행사 내용 (detailCommon·detailIntro·detailInfo) · data/tour/fest_detail.json 에 모아 두고 바뀐 축제만 다시 받음
 import os, sys, json, time, datetime, re, urllib.request, urllib.parse
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
@@ -10,10 +11,10 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'to
 VERS = [('https://apis.data.go.kr/B551011/KorService2', '2'), ('https://apis.data.go.kr/B551011/KorService1', '1')]
 AHEAD = 92   # 앞으로 며칠 안에 시작하는 것까지
 
-def call(ver, **params):
+def call(ver, op='searchFestival', **params):
     base, n = VERS[ver]
     q = {'serviceKey': KEY, 'MobileOS': 'ETC', 'MobileApp': 'naeddang', '_type': 'json'}; q.update(params)
-    url = f'{base}/searchFestival{n}?' + urllib.parse.urlencode(q)
+    url = f'{base}/{op}{n}?' + urllib.parse.urlencode(q)
     last = None
     for t in range(4):
         try:
@@ -33,6 +34,37 @@ def call(ver, **params):
 call.first = True
 
 def s(it, k): return str(it.get(k) or '').strip()
+
+def txt(v):   # 관광공사 글 : <br> 은 줄바꿈, 나머지 태그는 지움
+    v = re.sub(r'<br\s*/?>', '\n', str(v or ''), flags=re.I); v = re.sub(r'<[^>]+>', '', v)
+    v = v.replace('&nbsp;', ' ').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
+    return re.sub(r'\n{3,}', '\n\n', re.sub(r'[ \t]+', ' ', v)).strip()
+
+def href(v):
+    v = str(v or ''); m = re.search(r'href=["\']?([^"\' >]+)', v) or re.search(r'(https?://[^\s"<>]+)', v) or re.search(r'(www\.[^\s"<>]+)', v)
+    u = m.group(1) if m else ''
+    if u.startswith('www.'): u = 'https://' + u
+    return re.sub(r'^http://', 'https://', u)
+
+DET = os.path.join(os.path.dirname(OUT), 'fest_detail.json')
+def detail(ver, cid):
+    d = {}
+    r = call(ver, 'detailCommon', contentId=cid)
+    if r and r[0]:
+        c = r[0][0]; d['hp'] = href(c.get('homepage')); d['o'] = txt(c.get('overview'))
+    r = call(ver, 'detailIntro', contentId=cid, contentTypeId=15)
+    if r and r[0]:
+        i = r[0][0]
+        for k, f in (('pl', 'eventplace'), ('tm', 'playtime'), ('fee', 'usetimefestival'), ('age', 'agelimit'), ('sp', 'spendtimefestival'),
+                     ('host', 'sponsor1'), ('ht', 'sponsor1tel'), ('host2', 'sponsor2'), ('book', 'bookingplace'), ('dc', 'discountinfofestival'),
+                     ('prog', 'program'), ('sub', 'subevent'), ('pi', 'placeinfo')):
+            v = txt(i.get(f))
+            if v: d[k] = v
+        if not d.get('hp'): d['hp'] = href(i.get('eventhomepage'))
+    r = call(ver, 'detailInfo', contentId=cid, contentTypeId=15)
+    if r and r[0]:
+        d['info'] = [[txt(x.get('infoname')), txt(x.get('infotext'))] for x in r[0] if txt(x.get('infotext'))]
+    return {k: v for k, v in d.items() if v}
 
 def main():
     if not KEY: raise SystemExit('DATA_GO_KR_KEY 가 없어요')
@@ -61,6 +93,20 @@ def main():
         p = a.split()
         rows.append([cid, s(it, 'title'), round(x, 5), round(y, 5), st, en, a, s(it, 'tel'), re.sub(r'^http://', 'https://', s(it, 'firstimage')),
                      p[0] if p else '', p[1] if len(p) > 1 else ''])
+    # 자세히 : 처음 보는 축제이거나 관광공사에서 고친(수정일이 바뀐) 축제만 다시 받음
+    det = json.load(open(DET, encoding='utf-8')) if os.path.exists(DET) else {}
+    mod = {s(it, 'contentid'): s(it, 'modifiedtime') for it in items}
+    new, stop = 0, False
+    for r in rows:
+        o = det.get(r[0])
+        if not stop and (not o or o.get('m') != mod.get(r[0])):
+            try: det[r[0]] = {'m': mod.get(r[0]), 'd': detail(ver, r[0])}; new += 1
+            except SystemExit as e: print('  자세히 받기 멈춤 (다음 실행 때 이어 받음) :', r[0], e); stop = True
+        r.append(det.get(r[0], {}).get('d', {}))
+    keep = {r[0] for r in rows}
+    det = {k: v for k, v in det.items() if k in keep}
+    json.dump(det, open(DET, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(f'  자세히 새로 받은 축제 {new}건', flush=True)
     rows.sort(key=lambda r: (r[4], r[1]))
     if not rows: raise SystemExit('받은 축제가 없어요 (응답 예시 확인)')
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
