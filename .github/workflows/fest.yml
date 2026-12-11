@@ -12,11 +12,13 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       PYTHONUTF8: '1'
       PYTHONUNBUFFERED: '1'
       DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
