@@ -45,7 +45,7 @@ jobs:
         if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
-          pip install -q matplotlib openpyxl playwright
+          pip install -q matplotlib openpyxl playwright pypdf
           python -m playwright install --with-deps chromium
       - name: 보고서 만들기
         if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
