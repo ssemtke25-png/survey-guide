@@ -47,7 +47,12 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 #bFest.chip{color:#a3134f;border-color:#e7a1bf}#bFest.chip[aria-pressed=true]{background:#c2185b;border-color:#c2185b;color:#fff}
 #fes h2{font-size:17px;margin:2px 0 2px}#fes .sub{color:var(--mut);font-size:12.5px;margin:0 0 8px}#fes h4{margin:14px 0 2px;font-size:14px;color:#a3134f}
 .fi{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}.fi:hover{background:var(--panel)}.fi img,.fi .ni{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;background:#fdeef4;font-size:24px}.fi b{font-size:14.5px;display:block}.fi small{color:var(--mut);font-size:12.5px;display:block}.fi .pd{color:#a3134f;font-weight:700;font-size:12.5px}.fi .pd.now{color:#fff;background:#c2185b;border-radius:4px;padding:0 5px;margin-right:4px}
-.fem{font-size:19px;line-height:28px;text-align:center;background:#fff;border:2px solid #c2185b;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.fem i{display:block;width:36px;height:36px;font:normal 20px/32px sans-serif;text-align:center;background:#c2185b;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #c2185b,0 2px 6px rgba(0,0,0,.45)}
+.fem span{position:absolute;left:50%;top:40px;transform:translateX(-50%);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis;background:#c2185b;color:#fff;font:800 12.5px/1.5 sans-serif;padding:1px 7px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.fez .fem span{display:none}.fem.on{z-index:99999!important}.fem.on span{display:block;font-size:14px;background:#7a0e3a}
+.fem.on i{transform:scale(1.35);background:#7a0e3a;animation:fep 1.4s ease-out infinite}
+@keyframes fep{0%{box-shadow:0 0 0 2px #c2185b,0 0 0 0 rgba(194,24,91,.7)}100%{box-shadow:0 0 0 2px #c2185b,0 0 0 22px rgba(194,24,91,0)}}
+.feon .leaflet-marker-pane .leaflet-marker-icon:not(.fem):not(.pkm){opacity:.35}.feon .leaflet-overlay-pane path:not(.keep){opacity:.3}.feon .leaflet-tooltip-pane .leaflet-tooltip:not(.pkt){opacity:.4}
 #crs h2{font-size:17px;margin:2px 0 2px}#crs .sub{color:var(--mut);font-size:12.5px;margin:0 0 10px}
 .cl{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.cl:hover{background:var(--panel)}.cl b{font-size:14.5px}.cl small{color:var(--mut);font-size:12.5px;display:block;margin-top:2px}.cl.me{background:#fff4f4}
 .cs{display:grid;grid-template-columns:28px 64px 1fr;gap:10px;align-items:center;padding:8px 0;cursor:pointer}.cs:hover{background:var(--panel)}
@@ -287,8 +292,8 @@ const fdt=(st,en)=>{const t=new Date(),td=t.getFullYear()*10000+(t.getMonth()+1)
 const layer=L.layerGroup().addTo(map),mk={};let items=[],seq=0,want=null;
 // 설명창은 점·사진과 따로 지도에 띄움 → 지도를 옮기거나 확대해도 그대로 있고, 다른 곳을 누르거나 X를 눌러야 바뀜/닫힘
 // 관광지를 누르면 : 지도는 그대로 두고 오른쪽 칸에 자세한 설명 · ✕(또는 ← 목록)를 누르면 원래 목록으로
-const SEL=L.circleMarker([0,0],{radius:30,weight:4,color:'#d7262b',fill:false,interactive:false});let selId=null;
-function openPop(r,photo){if(!r)return;window.__sideOpen&&__sideOpen();window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;PKL._r=r;pkClear();
+const SEL=L.circleMarker([0,0],{radius:30,weight:4,color:'#d7262b',fill:false,interactive:false,className:'keep'});let selId=null;const FEM={};
+function openPop(r,photo){if(!r)return;window.__sideOpen&&__sideOpen();window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;PKL._r=r;pkClear();feSel(r.id);
   SEL.setLatLng([r.y,r.x]).setRadius(photo?30:12);if(!map.hasLayer(SEL))SEL.addTo(map);
   if(!map.getBounds().pad(-.1).contains([r.y,r.x]))map.panTo([r.y,r.x]);
   const inC=crsEdit&&crsEdit.some(x=>x[0]===r.id);$('det').innerHTML=`<button type="button" class="back" id="detX">← ${crsOn?'코스로':'목록으로'}</button>${crsEdit?(inC?'<p class="sub">이미 코스에 들어 있어요</p>':'<button type="button" class="cbtn pri" id="detAdd">＋ 코스에 넣기</button>'):''}${popHTML(r)}`;$('det').hidden=false;$('lst').hidden=true;$('crs').hidden=true;$('fes').hidden=true;
@@ -307,11 +312,11 @@ function pkClear(){PKL.clearLayers();document.querySelectorAll('.pkr.on').forEac
 $('det').addEventListener('click',e=>{const g=e.target.closest('.pkg');if(!g)return;const row=g.closest('.pkr'),r=PKL._r;if(!r)return;
   const was=row.classList.contains('on');pkClear();if(was)return;row.classList.add('on');
   const a=[r.y,r.x],b=[+row.dataset.y,+row.dataset.x];
-  L.polyline([a,b],{color:'#1b64be',weight:4,dashArray:'8 7',interactive:false}).addTo(PKL);
+  L.polyline([a,b],{color:'#1b64be',weight:4,dashArray:'8 7',interactive:false,className:'keep'}).addTo(PKL);
   L.marker(b,{icon:L.divIcon({className:'pkm',html:'P',iconSize:[26,26],iconAnchor:[13,13]})}).bindTooltip(row.dataset.n+' · '+row.dataset.d,{permanent:true,direction:'top',offset:[0,-12],className:'pkt'}).addTo(PKL);
   map.fitBounds(L.latLngBounds([a,b]).pad(.6),{maxZoom:17})});
 $('det').addEventListener('click',e=>{const b=e.target.closest('.mor');if(!b)return;const p=b.closest('.pop'),on=p.classList.toggle('more');b.textContent=LANG==='ko'?(on?'소개 접기 ▴':'소개 더 보기 ▾'):(on?'Less ▴':'More ▾')});
-function closeDet(){pkClear();if(document.body.classList.contains('detopen')){document.body.classList.remove('detopen');setTimeout(()=>map.invalidateSize(),80)}selId=null;$('det').hidden=true;$('lst').hidden=crsOn||feOn;$('crs').hidden=!crsOn;$('fes').hidden=!feOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
+function closeDet(){pkClear();feSel(null);if(document.body.classList.contains('detopen')){document.body.classList.remove('detopen');setTimeout(()=>map.invalidateSize(),80)}selId=null;$('det').hidden=true;$('lst').hidden=crsOn||feOn;$('crs').hidden=!crsOn;$('fes').hidden=!feOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
 // 이용 안내 : 시간·쉬는 날·요금·대표 메뉴·주차·문의 (관광공사 자료에 있는 것만)
 const hpName=u=>/\.go\.kr(\/|$)/i.test((u.match(/^https?:\/\/([^/]+)/i)||['',''])[1]+'/')?'시·군 관광 안내':'공식 홈페이지';
 function popF(r,T){const u=r.u||{},U=T.use,tel=(u.i||r.tel||'').trim();
@@ -448,14 +453,17 @@ function crsMode(on){crsOn=on;$('bCrs').setAttribute('aria-pressed',on);closeDet
 $('bCrs').onclick=()=>{if(feOn)feMode(false);crsMode(!crsOn);if(crsOn)crsList()};
 // 🎉 전국 축제 : 누르면 오른쪽 칸에 전국 축제 목록(경북 먼저, 시작일 순) · 지도에 🎉 표시 · 다시 누르면 꺼짐
 const FL=L.layerGroup();let FER=[];
-async function feMode(v){feOn=v;$('bFest').setAttribute('aria-pressed',v);if(v&&crsOn)crsMode(false);closeDet();
+// 축제 켜면 : 다른 점은 흐리게, 축제는 진한 분홍 동그라미 + 이름표(조금 넓게 보면 이름표 숨김) · 누른 축제는 더 크게 깜빡임
+function feZ(){map.getContainer().classList.toggle('fez',map.getZoom()<12)}map.on('zoomend',feZ);
+function feSel(id){document.querySelectorAll('.fem.on').forEach(x=>x.classList.remove('on'));const m=id&&FEM[id];if(m&&m.getElement())m.getElement().classList.add('on')}
+async function feMode(v){feOn=v;map.getContainer().classList.toggle('feon',v);$('bFest').setAttribute('aria-pressed',v);if(v&&crsOn)crsMode(false);closeDet();
   if(!v){FL.remove();$('fes').hidden=true;$('lst').hidden=crsOn;return}
   window.__T&&__T('전국 축제');
   const fe=await FE,rows=(fe&&fe.rows)||[],t=new Date(),td=String(t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate());
   // 자세히(f[11]) : 홈페이지·소개·장소·시간·요금·연령·주최·예매·행사 내용 → 소개 칸은 소개 + 행사 내용 + 프로그램 + 부대행사
   FER=rows.map(f=>{const d=f[11]||{},o=[d.o,...(d.info||[]).filter(x=>x[1]&&x[1]!==d.o).map(x=>`[${x[0]||'안내'}]\n${x[1]}`),d.prog?`[프로그램]\n${d.prog}`:'',d.sub?`[부대행사]\n${d.sub}`:''].filter(Boolean).join('\n\n');
     return {id:'fe'+f[0],t:f[1],ty:'15',x:f[2],y:f[3],img:f[8]||'',a:f[6],o,hp:/^https?:\/\//.test(d.hp||'')?d.hp:'',u:{t:fdt(f[4],f[5])},fd:d,tel:f[7]||d.ht||'',sd:f[9]||'기타',st:f[4],en:f[5],now:f[4]<=td}});
-  FL.clearLayers();for(const r of FER){const m=L.marker([r.y,r.x],{icon:L.divIcon({className:'fem',iconSize:[30,30],iconAnchor:[15,15],html:'🎉'}),title:r.t,zIndexOffset:2000});m.on('click',()=>openPop(r,false));m.addTo(FL)}FL.addTo(map);
+  FL.clearLayers();for(const r of FER){const m=L.marker([r.y,r.x],{icon:L.divIcon({className:'fem',iconSize:[36,36],iconAnchor:[18,18],html:`<i>🎉</i><span>${esc(r.t)}</span>`}),title:r.t,zIndexOffset:3000});m.on('click',()=>openPop(r,false));m.addTo(FL);FEM[r.id]=m}FL.addTo(map);feZ();
   const g={};for(const r of FER)(g[r.sd]=g[r.sd]||[]).push(r);
   const keys=Object.keys(g).sort((a,b)=>(b.startsWith('경상북도')-a.startsWith('경상북도'))||g[b].length-g[a].length);
   const n=FER.filter(r=>r.now).length;
