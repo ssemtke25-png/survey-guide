@@ -9,6 +9,7 @@ import os, sys, json, time, datetime, re, urllib.request, urllib.parse
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'tour', 'fest.json')
 VERS = [('https://apis.data.go.kr/B551011/KorService2', '2'), ('https://apis.data.go.kr/B551011/KorService1', '1')]
+RELAY = os.environ.get('RELAY_URL', '').strip().rstrip('/'); SECRET = os.environ.get('RELAY_SECRET', '').strip()
 AHEAD = 92   # 앞으로 며칠 안에 시작하는 것까지
 
 def call(ver, op='searchFestival', **params):
@@ -16,10 +17,15 @@ def call(ver, op='searchFestival', **params):
     q = {'serviceKey': KEY, 'MobileOS': 'ETC', 'MobileApp': 'naeddang', '_type': 'json'}; q.update(params)
     url = f'{base}/{op}{n}?' + urllib.parse.urlencode(q)
     last = None
-    for t in range(4):
+    # 바로 2번 → 안 되면 한국 중계소(서울)로 2번 (공공데이터포털이 해외(GitHub) 접속을 느리게 받거나 끊을 때가 있음)
+    rl = [urllib.request.Request(RELAY + '?u=' + urllib.parse.quote(url, safe=''), headers={'x-relay-secret': SECRET, 'x-region': 'ap-northeast-2'})] * 2 if RELAY and SECRET else [url, url]
+    tries = rl + [url] if call.relay else [url, url] + rl   # 한 번 중계소로 됐으면 그다음부터는 중계소 먼저
+    for t, u in enumerate(tries):
         try:
-            with urllib.request.urlopen(url, timeout=40) as r: txt = r.read().decode('utf-8', 'replace'); break
-        except Exception as e: last = e; print('  재시도', e, flush=True); time.sleep(3 + 5 * t)
+            with urllib.request.urlopen(u, timeout=60) as r: txt = r.read().decode('utf-8', 'replace')
+            if not isinstance(u, str) and not call.relay: call.relay = True; print('  공공데이터포털이 바로 안 받아서 한국 중계소로 받아요', flush=True)
+            break
+        except Exception as e: last = e; print('  재시도' + (' (중계소)' if not isinstance(u, str) else ''), e, flush=True); time.sleep(3 + 4 * t)
     else: raise SystemExit(f'응답이 없어요 : {last}')
     if call.first: print('첫 응답 예시:', txt[:500], flush=True); call.first = False
     try: d = json.loads(txt)
@@ -31,7 +37,7 @@ def call(ver, op='searchFestival', **params):
     b = d['response'].get('body', {}); it = (b.get('items') or {})
     it = it.get('item', []) if isinstance(it, dict) else []
     return (it if isinstance(it, list) else [it]), int(b.get('totalCount') or 0)
-call.first = True
+call.first = True; call.relay = False
 
 def s(it, k): return str(it.get(k) or '').strip()
 
@@ -73,7 +79,7 @@ def main():
     since = (kst - datetime.timedelta(days=365)).strftime('%Y%m%d')   # 오래 이어지는 행사(1년짜리 전시 등)도 잡으려고 1년 전부터 묻고 아래에서 거름
     ver, page, got, items = 0, 1, 0, []
     while True:
-        r = call(ver, eventStartDate=since, numOfRows=1000, pageNo=page, arrange='A')
+        r = call(ver, eventStartDate=since, numOfRows=300, pageNo=page, arrange='A')
         if r is None: ver = 1; page = 1; got = 0; items = []; continue
         its, total = r; items += its; got += len(its)
         print(f'  {page}쪽 {len(its)}건 · {got}/{total}', flush=True)
