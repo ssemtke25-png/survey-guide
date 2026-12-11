@@ -148,11 +148,15 @@ def find_part(yms, chosen):
         for t in c[:12]: print('   ', t.get('STATBL_ID'), t.get('STATBL_NM'), '|', t.get('DTACYCLE_NM') or t.get('DTACYCLE_CD') or '')
         for t in c[:4]:   # 앞의 4개만 실제로 받아 봄 : 경북 시군이 몇 개 나오는지
             sid = t.get('STATBL_ID')
-            try: rows = reb('SttsApiTblData.do', STATBL_ID=sid, DTACYCLE_CD='MM', START_WRTTIME=yms[-1], END_WRTTIME=yms[-1])
-            except Exception as e: print('    받기 실패', sid, e); continue
+            rows, got = [], None
+            for m in (yms[-2], yms[-3], yms[-1]):   # 지난달은 아직 공표 전일 수 있어 전전달부터
+                try: rows = reb('SttsApiTblData.do', STATBL_ID=sid, DTACYCLE_CD='MM', START_WRTTIME=m, END_WRTTIME=m)
+                except Exception as e: print('    받기 실패', sid, m, e); rows = []
+                if rows: got = m; break
             regs = sorted({str(r.get('CLS_FULLNM') or r.get('CLS_NM')) for r in rows if GB.search(str(r.get('CLS_FULLNM') or r.get('CLS_NM') or ''))})
             itms = sorted({str(r.get('ITM_NM')) for r in rows})
-            print(f'    → {sid} {yms[-1]} : {len(rows)}줄 · 경북 지역 {len(regs)}개 :', ' / '.join(regs[:30]))
+            if rows and not regs: print('      지역 예시 :', ' / '.join(sorted({str(r.get('CLS_FULLNM') or r.get('CLS_NM')) for r in rows})[:15]))
+            print(f'    → {sid} {got} : {len(rows)}줄 · 경북 지역 {len(regs)}개 :', ' / '.join(regs[:30]))
             print(f'      항목 {len(itms)} :', ' / '.join(itms[:20]), flush=True)
             time.sleep(1)
 

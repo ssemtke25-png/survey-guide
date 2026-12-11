@@ -24,16 +24,19 @@ def prev(ym, k=1):
     y, m = int(ym[:4]), int(ym[4:]) - k
     while m < 1: y -= 1; m += 12
     return f'{y}{m:02d}'
+from decimal import Decimal, ROUND_HALF_UP
+def rnd(v, d):   # 반올림 (엑셀과 같게 : 5는 올림) · 파이썬 round 는 31.25 → 31.2 라서 안 씀
+    return None if v is None else float(Decimal(repr(v)).quantize(Decimal(1).scaleb(-d), rounding=ROUND_HALF_UP))
 def chg(v, d=1, unit='%', up='증가', dn='감소'):   # 문장용 : '30.6% 증가' · '0.4% 감소'
     if v is None: return '비교 불가'
-    if round(v, d) == 0: return '변동 없음'
-    return f"{abs(v):,.{d}f}{unit} {up if v > 0 else dn}"
+    if rnd(v, d) == 0: return '변동 없음'
+    return f"{abs(rnd(v, d)):,.{d}f}{unit} {up if v > 0 else dn}"
 def ymk(ym): return f'{ym[:4]}년 {int(ym[4:])}월'
 def pct(a, b): return None if not b else (a - b) / b * 100
 def sgn(v, d=1, unit='%', plus=True):   # 표기 : 상승·증가 +, 하락·감소 - (본문 문장은 plus=False)
     if v is None: return '-'
-    if round(v, d) == 0: return f"{0:.{d}f}{unit}"
-    return f"{'-' if v < 0 else '+' if plus else ''}{abs(v):,.{d}f}{unit}"
+    if rnd(v, d) == 0: return f"{0:.{d}f}{unit}"
+    return f"{'-' if v < 0 else '+' if plus else ''}{abs(rnd(v, d)):,.{d}f}{unit}"
 def ts(v, d=1, unit='%'): return sgn(v, d, unit, False)
 
 # ───────── 지가변동률 (부동산원, data/reb/land/경북.json · land_rate.json) ─────────
@@ -207,7 +210,7 @@ def charts(ym, L, R, od):
     return out
 
 # ───────── 공통 숫자 꾸러미 ─────────
-def n0(v): return '-' if v is None else f'{v:,.0f}'
+def n0(v): return '-' if v is None else f'{rnd(v, 0):,.0f}'
 def g(R, k, w='경북'): return (R.get(k) or {}).get(w) if w in ('경북', '전국') else ((R.get(k) or {}).get('sg') or {}).get(w)
 
 def rent_chart(W, od, imgs):
@@ -238,12 +241,12 @@ def sentences(ym, L, R, A, W, short=False):
         if x: t.append(('price', f"{lab}는 경북 전월 대비 {ts(x['m'], 2)}, 올해 누계 {ts(x['c'], 2)}이다" + (f" (전국 전월 대비 {ts(k['m'], 2)}, 누계 {ts(k['c'], 2)})." if k else '.'), 0))
     if A:
         a = A['all']
-        if a['now']['med']: t.append(('price', f"{ymk(ym)} 거래된 경북 아파트의 3.3㎡당 중위 가격은 {a['now']['med']:,.0f}만 원이다" + (f" (전월 {a['prev']['med']:,.0f}만 원)." if a['prev']['med'] else '.'), 1))
+        if a['now']['med']: t.append(('price', f"{ymk(ym)} 거래된 경북 아파트의 3.3㎡당 중위 가격은 {rnd(a['now']['med'], 0):,.0f}만 원이다" + (f" (전월 {a['prev']['med']:,.0f}만 원)." if a['prev']['med'] else '.'), 1))
     if W:
         a, b = W['all']['now'], W['all']['prev']
         t.append(('rent', f"{ymk(ym)} 경북 아파트 전월세 계약은 {a['n']:,}건(전세 {a['j']:,}건, 월세 {a['w']:,}건)으로 전월({b['n']:,}건) 대비 {chg(pct(a['n'], b['n']))}하였다. 전세 비중은 {a['jr']:.1f}%이다." if a['n'] else f"{ymk(ym)} 경북 아파트 전월세 계약 자료가 없다.", 0))
-        if a['jp']: t.append(('rent', f"전세 계약의 3.3㎡당 보증금 중위값은 {a['jp']:,.0f}만 원이다" + (f" (전월 {b['jp']:,.0f}만 원)." if b['jp'] else '.'), 1))
-        if a['rn'] is not None: t.append(('rent', f"갱신 계약은 전체의 {a['rn']:.1f}%이며" + (f", 전세 갱신 때 보증금 변동률 중위값은 {ts(a['up'])}이다." if a['up'] is not None else '이다.'), 1))
+        if a['jp']: t.append(('rent', f"전세 계약의 3.3㎡당 보증금 중위값은 {rnd(a['jp'], 0):,.0f}만 원이다" + (f" (전월 {rnd(b['jp'], 0):,.0f}만 원)." if b['jp'] else '.'), 1))
+        if a['rn'] is not None: t.append(('rent', f"갱신 계약은 전체의 {rnd(a['rn'], 1):.1f}%이며" + (f", 전세 갱신 때 보증금 변동률 중위값은 {ts(a['up'])}이다." if a['up'] is not None else '이다.'), 1))
     return t if not short else [x for x in t if not x[2]]
 
 SRC = '자료 : 한국부동산원(전국지가변동률조사, 부동산거래현황, 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료)'
@@ -291,7 +294,7 @@ def tables(ym, L, R, A, W):
         T['busy'] = ('거래가 많은 아파트 단지', ['시군', '읍면동', '단지', '거래', '중위 금액'], [[b[0], b[1], b[2], f'{b[3]}건', eok(b[4])] for b in A['busy']])
         T['top_sg'] = ('시군별 최고가 아파트 매매', ['시군', '읍면동', '단지', '전용', '층', '금액'], A['top_sg'])
         T['high'] = ('금액이 높은 아파트 매매', ['시군', '읍면동', '단지', '전용', '층', '금액'], [[h[0], h[1], h[2], f'{h[3]:.0f}㎡', h[4], eok(h[5])] for h in A['high']])
-    def wr(n, s): return [n, n0(s['now']['n']), n0(s['now']['j']), n0(s['now']['w']), f"{s['now']['jr']:.1f}" if s['now']['jr'] is not None else '-', n0(s['now']['jp']), sgn(pct(s['now']['n'], s['prev']['n']))]
+    def wr(n, s): return [n, n0(s['now']['n']), n0(s['now']['j']), n0(s['now']['w']), f"{rnd(s['now']['jr'], 1):.1f}" if s['now']['jr'] is not None else '-', n0(s['now']['jp']), sgn(pct(s['now']['n'], s['prev']['n']))]
     T['rent'] = ('시군별 아파트 전월세 계약', ['구분', '계약(건)', '전세', '월세', '전세 비중(%)', '3.3㎡당 전세(만원)', '전월比'],
                  ([wr('경북', W['all'])] + [wr(n, W['sg'][n]) for n, _, _ in SG]) if W else [['경북'] + ['수집 중'] + ['-'] * 5] + [[n] + ['-'] * 6 for n, _, _ in SG])
     return T
@@ -495,6 +498,164 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
         os.remove(hp) if not os.environ.get('KEEP_HTML') else None
     except Exception as e: print('PDF는 못 만들었어요 (HTML로 남김) :', e)
 
+# ───────── 검증표 (엑셀) : 보고서 숫자를 원자료와 엑셀 수식으로 다시 계산해 맞는지 보여 줌 ─────────
+#   · 부동산원 숫자는 원자료 값을 그대로 적고, 증감률·누계는 엑셀 수식으로 다시 계산
+#   · 실거래는 원자료 줄을 통째로 넣고 COUNTIFS·MEDIAN 수식으로 다시 셈 → 보고서 값과 나란히 '일치/확인'
+def verify(ym, L, R, A, W, path):
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment, PatternFill
+    from openpyxl.worksheet.formula import ArrayFormula
+    from openpyxl.formatting.rule import CellIsRule
+    from openpyxl.utils import get_column_letter as CL
+    wb = Workbook(); B = Font(bold=True); HF = PatternFill('solid', fgColor='E3EEEA'); GF = PatternFill('solid', fgColor='EAF5EA'); RF = PatternFill('solid', fgColor='FBE3E3')
+    pm, ya = prev(ym), prev(ym, 12)
+    def sheet(name, title, src, head):
+        ws = wb.create_sheet(name); ws['A1'] = title; ws['A1'].font = Font(bold=True, size=13)
+        ws['A2'] = src; ws['A2'].font = Font(color='555555'); ws.append([]); ws.append(head)
+        for c in ws[4]: c.font = B; c.fill = HF; c.alignment = Alignment(horizontal='center', wrap_text=True)
+        ws.freeze_panes = 'B5'; ws.column_dimensions['A'].width = 12
+        for i in range(2, len(head) + 1): ws.column_dimensions[CL(i)].width = 12
+        return ws
+    def ok(ws, col):   # 일치 칸 색
+        rng = f'{col}5:{col}{ws.max_row}'
+        ws.conditional_formatting.add(rng, CellIsRule(operator='equal', formula=['"일치"'], fill=GF))
+        ws.conditional_formatting.add(rng, CellIsRule(operator='equal', formula=['"확인"'], fill=RF))
+    def same(a, b, d): return f'=IF(OR({b}="",{b}="-"),"-",IF(ABS(ROUND({a},{d})-ROUND({b},{d}))<=10^-{d}*0.5+1E-9,"일치","확인"))'
+    def r3(v, d): return rnd(v, d)
+
+    # 0. 읽는 법
+    ws = wb.active; ws.title = '읽는 법'; ws.column_dimensions['A'].width = 110
+    for t in [f'「이달의 경북 부동산」 {ymk(ym)} 검증표', '',
+              '이 파일은 보고서의 숫자가 원자료와 같은지 누구나 확인할 수 있게 만든 것입니다.',
+              '· 원자료 값은 받은 그대로 적었고, 증감률·누계·건수·중위값은 엑셀 수식으로 다시 계산합니다 (칸을 눌러 수식 확인 가능).',
+              '· 「보고서」 열은 PDF에 실린 값이고, 마지막 열이 「일치」(초록) 또는 「확인」(빨강)입니다.', '',
+              '■ 부동산원 사이트와 비교하는 법',
+              '  한국부동산원 부동산통계정보시스템 R-ONE (www.reb.or.kr/r-one) → 통계표 검색에 아래 통계표 이름을 넣고 → 지역 경북·시군, 기간 선택 → 값 비교',
+              '  · 지가변동률 : 전국지가변동률조사 「지역별 지가변동률」(월)',
+              f"  · 토지 거래 : 「{(R.get('_names') or {}).get('land_tx', '(월) 행정구역별 토지거래현황')}」 · 순수토지 : 「(월) 행정구역별 순수토지거래현황」",
+              '  · 주택 매매 거래 : 「(월) 행정구역별 주택매매거래현황」 (항목 동(호)수)',
+              '  · 아파트 가격지수 : 「(월) 매매가격지수_아파트」 「(월) 전세가격지수_아파트」', '',
+              '■ 국토교통부 실거래와 비교하는 법',
+              '  국토교통부 실거래가 공개시스템 (rt.molit.go.kr) → 조건별 자료제공 → 아파트(매매) 또는 아파트(전월세) → 경상북도, 계약일 기간 선택 → 엑셀 내려받기',
+              '  · 「매매_원자료」 「전월세_원자료」 시트와 줄 단위로 비교할 수 있습니다.',
+              f'  · 실거래는 신고 기한(계약 후 30일) 때문에 내려받는 날에 따라 건수가 조금 다를 수 있습니다 (보고서 기준 {TXD} 신고분).',
+              '  · 매매는 해제된 거래를 뺐습니다. 3.3㎡당 가격 = 금액 ÷ 전용면적 × 3.3058', '',
+              '■ 계산식', '  · 전월 대비 증감률 = (이번 달 − 전월) ÷ 전월 × 100', '  · 지가 누계 = (1+1월/100) × (1+2월/100) × … × (1+이번 달/100) − 1  (× 100)',
+              '  · 가격지수 변동률 = (이번 달 지수 − 비교 시점 지수) ÷ 비교 시점 지수 × 100 · 누계는 지난해 12월 지수와 비교']:
+        ws.append([t])
+    ws['A1'].font = Font(bold=True, size=14)
+
+    # 1. 지가
+    if L:
+        ms = L['ms']; i = len(ms) - 1; yr = [j for j, m in enumerate(ms) if m[:4] == ym[:4]]
+        head = ['지역', f'전월({pm[2:4]}.{pm[4:]})'] + [f'{ms[j][:4]}.{ms[j][4:]}' for j in yr] + ['누계(엑셀 계산)', '보고서 당월', '보고서 전월', '보고서 누계', '당월', '전월', '누계']
+        ws = sheet('1 지가', '지가변동률 (%)', '자료 : 한국부동산원 전국지가변동률조사 · 원자료 월 변동률을 그대로 적음', head)
+        n = len(yr); c0 = 3; cl = c0 + n - 1; cc = cl + 1
+        for nm, v in [('전국', L['전국']), ('경북', L['경북'])] + [(k, L['sg'][k]) for k, _, _ in SG if k in L['sg']]:
+            r = ws.max_row + 1; s = v['s']; off = len(s) - len(ms)
+            ws.append([nm, v['p']] + [s[j + off] for j in yr])
+            a, b = CL(c0), CL(cl)
+            ws.cell(r, cc, f'=ROUND((EXP(SUMPRODUCT(LN(1+{a}{r}:{b}{r}/100)))-1)*100,3)')
+            ws.cell(r, cc + 1, r3(v['m'], 3)); ws.cell(r, cc + 2, r3(v['p'], 3)); ws.cell(r, cc + 3, r3(v['c'], 3))
+            ws.cell(r, cc + 4, same(f'{b}{r}', f'{CL(cc + 1)}{r}', 3)); ws.cell(r, cc + 5, same(f'B{r}', f'{CL(cc + 2)}{r}', 3)); ws.cell(r, cc + 6, same(f'{CL(cc)}{r}', f'{CL(cc + 3)}{r}', 3))
+            if nm in ('전국', '경북'):
+                for c in ws[r]: c.font = B
+        for c in range(cc + 4, cc + 7): ok(ws, CL(c))
+
+    # 2. 거래량 (부동산원)
+    for key, nm_s, unit in (('land_tx', '2 토지거래', '필지'), ('pure_tx', '3 순수토지', '필지'), ('house_tx', '4 주택매매', '호')):
+        if key not in R: continue
+        f = json.load(open(D('brief', f'{key}.json'), encoding='utf-8'))
+        ws = sheet(nm_s, f"{f['name']} ({unit})", f"자료 : 한국부동산원 R-ONE 통계표 {f['id']} 「{f['name']}」 · 원자료 그대로",
+                   ['지역', f'이번 달({ym[:4]}.{ym[4:]})', f'전월({pm[:4]}.{pm[4:]})', f'전년 동월({ya[:4]}.{ya[4:]})', '전월비 %(엑셀)', '전년비 %(엑셀)', '보고서 이번 달', '보고서 전월비', '보고서 전년비', '건수', '전월비', '전년비'])
+        X = R[key]
+        for nm, v in [('전국', X['전국']), ('경북', X['경북'])] + [(k, X['sg'][k]) for k, _, _ in SG if k in X['sg']]:
+            if not v: continue
+            r = ws.max_row + 1
+            ws.append([nm, v['v'], v['p'], v['yago'], f'=IF(C{r}=0,"-",ROUND((B{r}-C{r})/C{r}*100,1))', f'=IF(D{r}=0,"-",ROUND((B{r}-D{r})/D{r}*100,1))', v['v'], r3(v['m'], 1), r3(v['y'], 1),
+                       same(f'B{r}', f'G{r}', 0), same(f'E{r}', f'H{r}', 1), same(f'F{r}', f'I{r}', 1)])
+            if nm in ('전국', '경북'):
+                for c in ws[r]: c.font = B
+        for c in 'JKL': ok(ws, c)
+
+    # 3. 가격지수
+    for key, nm_s in (('apt_idx', '5 매매가격지수'), ('apt_jidx', '6 전세가격지수')):
+        if key not in R: continue
+        f = json.load(open(D('brief', f'{key}.json'), encoding='utf-8')); V = {}
+        for x in f['rows']:
+            if x['i'] != '지수' or x['v'] in (None, ''): continue
+            nm = x['r'].split('>')[-1] if x['r'].count('>') == 1 else x['r'] if '>' not in x['r'] else None
+            if nm: V.setdefault(nm, {})[x['m']] = float(x['v'])
+        d0 = prev(ym, int(ym[4:]))
+        ws = sheet(nm_s, f"{f['name']} (지수)", f"자료 : 한국부동산원 R-ONE 통계표 {f['id']} 「{f['name']}」 · 지수 원자료 그대로, 변동률은 엑셀 계산",
+                   ['지역', f'이번 달 지수', '전월 지수', '전년 동월 지수', f'지난해 12월 지수', '전월비 %(엑셀)', '누계 %(엑셀)', '전년비 %(엑셀)', '보고서 전월비', '보고서 누계', '보고서 전년비', '전월비', '누계', '전년비'])
+        X = R[key]
+        for nm, v in [('전국', X['전국']), ('경북', X['경북'])] + [(k, X['sg'][k]) for k, _, _ in SG if k in X['sg']]:
+            if not v or nm not in V: continue
+            r = ws.max_row + 1; w = V[nm]
+            ws.append([nm, w.get(ym), w.get(pm), w.get(ya), w.get(d0), f'=ROUND((B{r}-C{r})/C{r}*100,2)', f'=ROUND((B{r}-E{r})/E{r}*100,2)', f'=ROUND((B{r}-D{r})/D{r}*100,2)',
+                       r3(v['m'], 2), r3(v['c'], 2), r3(v['y'], 2), same(f'F{r}', f'I{r}', 2), same(f'G{r}', f'J{r}', 2), same(f'H{r}', f'K{r}', 2)])
+            if nm in ('전국', '경북'):
+                for c in ws[r]: c.font = B
+        for c in 'LMN': ok(ws, c)
+
+    # 4. 아파트 매매 실거래 : 원자료 줄 + 집계 수식
+    if A:
+        ws = sheet('7 매매_원자료', '아파트 매매 실거래 원자료 (해제 거래 제외)', f'자료 : 국토교통부 아파트 매매 실거래 공개 자료 · {ymk(ym)}·전월·전년 동월 계약분 · {TXD} 신고분까지',
+                   ['시군', '읍면동', '단지', '계약일', '계약월', '전용㎡', '층', '금액(만원)', '3.3㎡당(만원)'])
+        for nm, _, codes in SG:
+            for c in codes:
+                for fn in sorted(glob.glob(D('apt', c, '*.json'))):
+                    for x in json.load(open(fn, encoding='utf-8')).get('rows', []):
+                        if x.get('c') or not x.get('p') or x['d'][:6] not in (ym, pm, ya): continue
+                        r = ws.max_row + 1; a_ = float(x.get('a') or 0)
+                        ws.append([nm, x.get('umd', ''), x.get('n', ''), x['d'], x['d'][:6], a_, x.get('f', ''), x['p'], f'=IF(F{r}>0,H{r}/F{r}*3.3058,"")'])
+        N = ws.max_row; ws.column_dimensions['C'].width = 26; ws.auto_filter.ref = f'A4:I{N}'
+        ws2 = sheet('8 매매_집계', '아파트 매매 실거래 집계 (엑셀 수식으로 다시 셈)', '「7 매매_원자료」 시트를 COUNTIFS·MEDIAN 으로 계산 · 3.3㎡당 중위값은 5건 이상일 때만',
+                    ['시군', '이번 달 건수', '전월 건수', '전년 동월 건수', '3.3㎡당 중위(만원)', '보고서 이번 달 건수', '보고서 3.3㎡당 중위', '건수', '중위'])
+        rng = lambda col: f"'7 매매_원자료'!${col}$5:${col}${N}"
+        for nm, s in [('경북', A['all'])] + [(k, A['sg'][k]) for k, _, _ in SG]:
+            r = ws2.max_row + 1; cond = '' if nm == '경북' else f'{rng("A")},A{r},'
+            ws2.append([nm, f'=COUNTIFS({cond}{rng("E")},"{ym}")', f'=COUNTIFS({cond}{rng("E")},"{pm}")', f'=COUNTIFS({cond}{rng("E")},"{ya}")', None,
+                        s['now']['n'], None if s['now']['med'] is None else rnd(s['now']['med'], 0), same(f'B{r}', f'F{r}', 0), same(f'E{r}', f'G{r}', 0)])
+            m = f'({rng("E")}="{ym}")' + ('' if nm == '경북' else f'*({rng("A")}=A{r})')
+            ws2[f'E{r}'] = ArrayFormula(f'E{r}', f'=IF(B{r}>=5,ROUND(MEDIAN(IF({m},{rng("I")})),0),"-")')
+            if s['now']['med'] is None: ws2[f'G{r}'] = '-'
+            if nm == '경북':
+                for c in ws2[r]: c.font = B
+        for c in 'HI': ok(ws2, c)
+
+    # 5. 아파트 전월세 실거래
+    if W:
+        ws = sheet('9 전월세_원자료', '아파트 전월세 실거래 원자료', f'자료 : 국토교통부 아파트 전월세 실거래 공개 자료 · {ymk(ym)}·전월 계약분 · 월세 0 = 전세 · {TXD} 신고분까지',
+                   ['시군', '단지', '계약일', '계약월', '전용㎡', '층', '보증금(만원)', '월세(만원)', '구분', '종전 보증금', '종전 월세', '3.3㎡당 보증금(만원)'])
+        for nm, _, codes in SG:
+            for c in codes:
+                for fn in sorted(glob.glob(os.path.join(RENT_DIR, c, '*.json'))):
+                    for k, v in json.load(open(fn, encoding='utf-8')).get('cx', {}).items():
+                        for x in v:
+                            if x[0][:6] not in (ym, pm): continue
+                            r = ws.max_row + 1
+                            ws.append([nm, k.split('|', 1)[-1], x[0], x[0][:6], float(x[1]), x[2], x[3], x[4], {1: '신규', 2: '갱신'}.get(x[5], '') if len(x) > 5 else '',
+                                       x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None, f'=IF(AND(H{r}=0,E{r}>0),G{r}/E{r}*3.3058,"")'])
+        N = ws.max_row; ws.column_dimensions['B'].width = 26; ws.auto_filter.ref = f'A4:L{N}'
+        ws2 = sheet('10 전월세_집계', '아파트 전월세 집계 (엑셀 수식으로 다시 셈)', '「9 전월세_원자료」 시트를 COUNTIFS·MEDIAN 으로 계산 · 전세 = 월세 0 · 3.3㎡당 전세 중위는 전세 5건 이상일 때만',
+                    ['시군', '계약', '전세', '월세', '전세 비중 %', '전월 계약', '전월비 %', '3.3㎡당 전세(만원)', '보고서 계약', '보고서 전세', '보고서 월세', '보고서 전월비', '보고서 3.3㎡당', '계약', '전세', '월세', '전월비', '3.3㎡당'])
+        rng = lambda col: f"'9 전월세_원자료'!${col}$5:${col}${N}"
+        for nm, s in [('경북', W['all'])] + [(k, W['sg'][k]) for k, _, _ in SG if k in W['sg']]:
+            r = ws2.max_row + 1; cond = '' if nm == '경북' else f'{rng("A")},A{r},'
+            nw, pv = s['now'], s['prev']
+            ws2.append([nm, f'=COUNTIFS({cond}{rng("D")},"{ym}")', f'=COUNTIFS({cond}{rng("D")},"{ym}",{rng("H")},0)', f'=B{r}-C{r}', f'=IF(B{r}=0,"-",ROUND(C{r}/B{r}*100,1))',
+                        f'=COUNTIFS({cond}{rng("D")},"{pm}")', f'=IF(F{r}=0,"-",ROUND((B{r}-F{r})/F{r}*100,1))', None,
+                        nw['n'], nw['j'], nw['w'], r3(pct(nw['n'], pv['n']), 1) if pv['n'] else '-', rnd(nw['jp'], 0) if nw['jp'] is not None else '-',
+                        same(f'B{r}', f'I{r}', 0), same(f'C{r}', f'J{r}', 0), same(f'D{r}', f'K{r}', 0), same(f'G{r}', f'L{r}', 1), same(f'H{r}', f'M{r}', 0)])
+            m = f'({rng("D")}="{ym}")*({rng("H")}=0)' + ('' if nm == '경북' else f'*({rng("A")}=A{r})')
+            ws2[f'H{r}'] = ArrayFormula(f'H{r}', f'=IF(C{r}>=5,ROUND(MEDIAN(IF({m},{rng("L")})),0),"-")')
+            if nm == '경북':
+                for c in ws2[r]: c.font = B
+        for c in 'NOPQR': ok(ws2, c)
+    wb.save(path)
+
 def main():
     gb = json.load(open(D('reb', 'land', '경북.json'), encoding='utf-8'))
     ym = sys.argv[1] if len(sys.argv) > 1 else gb['months'][-1]
@@ -512,6 +673,8 @@ def main():
         pdf(ym, L, R, A, W, imgs, os.path.join(od, f'이달의경북부동산_{tag}_{ym}.pdf'), short)
     T = tables(ym, L, R, A, W)
     excel(os.path.join(od, f'표_{ym}.xlsx'), [summary_table(ym, L, R, W)] + list(T.values()))
+    try: verify(ym, L, R, A, W, os.path.join(od, f'검증_{ym}.xlsx'))
+    except Exception as e: print('검증표는 못 만들었어요 :', e)
     print('만들었어요 :', od, sorted(os.listdir(od)))
 
 if __name__ == '__main__': main()
