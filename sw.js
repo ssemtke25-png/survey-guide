@@ -1,5 +1,5 @@
 // 홈 화면 앱용 : 우리 파일을 잠깐 저장 · 브이월드 위성·바탕 지도 조각은 따로 저장 (지적선·땅 정보는 항상 새로 받음)
-const V='sg-v257',FILES=['./','index.html','config.js','contacts.js','lx.js','manifest.webmanifest','icon-192.png','apt.html','tour.html','life.html','guide.html','gp.html','weather.js','cctv.js','mascot.js','market.js','school.js','dokdo.js','reb.js','sig.js','rv.js','transit.js'];
+const V='sg-v258',FILES=['./','index.html','config.js','contacts.js','lx.js','manifest.webmanifest','icon-192.png','apt.html','tour.html','life.html','guide.html','gp.html','weather.js','cctv.js','mascot.js','market.js','school.js','dokdo.js','reb.js','sig.js','rv.js','transit.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='sg-data'&&k!=='sg-tile').map(k=>caches.delete(k)))));self.clients.claim()});
 // 새 버전이 먼저 : 인터넷이 되면 항상 새 파일, 안 되면 저장해 둔 파일
@@ -18,5 +18,6 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
   // 잘 안 바뀌는 자료(관광지·생활 시설 칸·공역·시장·시군 경계) : 저장해 둔 게 있으면 바로 보여 주고, 뒤에서 새것으로 바꿔 둠
   // 실거래(data/apt)·땅값 변동률(data/reb)·자료 점검은 여기서 빼서 항상 최신으로 받음
   // 축제(fest)는 매일 바뀌어서 빼고 항상 새로 받음
+  if(/\/data\/brief\//.test(u.pathname))return;   // 이달의 경북 부동산(잠근 파일)은 저장하지 않음
   if(!/\/data\/tour\/fest/.test(u.pathname)&&/\/data\/(tour|life|ent)\/|\/data\/(airspace|market|tour_courses|sgg)\./.test(u.pathname)){e.respondWith(caches.open('sg-data').then(x=>x.match(e.request).then(hit=>{const net=fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok)x.put(e.request,r.clone());return r}).catch(()=>hit);return hit||net})));return}
   e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{const c=r.clone();caches.open(V).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request)))});
