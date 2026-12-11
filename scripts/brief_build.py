@@ -7,7 +7,7 @@
 #   본문_{기준월}.txt             ← 문장 초안 (한글에 골라붙이기 할 수 있게 표시 기호 없이)
 #   그림_*.png                    ← 그래프
 # 원칙 : 숫자와 증감만 (원인·전망 같은 해석 문장은 쓰지 않음) · 시군은 직제순 · 대구 제외
-import os, sys, json, glob, datetime, statistics, base64
+import os, sys, json, glob, datetime, statistics, base64, re
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 D = lambda *p: os.path.join(ROOT, 'data', *p)
 
@@ -676,6 +676,25 @@ def verify(ym, L, R, A, W, path):
     wb.save(path)
 
 # ───────── Ⅳ 알림 한글 양식 : 매달 알림_{ym}.hwpx 를 같이 만들어 담당자가 한글에서 고친 뒤 PDF 10쪽과 바꿔 끼움 ─────────
+def fest_lines(ym):
+    """다음 달 경북 축제 : 발행일(다음 달 22일)부터 그다음 달 말일까지 걸치는 축제 (data/tour/fest.json · scripts/fest_fetch.py)"""
+    y, m = int(ym[:4]), int(ym[4:]) + 1
+    if m > 12: y, m = y + 1, 1
+    st = min(datetime.date(y, m, 22), datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date())
+    y2, m2 = (y, m + 1) if m < 12 else (y + 1, 1)
+    en = (datetime.date(y2, m2, 28) + datetime.timedelta(days=4)).replace(day=1) - datetime.timedelta(days=1)   # 그다음 달 말일
+    rng = f"{st.month}. {st.day}. ~ {en.month}. {en.day}."
+    f = D('tour', 'fest.json')
+    if not os.path.exists(f): return rng, ['(축제 자료가 아직 없어요)']
+    a, b = st.strftime('%Y%m%d'), en.strftime('%Y%m%d')
+    order = {n: i for i, (n, _, _) in enumerate(SG)}
+    rows = [r for r in json.load(open(f, encoding='utf-8')).get('rows', []) if r[9].startswith(('경상북도', '경북')) and r[4] <= b and r[5] >= a]
+    def sg(r): return next((n for n in order if r[10].startswith(n[:2])), r[10])
+    rows.sort(key=lambda r: (order.get(sg(r), 99), r[4]))
+    def d(v): return f"{int(v[4:6])}. {int(v[6:8])}."
+    out = [f"({sg(r)}) {r[1]} · {d(r[4])}{'' if r[4] == r[5] else ' ~ ' + d(r[5])}" for r in rows]
+    return rng, out or ['(이 기간에 등록된 경북 축제가 없어요)']
+
 def alarm_hwpx(ym, path):
     import zipfile
     from xml.sax.saxutils import escape
@@ -687,7 +706,10 @@ def alarm_hwpx(ym, path):
             data = z.read(i.filename)
             if i.filename == 'Contents/section0.xml':
                 x = data.decode('utf-8')
-                for k, v in (('{{YM}}', ymk(ym)), ('{{SRC}}', SRC), ('{{NOTE}}', ' · '.join(NOTE))): x = x.replace(k, escape(v))
+                rng, lines = fest_lines(ym)
+                m = re.search(r'<hp:p [^>]*>(?:(?!<hp:p ).)*?\{\{FESTLINE\}\}.*?</hp:p>', x, re.S)
+                if m: x = x[:m.start()] + ''.join(m.group(0).replace('{{FESTLINE}}', escape(l)) for l in lines) + x[m.end():]
+                for k, v in (('{{YM}}', ymk(ym)), ('{{SRC}}', SRC), ('{{NOTE}}', ' · '.join(NOTE)), ('{{FESTRANGE}}', rng)): x = x.replace(k, escape(v))
                 data = x.encode('utf-8')
             o.writestr(i, data, compress_type=zipfile.ZIP_STORED if i.filename == 'mimetype' else zipfile.ZIP_DEFLATED)
 
