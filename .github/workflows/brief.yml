@@ -40,7 +40,7 @@ jobs:
       - name: 저장
         if: always() && github.event.inputs.only != 'build'
         run: python scripts/git_save.py brief
-      # ↓ 보고서(PDF·엑셀·본문 txt·그림) 만들기 → 실행 화면 아래 「Artifacts」에서 zip으로 받기 (저장소·사이트에는 안 올라감)
+      # ↓ 보고서(PDF·엑셀·본문 txt·그림) 만들기 → 실행 화면 아래 「Artifacts」에서 zip으로 받기 (사이트에는 비밀번호로 잠근 파일만 올라감)
       - name: 보고서 도구 설치
         if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
         run: |
@@ -52,6 +52,15 @@ jobs:
         run: |
           git pull -q || true
           python scripts/brief_build.py ${{ github.event.inputs.ym }}
+      # ↓ 사이트에 비밀번호로 잠가 올리기 : 「made by 지적이」 다섯 번 → 비밀번호 → 달 고르기 → 받기 (BRIEF_PW 는 Secrets 에만)
+      - name: 사이트에 잠가 올리기
+        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        env:
+          BRIEF_PW: ${{ secrets.BRIEF_PW }}
+        run: |
+          pip install -q cryptography
+          python scripts/brief_pub.py ${{ github.event.inputs.ym }}
+          python scripts/git_save.py briefpub
       - name: 보고서 내려받기 준비
         if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
         uses: actions/upload-artifact@v4
