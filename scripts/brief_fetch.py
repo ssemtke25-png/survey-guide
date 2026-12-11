@@ -88,6 +88,37 @@ def reb_part(yms, chosen):
         chosen[key] = {'src': 'R-ONE', 'id': sid, 'name': t.get('STATBL_NM'), 'rows': len(keep)}
         print(f'  [{key}] 경북·전국 {len(keep):,}줄 저장', flush=True)
 
+# ───────── 나눠 본 토지거래 (2026-12-11 find 로 찾음) : 매입자 거주지별 · 지목별 · 매입자 연령대별 ─────────
+#   이 표들은 지역이 GRP(묶음) 칸에, 나눔(관할시군구내·임야·30대 …)이 CLS 칸에 들어 있어 위와 달리 따로 받음
+#   한 달에 2,900~4,640줄이라 달마다 따로 받음 (최근 13개월 : 이번 달·전월·전년 같은 달)
+EXTRA = [('buyer_home', 'A_2024_00650', '(월) 매입자거주지별 토지거래현황'),
+         ('land_jimok', 'A_2024_00649', '(월) 지목별 토지거래현황'),
+         ('buyer_age',  'T255583137857789', '(월) 매입자연령대별 토지매매거래현황')]
+def _reg(r):   # 지역 칸 찾기 : 경북·전국이 들어 있는 칸이 지역, 나머지가 나눔
+    for f, g in (('GRP_FULLNM', 'CLS_NM'), ('GRP_NM', 'CLS_NM'), ('CLS_FULLNM', 'GRP_NM'), ('CLS_NM', 'GRP_NM')):
+        v = str(r.get(f) or '').strip()
+        if v and (GB.search(v) or v in ('전국', '지방', '수도권')): return v, str(r.get(g) or '').strip()
+    return None, None
+def extra_part(yms, chosen):
+    if not REB_KEY: print('REB_KEY 가 없어 나눠 본 토지거래는 건너뜀'); return
+    for key, sid, name in EXTRA:
+        keep, first, regs = [], True, set()
+        for m in yms[-13:]:
+            try: rows = reb('SttsApiTblData.do', STATBL_ID=sid, DTACYCLE_CD='MM', START_WRTTIME=m, END_WRTTIME=m)
+            except Exception as e: print(f'  [{key}] {m} 받기 실패', e, flush=True); continue
+            if rows and first:
+                first = False; print(f'  [{key}] {sid} 응답 예시 :', json.dumps(rows[0], ensure_ascii=False)[:400], flush=True)
+            for r in rows:
+                g, c = _reg(r)
+                if g is None: continue
+                regs.add(g); keep.append({'r': g, 'c': c, 'i': r.get('ITM_NM'), 'm': str(r.get('WRTTIME_IDTFR_ID', ''))[:6], 'v': r.get('DTA_VAL')})
+            time.sleep(1)
+        if not keep: print(f'  [{key}] 경북 줄이 없어요 (위 응답 예시 확인)', flush=True); continue
+        json.dump({'src': '한국부동산원 R-ONE', 'id': sid, 'name': name, 'rows': keep}, open(os.path.join(OUT, f'{key}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        chosen[key] = {'src': 'R-ONE', 'id': sid, 'name': name, 'rows': len(keep)}
+        ms = sorted({k['m'] for k in keep})
+        print(f'  [{key}] {len(keep):,}줄 저장 · {ms[0]}~{ms[-1]} · 지역 {len(regs)}곳 :', ' / '.join(sorted(regs)[:30]), flush=True)
+
 # ───────── KOSIS ─────────
 KOS = 'https://kosis.kr/openapi/'
 # 표 번호 고정 (2026-12-11 로그로 확인 : 이름으로 찾으니 「시·군·구」 「공사완료후」 「월계」 같은 표기 차이로 놓쳤음)
@@ -164,11 +195,11 @@ def main():
     yms = months(N)
     tf = os.path.join(OUT, '_tables.json')
     chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
-    only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만
+    only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만 · 'extra' 면 나눠 본 토지거래(거주지·지목·연령)만
     if only == 'find': find_part(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
     # 주택 공급(미분양·인허가 등 KOSIS)은 보고서에 넣지 않기로 함 (2026-12-11) → only=kosis 로 직접 부를 때만 받음
-    for part in [x for x in (reb_part, kosis_part) if (only and only in x.__name__.replace('reb', 'rone')) or (not only and x is reb_part)]:
+    for part in [x for x in (reb_part, extra_part, kosis_part) if (only and only in x.__name__.replace('reb', 'rone')) or (not only and x is not kosis_part)]:
         try: part(yms, chosen)
         except Exception as e: print('  실패 :', part.__name__, e, flush=True)
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'tables': chosen}, open(os.path.join(OUT, '_tables.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
