@@ -44,6 +44,10 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:14px 18px 28px}
 .it{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 #bMkt.chip[aria-pressed=true]{background:#fff3e8;border-color:#b23a1e;color:#7a1d10}#bMkt.chip[aria-pressed=false]{opacity:.6}
 #bCrs.chip[aria-pressed=true]{background:#d7262b;border-color:#d7262b;color:#fff}
+#bFest.chip{color:#a3134f;border-color:#e7a1bf}#bFest.chip[aria-pressed=true]{background:#c2185b;border-color:#c2185b;color:#fff}
+#fes h2{font-size:17px;margin:2px 0 2px}#fes .sub{color:var(--mut);font-size:12.5px;margin:0 0 8px}#fes h4{margin:14px 0 2px;font-size:14px;color:#a3134f}
+.fi{display:flex;gap:10px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}.fi:hover{background:var(--panel)}.fi img,.fi .ni{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;background:#fdeef4;font-size:24px}.fi b{font-size:14.5px;display:block}.fi small{color:var(--mut);font-size:12.5px;display:block}.fi .pd{color:#a3134f;font-weight:700;font-size:12.5px}.fi .pd.now{color:#fff;background:#c2185b;border-radius:4px;padding:0 5px;margin-right:4px}
+.fem{font-size:19px;line-height:28px;text-align:center;background:#fff;border:2px solid #c2185b;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 #crs h2{font-size:17px;margin:2px 0 2px}#crs .sub{color:var(--mut);font-size:12.5px;margin:0 0 10px}
 .cl{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.cl:hover{background:var(--panel)}.cl b{font-size:14.5px}.cl small{color:var(--mut);font-size:12.5px;display:block;margin-top:2px}.cl.me{background:#fff4f4}
 .cs{display:grid;grid-template-columns:28px 64px 1fr;gap:10px;align-items:center;padding:8px 0;cursor:pointer}.cs:hover{background:var(--panel)}
@@ -188,7 +192,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 </header>
 <div class="filters">
   <span><label for="fSido">지역</label><select id="fSido"></select> <select id="fSgg"><option value="">시군구 고르기</option></select></span>
-  <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button> <button class="chip" data-t="15" aria-pressed="true"><i style="background:#c2185b"></i>🎉 축제</button></span> <button class="chip mkc" id="bMkt" aria-pressed="true">🏮 전통시장</button> <button class="chip dkc" id="bDokdo" type="button" title="독도로 가기 · 경상북도 울릉군 울릉읍 독도리">🏝️ 독도</button> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 코스 짜기</button> <span class="lng"><button class="chip lngb" id="bLng" type="button" aria-haspopup="true" aria-expanded="false">🌐 English ▾</button><span class="lngm" id="lngM" hidden><button type="button" data-l="ko">한국어</button><button type="button" data-l="en">English</button><button type="button" data-l="ja">日本語</button><button type="button" data-l="zh">简体中文</button><button type="button" data-l="zt">繁體中文</button></span></span>
+  <span id="fTy"><button class="chip" data-t="12" aria-pressed="true"><i style="background:var(--t12)"></i>관광지</button> <button class="chip" data-t="14" aria-pressed="true"><i style="background:var(--t14)"></i>문화시설</button> <button class="chip" data-t="28" aria-pressed="true"><i style="background:var(--t28)"></i>레포츠</button> <button class="chip" data-t="39" aria-pressed="true"><i style="background:var(--t39)"></i>맛집</button></span> <button class="chip mkc" id="bMkt" aria-pressed="true">🏮 전통시장</button> <button class="chip dkc" id="bDokdo" type="button" title="독도로 가기 · 경상북도 울릉군 울릉읍 독도리">🏝️ 독도</button> <button class="chip crsb" id="bCrs" aria-pressed="false">🚩 코스 짜기</button> <button class="chip fec" id="bFest" type="button" aria-pressed="false" title="전국 축제·행사 목록 (한국관광공사 행사정보)">🎉 전국 축제</button> <span class="lng"><button class="chip lngb" id="bLng" type="button" aria-haspopup="true" aria-expanded="false">🌐 English ▾</button><span class="lngm" id="lngM" hidden><button type="button" data-l="ko">한국어</button><button type="button" data-l="en">English</button><button type="button" data-l="ja">日本語</button><button type="button" data-l="zh">简体中文</button><button type="button" data-l="zt">繁體中文</button></span></span>
 </div>
 <nav class="mtabs" aria-label="화면 고르기"><a href="./">🗺️<span>내 땅</span></a><a href="apt.html">🏢<span>아파트</span></a><a href="tour.html" aria-current="page">🧭<span>관광 <small class="en">Tour</small></span></a><a href="life.html">🏘️<span>생활</span></a></nav>
 <main>
@@ -196,6 +200,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   <aside>
     <div id="det" class="det" hidden></div>
     <div id="crs" hidden></div>
+    <div id="fes" hidden></div>
     <div id="lst"><div id="guide"></div><p class="cnt" id="cnt"></p>
     <div id="list"></div></div>
     <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 한국관광공사 국문 관광정보(공공누리) · 공영주차장 : 전국주차장정보표준데이터 · 위치·소개는 관광공사 자료 기준이에요 · 맛집은 관광공사가 소개한 음식점이며 영업 여부는 바뀔 수 있어요 · 누르면 지도에서 보여 주고, 카카오맵으로 길찾기를 할 수 있어요</div>
@@ -212,7 +217,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c
 // 사진이 없는 곳 : 빈 칸 대신 종류 그림 (관광공사 자료에 사진이 원래 없는 곳 · 주로 작은 식당)
 const NIE={'12':'🏞️','14':'🏛️','28':'🚴','39':'🍽️','15':'🎉'};
 const KEY=(window.VWORLD_KEY||'').trim(),TY={'12':'관광지','14':'문화시설','28':'레포츠','39':'맛집','15':'축제','m':'전통시장','p':'고른 곳'},COL={'12':'#257de0','14':'#f47230','28':'#00b894','39':'#f2a600','15':'#c2185b','m':'#b5651d','p':'#d7262b'};
-const MINZ=10,on=new Set(['12','14','28','39','15']);
+const MINZ=10,on=new Set(['12','14','28','39']);
 const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxZoom:18}).setView([36.5759,128.5056],11);window.__tmap=map;window.__lmap=map;
 if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
@@ -276,7 +281,7 @@ $('fSgg').onchange=e=>{const b=BB[e.target.value];if(b)map.fitBounds(b,{maxZoom:
 // 관광지 칸 파일 (0.1도) : 보이는 칸만 받음
 const C={},get=k=>C[k]||(C[k]=fetch(`data/tour/g/${k}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]));
 // 축제 (data/tour/fest.json · 관광공사 행사정보 · 매일 갱신) : 진행 중이거나 3개월 안에 시작하는 것만 · 기간은 이용시간 칸에 보여 줌
-const FE=fetch('data/tour/fest.json').then(r=>r.ok?r.json():null).catch(()=>null);
+var feOn=false;const FE=fetch('data/tour/fest.json').then(r=>r.ok?r.json():null).catch(()=>null);
 const fdt=(st,en)=>{const t=new Date(),td=t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(),f=v=>`${+v.slice(4,6)}. ${+v.slice(6,8)}.`;
   const per=st===en?f(st):`${f(st)} ~ ${en.slice(0,4)!==st.slice(0,4)?en.slice(0,4)+'. ':''}${f(en)}`;return (+st<=td?'진행 중 · ':'')+per};
 const layer=L.layerGroup().addTo(map),mk={};let items=[],seq=0,want=null;
@@ -286,7 +291,7 @@ const SEL=L.circleMarker([0,0],{radius:30,weight:4,color:'#d7262b',fill:false,in
 function openPop(r,photo){if(!r)return;window.__sideOpen&&__sideOpen();window.__T&&__T('관광지 열기',{종류:TY[r.ty]||r.ty});selId=r.id;
   SEL.setLatLng([r.y,r.x]).setRadius(photo?30:12);if(!map.hasLayer(SEL))SEL.addTo(map);
   if(!map.getBounds().pad(-.1).contains([r.y,r.x]))map.panTo([r.y,r.x]);
-  const inC=crsEdit&&crsEdit.some(x=>x[0]===r.id);$('det').innerHTML=`<button type="button" class="back" id="detX">← ${crsOn?'코스로':'목록으로'}</button>${crsEdit?(inC?'<p class="sub">이미 코스에 들어 있어요</p>':'<button type="button" class="cbtn pri" id="detAdd">＋ 코스에 넣기</button>'):''}${popHTML(r)}`;$('det').hidden=false;$('lst').hidden=true;$('crs').hidden=true;
+  const inC=crsEdit&&crsEdit.some(x=>x[0]===r.id);$('det').innerHTML=`<button type="button" class="back" id="detX">← ${crsOn?'코스로':'목록으로'}</button>${crsEdit?(inC?'<p class="sub">이미 코스에 들어 있어요</p>':'<button type="button" class="cbtn pri" id="detAdd">＋ 코스에 넣기</button>'):''}${popHTML(r)}`;$('det').hidden=false;$('lst').hidden=true;$('crs').hidden=true;$('fes').hidden=true;
   document.querySelector('aside').scrollTop=0;$('detX').onclick=closeDet;if(matchMedia('(max-width:860px) and (orientation:portrait)').matches&&!document.body.classList.contains('detopen')){document.body.classList.add('detopen');setTimeout(()=>{map.invalidateSize();map.panTo([r.y,r.x])},80)}if($('detAdd'))$('detAdd').onclick=()=>addStop(r);
   parkNear(r).then(h=>{if(h&&selId===r.id&&!$('det').hidden){const d=document.createElement('div');d.className='pkn';d.innerHTML=h;$('det').appendChild(d)}})}
 // 가까운 공영주차장 : 생활 탭과 같은 칸 파일(data/life/p) · 1km 안에서 가까운 곳 2곳까지 (요금·운영시간은 바뀔 수 있어 현장 확인 안내)
@@ -297,7 +302,7 @@ async function parkNear(r){const ci=Math.floor(r.y*20),cj=Math.floor(r.x*20),ks=
   return `<h4>🅿️ 가까운 공영주차장</h4>`+all.map(({p,d})=>`<div class="pkr"><b>${esc(p[0])}</b> <span>${dk(d)}</span>${p[5]?`<small>${esc(p[5])}</small>`:''}<a href="https://map.kakao.com/link/map/${encodeURIComponent(p[0])},${p[3]},${p[2]}" target="_blank" rel="noopener">카카오맵 ↗</a></div>`).join('')
     +`<p class="pkh">직선거리 · 요금·운영시간은 바뀔 수 있어 현장 확인 · 전국주차장정보표준데이터</p>`}
 $('det').addEventListener('click',e=>{const b=e.target.closest('.mor');if(!b)return;const p=b.closest('.pop'),on=p.classList.toggle('more');b.textContent=LANG==='ko'?(on?'소개 접기 ▴':'소개 더 보기 ▾'):(on?'Less ▴':'More ▾')});
-function closeDet(){if(document.body.classList.contains('detopen')){document.body.classList.remove('detopen');setTimeout(()=>map.invalidateSize(),80)}selId=null;$('det').hidden=true;$('lst').hidden=crsOn;$('crs').hidden=!crsOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
+function closeDet(){if(document.body.classList.contains('detopen')){document.body.classList.remove('detopen');setTimeout(()=>map.invalidateSize(),80)}selId=null;$('det').hidden=true;$('lst').hidden=crsOn||feOn;$('crs').hidden=!crsOn;$('fes').hidden=!feOn;if(map.hasLayer(SEL))map.removeLayer(SEL)}
 // 이용 안내 : 시간·쉬는 날·요금·대표 메뉴·주차·문의 (관광공사 자료에 있는 것만)
 const hpName=u=>/\.go\.kr(\/|$)/i.test((u.match(/^https?:\/\/([^/]+)/i)||['',''])[1]+'/')?'시·군 관광 안내':'공식 홈페이지';
 function popF(r,T){const u=r.u||{},U=T.use,tel=(u.i||r.tel||'').trim();
@@ -323,7 +328,6 @@ async function load(){const z=map.getZoom(),my=++seq;
   if(LANG!=='ko'){const fr=(await Promise.all(ks.slice(0,160).map(fget))).flat();if(my!==seq)return;const byK={};
     for(const f of fr){const o={t:f[1],a:f[6],o:f[7],hp:/^https?:\/\//.test(f[8]||'')?f[8]:'',tel:f[9]||''};if(f[10])byK[f[10]]=o;else base.push({id:'f'+f[0],t:f[1],ty:f[2],x:f[3],y:f[4],img:f[5],a:f[6],o:f[7],hp:o.hp,u:{},tel:o.tel,fx:1})}
     base=base.map(r=>{const o=byK[r.id];return o?{...r,ko:r.t,t:o.t||r.t,a:o.a||r.a,o:o.o||'',hp:o.hp||r.hp,fx:1}:r})}
-  {const fe=await FE;if(my!==seq)return;if(fe&&fe.rows)for(const f of fe.rows)if(bp.contains([f[3],f[2]]))base.push({id:'fe'+f[0],t:f[1],ty:'15',x:f[2],y:f[3],img:f[8]||'',a:f[6],o:'',hp:'',u:{t:fdt(f[4],f[5])},tel:f[7]||''})}
   items=base.filter(r=>on.has(r.ty)&&bp.contains([r.y,r.x])).sort((a,b)=>d2(a)-d2(b));const all=items;items=all.filter(r=>b.contains([r.y,r.x]));if(LANG!=='ko')items=items.filter(r=>r.fx).concat(items.filter(r=>!r.fx));
   // 멀리서는 점 → 조금 다가가면 점+이름 → 동네 크기(15)부터 사진
   //   칸과 고르는 순서(설명이 긴 곳 먼저)를 땅에 고정해서 지도를 옮겨도 사진·이름이 바뀌거나 깜빡이지 않게 · 이미 있는 표시는 그대로 둠
@@ -432,7 +436,23 @@ $('crs').onclick=async e=>{const sg=e.target.closest('.cseg button');if(sg){CF.m
 function crsMode(on){crsOn=on;$('bCrs').setAttribute('aria-pressed',on);closeDet();
   const sd=$('fSido');sd.disabled=on;sd.title=on?'추천 코스는 현재 경북만 제공하고 있어요':'';
   if(on){CL.addTo(map);if(sd.value!=='경북'){sd.value='경북';fillSgg()}}else{CL.remove();crsCur=null;crsEdit=null;load()}}
-$('bCrs').onclick=()=>{crsMode(!crsOn);if(crsOn)crsList()};
+$('bCrs').onclick=()=>{if(feOn)feMode(false);crsMode(!crsOn);if(crsOn)crsList()};
+// 🎉 전국 축제 : 누르면 오른쪽 칸에 전국 축제 목록(경북 먼저, 시작일 순) · 지도에 🎉 표시 · 다시 누르면 꺼짐
+const FL=L.layerGroup();let FER=[];
+async function feMode(v){feOn=v;$('bFest').setAttribute('aria-pressed',v);if(v&&crsOn)crsMode(false);closeDet();
+  if(!v){FL.remove();$('fes').hidden=true;$('lst').hidden=crsOn;return}
+  window.__T&&__T('전국 축제');
+  const fe=await FE,rows=(fe&&fe.rows)||[],t=new Date(),td=String(t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate());
+  FER=rows.map(f=>({id:'fe'+f[0],t:f[1],ty:'15',x:f[2],y:f[3],img:f[8]||'',a:f[6],o:'',hp:'',u:{t:fdt(f[4],f[5])},tel:f[7]||'',sd:f[9]||'기타',st:f[4],en:f[5],now:f[4]<=td}));
+  FL.clearLayers();for(const r of FER){const m=L.marker([r.y,r.x],{icon:L.divIcon({className:'fem',iconSize:[30,30],iconAnchor:[15,15],html:'🎉'}),title:r.t,zIndexOffset:2000});m.on('click',()=>openPop(r,false));m.addTo(FL)}FL.addTo(map);
+  const g={};for(const r of FER)(g[r.sd]=g[r.sd]||[]).push(r);
+  const keys=Object.keys(g).sort((a,b)=>(b.startsWith('경상북도')-a.startsWith('경상북도'))||g[b].length-g[a].length);
+  const n=FER.filter(r=>r.now).length;
+  $('fes').innerHTML=`<h2>🎉 전국 축제·행사 ${FER.length}건</h2><p class="sub">진행 중 ${n}건 · 3개월 안에 시작 ${FER.length-n}건 · 한국관광공사 행사정보${fe&&fe.updated?' ('+fe.updated+' 기준)':''} · 일정은 바뀔 수 있으니 가기 전에 확인해 주세요</p>`
+    +(FER.length?keys.map(k=>`<h4>${esc(k)} ${g[k].length}</h4>`+g[k].map(r=>`<div class="fi" data-id="${esc(r.id)}">${r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ni',textContent:'🎉'}))">`:'<span class="ni">🎉</span>'}<span><b>${esc(r.t)}</b><span class="pd${r.now?' now':''}">${r.now?'진행 중':''}</span><span class="pd">${esc(fdt(r.st,r.en).replace('진행 중 · ',''))}</span><small>${esc(r.a)}</small></span></div>`).join('')).join(''):'<p class="sub">지금 받아 둔 축제 자료가 없어요</p>');
+  $('fes').hidden=false;$('lst').hidden=true;$('crs').hidden=true;document.querySelector('aside').scrollTop=0;window.__sideOpen&&__sideOpen()}
+$('bFest').onclick=()=>feMode(!feOn);
+$('fes').onclick=e=>{const it=e.target.closest('.fi');if(!it)return;const r=FER.find(x=>x.id===it.dataset.id);if(!r)return;map.setView([r.y,r.x],Math.max(map.getZoom(),13));openPop(r,false)};
 $('fSgg').addEventListener('change',()=>{if(crsOn&&CRS&&!crsEdit){const n=sggN(($('fSgg').selectedOptions[0]?.dataset.ko||$('fSgg').selectedOptions[0]?.textContent));CF.m='지역';CF.v=CRS.c.some(c=>c.sgg===n)?n:'';crsList()}});
 // 카카오맵으로 열기 : 카카오가 공개한 카카오맵 길찾기 주소(URL Scheme)에 코스 좌표만 실어 보냄
 //   1번 출발 → 경유(최대 5곳) → 도착 · 7곳이 넘으면 7곳씩 나눔(앞 묶음의 끝이 다음 묶음의 출발)
