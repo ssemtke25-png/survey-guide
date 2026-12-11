@@ -1,0 +1,38 @@
+name: 공중화장실 모으기
+# 행정안전부 공중화장실정보(data/life/src/toilet.csv.gz)에 주소기반산업지원서비스 검색·좌표제공 API로 좌표를 붙여 생활 탭 칸(data/life/w)으로
+#   처음엔 주소 4만여 개라 몇 시간 걸려요. 5시간이 지나면 그때까지 찾은 것만 저장하고 끝나니, 끝 줄에 「한 번 더 돌리면」이 보이면 다시 돌려 주세요.
+#   한 번 찾은 주소는 저장돼서 다음부터는 새로 생긴 곳만 찾아요.
+on:
+  schedule:
+    - cron: '47 4 3 * *'   # 매달 3일 낮 1시 47분(한국시간) : 새 CSV를 올려 두면 새 주소만 찾아서 반영
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: toilet
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: 'utf-8'
+      PYTHONUNBUFFERED: '1'
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+      JUSO_SEARCH_KEY: ${{ secrets.JUSO_SEARCH_KEY || secrets.JUSO_SEARCH_KE }}
+      JUSO_COORD_KEY: ${{ secrets.JUSO_COORD_KEY }}
+      TOILET_MAX_MIN: '300'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 도구 설치
+        run: pip install -q pyproj
+      - name: 화장실 좌표 붙이기
+        run: python scripts/toilet_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py toilet
