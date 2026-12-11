@@ -137,11 +137,31 @@ def kosis_part(yms, chosen):
         chosen[key] = {'src': 'KOSIS', 'id': tbl, 'name': desc, 'rows': len(keep)}
         print(f'  [{key}] 경북·전국 {len(keep):,}줄 저장', flush=True)
 
+# ───────── 표 찾기 (only=find) : 새로 넣을 자료가 시군 단위로 나오는지 확인만 (저장 안 함) ─────────
+FIND = [('buyer_home', ['거주지']), ('land_jimok', ['지목']), ('buyer_age', ['연령']), ('land_use', ['용도지역'])]
+def find_part(yms, chosen):
+    if not REB_KEY: print('REB_KEY 가 없어요'); return
+    tbl = reb('SttsApiTbl.do'); print(f'R-ONE 통계표 {len(tbl)}개', flush=True)
+    for key, must in FIND:
+        c = [t for t in tbl if all(m in str(t.get('STATBL_NM', '')) for m in must) and '거래' in str(t.get('STATBL_NM', ''))]
+        print(f'\n[{key}] 후보 {len(c)}', flush=True)
+        for t in c[:12]: print('   ', t.get('STATBL_ID'), t.get('STATBL_NM'), '|', t.get('DTACYCLE_NM') or t.get('DTACYCLE_CD') or '')
+        for t in c[:4]:   # 앞의 4개만 실제로 받아 봄 : 경북 시군이 몇 개 나오는지
+            sid = t.get('STATBL_ID')
+            try: rows = reb('SttsApiTblData.do', STATBL_ID=sid, DTACYCLE_CD='MM', START_WRTTIME=yms[-1], END_WRTTIME=yms[-1])
+            except Exception as e: print('    받기 실패', sid, e); continue
+            regs = sorted({str(r.get('CLS_FULLNM') or r.get('CLS_NM')) for r in rows if GB.search(str(r.get('CLS_FULLNM') or r.get('CLS_NM') or ''))})
+            itms = sorted({str(r.get('ITM_NM')) for r in rows})
+            print(f'    → {sid} {yms[-1]} : {len(rows)}줄 · 경북 지역 {len(regs)}개 :', ' / '.join(regs[:30]))
+            print(f'      항목 {len(itms)} :', ' / '.join(itms[:20]), flush=True)
+            time.sleep(1)
+
 def main():
     yms = months(N)
     tf = os.path.join(OUT, '_tables.json')
     chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
-    only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림)
+    only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만
+    if only == 'find': find_part(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
     for part in [x for x in (reb_part, kosis_part) if not only or only in x.__name__.replace('reb', 'rone')]:
         try: part(yms, chosen)
