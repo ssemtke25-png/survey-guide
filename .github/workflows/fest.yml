@@ -1,0 +1,29 @@
+name: 축제 모으기
+# 한국관광공사 행사정보(searchFestival) : 진행 중이거나 3개월 안에 시작하는 전국 축제 → data/tour/fest.json (관광 탭 🎉 축제 · 부동산 브리프 알림)
+on:
+  schedule:
+    - cron: '23 21 * * *'   # 매일 오전 6시 23분(한국시간)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: fest
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 축제 받기
+        run: python scripts/fest_fetch.py
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py fest
