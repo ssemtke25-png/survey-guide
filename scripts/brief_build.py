@@ -656,6 +656,22 @@ def verify(ym, L, R, A, W, path):
         for c in 'NOPQR': ok(ws2, c)
     wb.save(path)
 
+# ───────── Ⅳ 알림 한글 양식 : 매달 알림_{ym}.hwpx 를 같이 만들어 담당자가 한글에서 고친 뒤 PDF 10쪽과 바꿔 끼움 ─────────
+def alarm_hwpx(ym, path):
+    import zipfile
+    from xml.sax.saxutils import escape
+    tpl = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'brief_alarm_tpl.hwpx')
+    if not os.path.exists(tpl): return
+    z = zipfile.ZipFile(tpl)
+    with zipfile.ZipFile(path, 'w') as o:
+        for i in z.infolist():
+            data = z.read(i.filename)
+            if i.filename == 'Contents/section0.xml':
+                x = data.decode('utf-8')
+                for k, v in (('{{YM}}', ymk(ym)), ('{{SRC}}', SRC), ('{{NOTE}}', ' · '.join(NOTE))): x = x.replace(k, escape(v))
+                data = x.encode('utf-8')
+            o.writestr(i, data, compress_type=zipfile.ZIP_STORED if i.filename == 'mimetype' else zipfile.ZIP_DEFLATED)
+
 def main():
     gb = json.load(open(D('reb', 'land', '경북.json'), encoding='utf-8'))
     ym = sys.argv[1] if len(sys.argv) > 1 else gb['months'][-1]
@@ -673,6 +689,8 @@ def main():
         pdf(ym, L, R, A, W, imgs, os.path.join(od, f'이달의경북부동산_{tag}_{ym}.pdf'), short)
     T = tables(ym, L, R, A, W)
     excel(os.path.join(od, f'표_{ym}.xlsx'), [summary_table(ym, L, R, W)] + list(T.values()))
+    try: alarm_hwpx(ym, os.path.join(od, f'알림_{ym}.hwpx'))
+    except Exception as e: print('알림 한글 파일은 못 만들었어요 :', e)
     try: verify(ym, L, R, A, W, os.path.join(od, f'검증_{ym}.xlsx'))
     except Exception as e: print('검증표는 못 만들었어요 :', e)
     print('만들었어요 :', od, sorted(os.listdir(od)))
