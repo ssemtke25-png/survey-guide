@@ -460,7 +460,7 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
     def ps(*keys, only_main=False): return '<ul class="t">' + ''.join(f'<li class="{"s" if sub else ""}">{x}</li>' for k, x, sub in S if k in keys and not (only_main and sub)) + '</ul>'
     def part(n, t, src=''): return f'<div class="part"><i>{n}</i><h2>{t}</h2><span>{src}</span></div>'
     T = tables(ym, L, R, A, W)
-    ALL = ['land', 'land_tx', 'pure_tx', 'house_tx', 'apt_idx', 'apt_jidx', 'rent', 'unsold']
+    ALL = ['land', 'land_tx', 'pure_tx', 'house_tx', 'apt_idx', 'apt_jidx', 'rent']
     if short:
         body = f"""<div class="part" style="border-bottom-width:3px"><h2 style="font-size:21pt">이달의 경북 부동산</h2><span>{ymk(ym)} · {no} · 한 장 보기</span></div>
 <div class="two"><div>{img('지도_지가.png')}</div><div>{ps('지가', 'land_tx', 'pure_tx', 'house_tx', 'price', 'rent', only_main=True)}</div></div>

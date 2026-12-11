@@ -1,6 +1,6 @@
 # 「경북 부동산 동향」(월간) 재료 모으기 : 부동산원 R-ONE + 통계청 KOSIS → data/brief/
 #   · R-ONE (REB_KEY, 지가변동률 받는 키 그대로) : 토지 거래량 · 순수토지 거래량 · 주택 매매 거래량 · 전월세 거래량 · 매매·전월세 가격지수
-#   · KOSIS (KOSIS_KEY) : 미분양 주택 · 주택 인허가 · 착공 · 준공 (국토교통부 주택통계, 시군구별)
+#   · KOSIS (KOSIS_KEY) : 미분양·인허가 등 — 보고서에서 빼기로 해서 기본으로는 안 받음 (only=kosis 일 때만)
 #   통계표 번호를 미리 박아 두지 않고 이름으로 찾음 (기관이 번호를 바꿔도 버티게) → 고른 표는 로그와 data/brief/_tables.json 에 남김
 #   경북(시군 포함)·전국 줄만 남김 · 최근 25개월 (전년 동월 비교용)
 #   처음 몇 번은 '시험' 성격 : 응답 모양을 로그에 찍음 → 맞으면 그대로 매달 자동
@@ -163,7 +163,8 @@ def main():
     only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만
     if only == 'find': find_part(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
-    for part in [x for x in (reb_part, kosis_part) if not only or only in x.__name__.replace('reb', 'rone')]:
+    # 주택 공급(미분양·인허가 등 KOSIS)은 보고서에 넣지 않기로 함 (2026-12-11) → only=kosis 로 직접 부를 때만 받음
+    for part in [x for x in (reb_part, kosis_part) if (only and only in x.__name__.replace('reb', 'rone')) or (not only and x is reb_part)]:
         try: part(yms, chosen)
         except Exception as e: print('  실패 :', part.__name__, e, flush=True)
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'tables': chosen}, open(os.path.join(OUT, '_tables.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
