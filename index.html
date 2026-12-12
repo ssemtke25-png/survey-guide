@@ -1495,7 +1495,11 @@ $('sQ').addEventListener('input',()=>{if(!$('sQ').value.trim())showHist();else $
 $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sQ').value.trim();if(!q)return;
   if(!KEY)return tip('주소 찾기는 브이월드 키가 있어야 해요');
   const box=$('hits');box.hidden=false;box.innerHTML='<button type="button" disabled>찾는 중…</button>';
-  const jP=jusoQ(q,7);   // 도로명주소 API도 같이 찾음 (건물 이름·도로명에 강함)
+  // 「화리 296」처럼 동·리 이름이 짧으면 태화리·내화리처럼 이름이 '포함된' 곳이 먼저 나옴 → 이름이 딱 같은 동·리를 맨 위로
+  const tok=(q.match(/(^|\s)([가-힣0-9]+(?:동|리|가))\s*(?:산\s*)?\d/)||[])[2]||'',numQ=(q.match(/\d+(-\d+)?\s*$/)||[''])[0].trim(),jibQ=!!tok;
+  const tokRe=tok?new RegExp('(^|\\s)'+tok+'(\\s|$)'):null,numRe=numQ?new RegExp('(^|\\s|산)'+numQ.replace('-','\\-')+'(\\s|$)'):null;
+  const score=a=>{a=String(a||'');return (tokRe&&tokRe.test(a)?2:0)+(numRe&&numRe.test(a)?1:0)};
+  const jP=jusoQ(q,jibQ?20:7);   // 도로명주소 API도 같이 찾음 (건물 이름·도로명에 강함)
   try{
     let items=[],hit='parcel';const isRoad=/[가-힣0-9](로|길)\s*\d/.test(q)||/(로|길)$/.test(q),isName=!/\d/.test(q);
     // 숫자가 없으면 이름(장소)부터 : 경북도청, 안동역, ○○아파트
@@ -1503,26 +1507,36 @@ $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sQ').value.trim();if
       const it=d&&d.response&&d.response.result&&d.response.result.items;if(it&&it.length){items=it;hit='place'}}catch(e){}}
     // 같은 이름 동·리가 전국에 많아서(어은리 등) 지금 보는 지도 근처 결과를 먼저 보여 줌
     const c0=map.getCenter(),near=`${(c0.lng-.6).toFixed(4)},${(c0.lat-.5).toFixed(4)},${(c0.lng+.6).toFixed(4)},${(c0.lat+.5).toFixed(4)}`;
-    const srch=async(cat,bbox)=>{try{const d=await vw('search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:bbox?'8':'20',page:'1',query:q,type:'address',category:cat,...(bbox?{bbox}:{})});
+    const srch=async(cat,bbox)=>{try{const d=await vw('search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:bbox?'8':(jibQ?'100':'20'),page:'1',query:q,type:'address',category:cat,...(bbox?{bbox}:{})});
       return (d&&d.response&&d.response.result&&d.response.result.items)||[]}catch(e){return []}};
     if(!items.length)for(const cat of isRoad?['road','parcel']:['parcel','road']){
-      const [loc,all]=await Promise.all([srch(cat,near),srch(cat)]);
+      let [loc,all]=await Promise.all([srch(cat,near),srch(cat)]);
+      // 지번(동·리 + 번지)인데 이름·번지가 딱 맞는 게 없으면 : 이름이 '포함된' 곳(태화리·내화리…)에 밀린 것 → 1,000개까지 넓혀 다시 찾음
+      if(jibQ&&cat==='parcel'&&![...loc,...all].some(x=>score(x.address&&x.address.parcel||x.title)===3)){
+        try{const d=await vw('search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'1000',page:'1',query:q,type:'address',category:'parcel'});
+          const more=(d&&d.response&&d.response.result&&d.response.result.items)||[];all=[...more.filter(x=>score(x.address&&x.address.parcel||x.title)>=2),...all]}catch(e){}}
       const key=x=>x.address&&(cat==='road'?x.address.road:x.address.parcel)||x.title,num=(q.match(/\d+(-\d+)?\s*$/)||[''])[0].trim();
       const exact=x=>num&&new RegExp('(^|\\s|산)'+num.replace('-','\\-')+'$').test(String(key(x)||'').trim());
       const d2=x=>{const dx=+x.point.x-c0.lng,dy=+x.point.y-c0.lat;return dx*dx+dy*dy};
-      const seen=new Set(),it=[...loc.sort((a,b)=>exact(b)-exact(a)),...all.sort((a,b)=>(exact(b)-exact(a))||(d2(a)-d2(b)))].filter(x=>{const k=key(x);if(!x.point||seen.has(k))return false;seen.add(k);return true}).slice(0,10);
+      const sc=x=>score(key(x))*2+exact(x);
+      const seen=new Set(),it=[...loc,...all].sort((a,b)=>(sc(b)-sc(a))||(d2(a)-d2(b))).filter(x=>{const k=key(x);if(!x.point||seen.has(k))return false;seen.add(k);return true}).slice(0,10);
       if(it.length){items=it;hit=cat;break}}
     // 전통시장 이름도 함께 (data/market.json · 지금 보는 지도에서 가까운 순 5곳)
     let mk=[];if(isName&&window.MARKET){const qq=q.replace(/\s/g,'');mk=(await MARKET.all()).filter(m=>m.n.replace(/\s/g,'').includes(qq.replace(/전통시장$|시장$/,''))&&(/시장|장$/.test(q)||m.n.replace(/\s/g,'')===qq)).map(m=>Object.assign({d2:(m.x-c0.lng)**2+(m.y-c0.lat)**2},m)).sort((a,b)=>a.d2-b.d2).slice(0,5)}
     const mkHTML=mk.map((m,i)=>`<button type="button" data-m="${i}">🏮 ${esc(m.n)} <small style="color:var(--mut);font-size:12px">전통시장 · ${esc(MARKET.cycTxt(m))}</small><small style="display:block;color:var(--mut);font-size:12px">${esc(m.a)}</small></button>`).join('');
     const dk=window.DOKDO&&DOKDO.hit(q)?`<button type="button" data-dk="1">🏝️ 독도 <small style="color:var(--mut);font-size:12px">동도·서도</small><small style="display:block;color:var(--mut);font-size:12px">경상북도 울릉군 울릉읍 독도리</small></button>`:'';
-    const J=((await jP)||[]).map(j=>Object.assign({pnu:jusoPnu(j)},j)).filter(j=>j.pnu);const jp=new Set(J.map(j=>j.pnu));
+    const J=((await jP)||[]).map(j=>Object.assign({pnu:jusoPnu(j)},j)).filter(j=>j.pnu).sort((a,b)=>score(b.jibunAddr)-score(a.jibunAddr)).slice(0,8);const jp=new Set(J.map(j=>j.pnu));
     if(J.length&&hit!=='place')items=items.filter(it=>!jp.has(String(it.id||'')));   // 같은 필지는 한 번만
-    const jHTML=J.map((j,i)=>`<button type="button" data-j="${i}">${esc(j.roadAddrPart1||j.roadAddr)}${j.bdNm?` <small style="color:var(--mut);font-size:12px">${esc(j.bdNm)}</small>`:''}<small style="display:block;color:var(--mut);font-size:12px">지번 ${esc(j.jibunAddr)}${j.zipNo?' · 우편번호 '+esc(j.zipNo):''}</small></button>`).join('');
+    const jB=(j,i)=>jibQ?`<button type="button" data-j="${i}">${esc(j.jibunAddr)}${j.bdNm?` <small style="color:var(--mut);font-size:12px">${esc(j.bdNm)}</small>`:''}<small style="display:block;color:var(--mut);font-size:12px">도로명 ${esc(j.roadAddrPart1||j.roadAddr)}${j.zipNo?' · 우편번호 '+esc(j.zipNo):''}</small></button>`
+      :`<button type="button" data-j="${i}">${esc(j.roadAddrPart1||j.roadAddr)}${j.bdNm?` <small style="color:var(--mut);font-size:12px">${esc(j.bdNm)}</small>`:''}<small style="display:block;color:var(--mut);font-size:12px">지번 ${esc(j.jibunAddr)}${j.zipNo?' · 우편번호 '+esc(j.zipNo):''}</small></button>`;
     if(!items.length&&!mk.length&&!dk&&!J.length){box.innerHTML='<button type="button" disabled>찾는 주소가 없어요. 시·군과 동·리를 함께 넣어 보세요</button>';return}
-    box.innerHTML=dk+mkHTML+jHTML+items.map((it,i)=>{const a=it.address||{};if(hit==='place'){const ad=a.road||a.parcel||'';return `<button type="button" data-i="${i}">${esc(it.title||'')}${it.category?` <small style="color:var(--mut);font-size:12px">${esc(String(it.category).split('>').pop().trim())}</small>`:''}${ad?`<small style="display:block;color:var(--mut);font-size:12px">${esc(ad)}</small>`:''}</button>`}
+    const iB=(it,i)=>{const a=it.address||{};if(hit==='place'){const ad=a.road||a.parcel||'';return `<button type="button" data-i="${i}">${esc(it.title||'')}${it.category?` <small style="color:var(--mut);font-size:12px">${esc(String(it.category).split('>').pop().trim())}</small>`:''}${ad?`<small style="display:block;color:var(--mut);font-size:12px">${esc(ad)}</small>`:''}</button>`}
       const main=(hit==='road'?a.road||a.parcel:a.parcel||a.road)||it.title||'',sub=hit==='road'?a.parcel:a.road;
-      return `<button type="button" data-i="${i}">${esc(main)}${sub?`<small style="display:block;color:var(--mut);font-size:12px">${hit==='road'?'지번 ':'도로명 '}${esc(sub)}</small>`:''}</button>`}).join('');
+      return `<button type="button" data-i="${i}">${esc(main)}${sub?`<small style="display:block;color:var(--mut);font-size:12px">${hit==='road'?'지번 ':'도로명 '}${esc(sub)}</small>`:''}</button>`};
+    // 두 검색 결과를 섞어 이름·번지가 딱 맞는 것부터 (같은 점수면 도로명주소 API 먼저)
+    const ALL=[...J.map((j,i)=>({s:score(j.jibunAddr),h:jB(j,i)})),...items.map((it,i)=>({s:hit==='place'?0:score((it.address||{}).parcel||it.title),h:iB(it,i)}))];
+    if(jibQ)ALL.sort((a,b)=>b.s-a.s);
+    box.innerHTML=dk+mkHTML+ALL.map(x=>x.h).join('');
     box.onclick=ev=>{if(ev.target.closest('button[data-dk]')){box.hidden=true;map.setView(DOKDO.LL,16);return}const bm=ev.target.closest('button[data-m]');if(bm){const m=mk[+bm.dataset.m];box.hidden=true;if(window.__mkt&&!window.__mkt.on)window.__mkt.set(true);map.setView([m.y,m.x],17);L.popup({maxWidth:300}).setLatLng([m.y,m.x]).setContent(MARKET.popup(m)).openOn(map);return}
       const bj=ev.target.closest('button[data-j]');if(bj){const j=J[+bj.dataset.j];box.hidden=true;window.__searchRoad=j.roadAddrPart1||'';window.__searchJuso=j;pick(0,0,j.pnu);return}
       const b=ev.target.closest('button[data-i]');if(!b)return;const it=items[+b.dataset.i];box.hidden=true;
@@ -1539,7 +1553,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='261';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='262';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
