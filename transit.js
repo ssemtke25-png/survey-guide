@@ -97,7 +97,7 @@ async function arv(r,el,pp){const Q=busQ(r[4],r[5]),rs=Q.map(()=>undefined),fres
     return `<li${x.b?'':' class="off"'}><span class="bn">${esc(no)}</span>${sub?`<small class="bt">${esc(sub)}</small>`:''}<span class="bw">${x.b?when(x.b)+(x.nx?`<small> · 다음 ${Math.max(1,Math.round(x.nx.t/60))}분</small>`:''):'도착 정보 없음'}</span></li>`};
   const N=8,more=rows.length-N;
   el.innerHTML=`<div class="arh"><b>🚌 실시간 도착</b><small>${tm} 기준${left?' · 더 받는 중…':''}</small><button type="button" class="arvr" title="다시 보기" aria-label="다시 보기">↻</button></div>`
-    +(bad?'<p class="arx">실시간 정보를 받지 못했어요</p>':rows.length?`<ul class="arl">${rows.slice(0,N).map(line).join('')}</ul>`+(more>0?`<ul class="arl arm" hidden>${rows.slice(N).map(line).join('')}</ul><button type="button" class="arvm">노선 ${more}개 더 보기 ▾</button>`:''):'<p class="arx">지금 오고 있는 버스 정보가 없어요</p>')
+    +(bad?'<p class="arx">'+(rs.some(j=>j&&j.busy)?'이 지역 버스정보 서버가 붐벼요 · 잠시 뒤 ↻ 를 눌러 주세요':'실시간 정보를 받지 못했어요')+'</p>':rows.length?`<ul class="arl">${rows.slice(0,N).map(line).join('')}</ul>`+(more>0?`<ul class="arl arm" hidden>${rows.slice(N).map(line).join('')}</ul><button type="button" class="arvm">노선 ${more}개 더 보기 ▾</button>`:''):'<p class="arx">지금 오고 있는 버스 정보가 없어요</p>')
     +'<small class="arvn">버스 위치로 어림한 시간이에요</small>';
   el.querySelector('.arvr').onclick=e=>{L.DomEvent.stop(e);el.querySelector('.arvr').classList.add('spin');arv.fresh=true;arv(r,el,pp)};
   const mb=el.querySelector('.arvm');if(mb)mb.onclick=e=>{L.DomEvent.stop(e);const u=el.querySelector('.arm');u.hidden=!u.hidden;mb.textContent=u.hidden?`노선 ${more}개 더 보기 ▾`:'접기 ▴';pp.update()};

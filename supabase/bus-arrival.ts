@@ -117,10 +117,16 @@ Deno.serve(async (req) => {
   if (c && Date.now() - c.t < 20000) return new Response(c.b, { headers: H });
   const p = new URLSearchParams({ cityCode: city, nodeId: node, _type: 'json', numOfRows: '60', pageNo: '1' });
   const path = `/1613000/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList?serviceKey=${KEY}&${p}`;
-  const txt = await get([`http://apis.data.go.kr${path}`, `https://apis.data.go.kr${path}`]);
-  let d: any;
-  try { d = JSON.parse(txt); } catch { return out({ error: '버스 정보를 받지 못했어요', raw: txt.slice(0, 120) }, 502); }
-  const h = d?.response?.header ?? {};
+  // 99 「가용한 세션이 존재하지 않습니다 (30/30)」 : 그 시군 버스정보(BIS) 서버의 동시 접속이 꽉 찬 것 (안동 등) → 조금 쉬었다 두 번까지 다시
+  let d: any, h: any = {};
+  for (let t = 0; t < 3; t++) {
+    const txt = await get([`http://apis.data.go.kr${path}`, `https://apis.data.go.kr${path}`]);
+    try { d = JSON.parse(txt); } catch { return out({ error: '버스 정보를 받지 못했어요', raw: txt.slice(0, 120) }, 502); }
+    h = d?.response?.header ?? {};
+    if (String(h.resultCode) !== '99') break;
+    if (t < 2) await new Promise((r) => setTimeout(r, 700 + 800 * t));
+  }
+  if (String(h.resultCode) === '99') return out({ error: '이 지역 버스정보 서버가 붐벼요 · 잠시 뒤 다시 눌러 주세요', busy: true }, 503);
   if (h.resultCode && !['00', '0000'].includes(String(h.resultCode))) return out({ error: '버스 정보 오류 ' + h.resultCode + ' ' + (h.resultMsg ?? '') }, 502);
   let it = d?.response?.body?.items?.item ?? [];
   if (!Array.isArray(it)) it = [it];
