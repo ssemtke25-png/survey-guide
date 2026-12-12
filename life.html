@@ -193,14 +193,16 @@ function nearHTML(){const N=S.near;if(!N)return '';const w=[],m=[],c=[],no=[];
 // 버스 실시간 도착 : config.js 의 BUS_URL(서울 중계 함수 supabase/bus-arrival.ts)에 정류장ID를 물어봄 · 키는 함수 쪽에만 있음
 // 실시간 도착 받기 : 같은 정류장은 20초 동안 다시 묻지 않음 (말풍선 다시 열면 바로 나옴) · 마우스를 올리면 미리 물어 둠
 const BC=new Map();
-function busGet(c,id,fresh){const k=c+':'+id,o=BC.get(k);if(!fresh&&o&&Date.now()-o.t<20000)return o.p;const hd={};
+// 서울 정류장(국토부 자료 도시코드 11)은 국토부 TAGO 에 없어서 서울시 버스정보로 물음 : 좌표를 같이 보내면 중계 함수가 서울 정류소번호를 찾음
+function busGet(c,id,fresh,xy){if(c==='11'){if(!xy)return Promise.resolve(null);c='SEOUL'}
+  const k=c+':'+id,o=BC.get(k);if(!fresh&&o&&Date.now()-o.t<20000)return o.p;const hd={};
   if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
-  const t0=performance.now(),p=fetch(BUS_URL+(c==='SUBWAY'?'?subway='+encodeURIComponent(id):'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id)),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(18000):undefined}).then(x=>x.json())
+  const t0=performance.now(),p=fetch(BUS_URL+(c==='SUBWAY'?'?subway='+encodeURIComponent(id):'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id)+(c==='SEOUL'&&xy?'&x='+xy[0]+'&y='+xy[1]:'')),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(18000):undefined}).then(x=>x.json())
     .then(j=>{console.log('실시간 도착',c,id,Math.round(performance.now()-t0)+'ms');return j}).catch(e=>{console.warn('실시간 도착 못 받음',id,e);BC.delete(k);return null});
   if(BC.size>300)BC.clear();BC.set(k,{t:Date.now(),p});return p}
 function busQ(ids,cs){const I=String(ids).split('|'),C=String(cs).split('|'),P=I.map((id,i)=>[C[i]||C[0],id]).filter(x=>x[1]),Q=[],qc=new Set();
   for(const x of P)if(Q.length<3&&!qc.has(x[0])){qc.add(x[0]);Q.push(x)}for(const x of P)if(Q.length<3&&!Q.includes(x))Q.push(x);return Q}   // 도시마다 하나씩 먼저 (최대 3곳)
-function busPre(ids,cs){if(ids&&cs&&window.BUS_URL)busQ(ids,cs).forEach(([c,id])=>busGet(c,id))}
+function busPre(ids,cs,xy){if(ids&&cs&&window.BUS_URL)busQ(ids,cs).forEach(([c,id])=>busGet(c,id,false,xy))}
 // 서울 지하철 실시간 도착 (서울 구간 역만) : 호선·방향마다 한 줄 · 가장 빠른 열차와 다음 열차
 const inSeoul=(x,y)=>y>37.41&&y<37.72&&x>126.76&&x<127.19;
 function subGet(n,fresh){return busGet('SUBWAY',n,fresh)}
@@ -237,7 +239,7 @@ async function sttArv(n,lines,el,pp){const u='data/life/stt/'+encodeURIComponent
   pp.update()}
 async function arv(r,pp,el){if(!el)return;   // 말풍선 안 칸을 직접 받음 : id로 찾으면 닫히며 사라지는 중인 앞 말풍선 칸을 잡아 새 말풍선이 '불러오는 중'에 머물렀음
   const Q=busQ(r.id,r.c),rs=Q.map(()=>undefined),fresh=!!arv.fresh;arv.fresh=false;
-  let left=Q.length;Q.forEach(([c,id],i)=>busGet(c,id,fresh).then(j=>{rs[i]=j;left--;if(document.body.contains(el))draw()}));   // 먼저 온 도시부터 바로 그림 (느린 도시를 기다리지 않음)
+  let left=Q.length;Q.forEach(([c,id],i)=>busGet(c,id,fresh,[r.x,r.y]).then(j=>{rs[i]=j;left--;if(document.body.contains(el))draw()}));   // 먼저 온 도시부터 바로 그림 (느린 도시를 기다리지 않음)
   function draw(){if(left&&rs.every(j=>j===undefined))return;
   const A=[],seen=new Set();rs.forEach(j=>(j&&j.list||[]).forEach(b=>{const q=b.no+'_'+b.t;if(!seen.has(q)){seen.add(q);A.push(b)}}));A.sort((a,b)=>a.t-b.t);
   const tm=new Date().toTimeString().slice(0,5),bad=!left&&rs.every(j=>!j||j.error);
@@ -292,7 +294,7 @@ function draw(){const res=S.res;if(!res)return;
   let list='';if(S.kind){const [k,e,lab]=KM[S.kind],L2=res[S.kind].slice(0,40);
     list=`<h3>${e} ${lab} <button type="button" class="lx" aria-label="목록 닫기">닫기 ✕</button><small>가까운 순 ${L2.length}곳${res[S.kind].length>40?' / '+res[S.kind].length:''}${['subway','post','school','gov','police','fire'].includes(S.kind)?' · 3km까지':''}</small></h3><table class="lst"><tbody>${L2.map((r,i)=>`<tr data-i="${i}"><td>${esc(r.n)}${r.s?` <small style="color:var(--mut)">${esc(r.s.length>46?r.s.slice(0,46)+'…':r.s)}</small>`:''}${r.t?`<br><a class="tel" href="tel:${esc(r.t)}">${esc(r.t)}</a>`:''}</td><td class="r">${dk(r.d)}</td></tr>`).join('')||'<tr><td>반경 안에 없어요</td></tr>'}</tbody></table>`}
   $('out').innerHTML=`${nearHTML()}<h3>생활 시설 <small>누르면 지도에 표시</small></h3><div class="kinds">${kinds}</div>${list}${zoneHTML()}${popHTML()}`;
-  ML.clearLayers();if(S.kind){const col=KM[S.kind][3];const em=KM[S.kind][1],L3=res[S.kind].slice(0,200);L3.forEach((r,i)=>L.marker([r.y,r.x],{icon:L.divIcon({className:'pm',iconSize:[30,30],iconAnchor:[15,15],html:`<span style="border-color:${col}">${em}</span>`})}).bindTooltip(`${esc(r.n)} · ${dk(r.d)}`).on('mouseover',()=>busPre(r.id,r.c)).on('click',()=>popR({...r,i})).addTo(ML));
+  ML.clearLayers();if(S.kind){const col=KM[S.kind][3];const em=KM[S.kind][1],L3=res[S.kind].slice(0,200);L3.forEach((r,i)=>L.marker([r.y,r.x],{icon:L.divIcon({className:'pm',iconSize:[30,30],iconAnchor:[15,15],html:`<span style="border-color:${col}">${em}</span>`})}).bindTooltip(`${esc(r.n)} · ${dk(r.d)}`).on('mouseover',()=>busPre(r.id,r.c,[r.x,r.y])).on('click',()=>popR({...r,i})).addTo(ML));
     if(S.fit&&L3.length){S.fit=false;const vb=map.getBounds(),near=L3.filter(r=>!r.far).slice(0,6);if(near.length&&!near.some(r=>vb.contains([r.y,r.x]))){map.fitBounds(L.latLngBounds([S.at,...near.map(r=>[r.y,r.x])]).pad(.25),{maxZoom:17})}}}}
 $('out').addEventListener('click',e=>{if(e.target.closest('.lx')){S.kind=null;draw();return}const b=e.target.closest('.kd');if(b){S.kind=S.kind===b.dataset.k?null:b.dataset.k;S.fit=!!S.kind;window.__T&&S.kind&&__T('생활 종류',{종류:KM[S.kind][2]});draw();return}
   if(e.target.closest('a.tel'))return;const zt=e.target.closest('.zn tr[data-z]');if(zt){const [y,x]=zt.dataset.z.split(',').map(Number);map.setView([y,x],Math.max(map.getZoom(),16));popR({n:zt.cells[0].firstChild.textContent,x,y});return}const tr=e.target.closest('.lst tr[data-i]');if(tr&&S.kind){const r=S.res[S.kind][+tr.dataset.i];map.setView([r.y,r.x],Math.max(map.getZoom(),17));popR({...r,i:+tr.dataset.i})}});

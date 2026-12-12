@@ -1,6 +1,7 @@
 // 버스·지하철 실시간 도착 (Supabase Edge Function · 누구나 부를 수 있는 읽기 전용)
 //   ?city=도시코드&node=정류장ID   → 국토교통부 TAGO 버스도착정보 (전국, 서울 제외)
 //   ?city=SEOUL&node=정류소번호(5자리) → 서울시 버스도착정보 (정류소정보조회 getStationByUid)
+//   ?city=SEOUL&node=GGB101000004&x=경도&y=위도 → 국토부 정류장ID(서울) : 좌표 근처 서울 정류소(getStationByPos)에서 같은 ID의 정류소번호를 찾아 위와 같이 물음
 //   ?subway=역이름                → 서울시 지하철 실시간 도착정보 (서울 구간 역만)
 // 인증키는 이 함수의 비밀값에만 있고 사이트에는 드러나지 않아요.
 //   DATA_GO_KR_KEY   : 공공데이터포털 Encoding 키 (TAGO·서울 버스 둘 다 이 키, 서울 버스는 활용신청만 따로)
@@ -49,6 +50,21 @@ async function seoulBus(ars: string) {
   return { at: Date.now(), list: list.filter((x) => x.t >= 0).sort((a, b) => a.t - b.t), routes: [...new Set(list.map((x) => x.no))] };
 }
 
+// 국토부 자료의 서울 정류장(GGB + 서울 정류소ID 9자리) → 서울 정류소번호(arsId) : 좌표 반경 안에서 같은 ID를 찾음 (한 번 찾으면 기억)
+const ARS = new Map<string, string>();
+async function seoulArs(node: string, x: number, y: number) {
+  const st = node.replace(/^\D+/, '');
+  if (ARS.has(st)) return ARS.get(st)!;
+  const q = `serviceKey=${KEY}&tmX=${x}&tmY=${y}&radius=150&resultType=json`;
+  const txt = await get([`http://ws.bus.go.kr/api/rest/stationinfo/getStationByPos?${q}`, `https://ws.bus.go.kr/api/rest/stationinfo/getStationByPos?${q}`]);
+  let d: any; try { d = JSON.parse(txt); } catch { return ''; }
+  let it = d?.msgBody?.itemList ?? []; if (!Array.isArray(it)) it = [it];
+  const hit = it.find((v: any) => String(v.stationId ?? '') === st) ?? it.sort((a: any, b: any) => (+a.dist || 0) - (+b.dist || 0))[0];
+  const ars = String(hit?.arsId ?? '').replace(/\D/g, '').padStart(5, '0');
+  if (/^\d{5}$/.test(ars) && ars !== '00000') { if (ARS.size > 5000) ARS.clear(); ARS.set(st, ars); return ars; }
+  return '';
+}
+
 // 서울 지하철 : 호선 번호 → 이름
 const LN: Record<string, string> = { '1001': '1호선', '1002': '2호선', '1003': '3호선', '1004': '4호선', '1005': '5호선', '1006': '6호선', '1007': '7호선', '1008': '8호선', '1009': '9호선',
   '1061': '중앙선', '1063': '경의중앙선', '1065': '공항철도', '1067': '경춘선', '1075': '수인분당선', '1077': '신분당선', '1092': '우이신설선', '1093': '서해선', '1081': '경강선', '1032': 'GTX-A' };
@@ -86,9 +102,15 @@ Deno.serve(async (req) => {
   const city = q.get('city') ?? '', node = q.get('node') ?? '';
   if (!KEY) return out({ error: '인증키가 설정되지 않았어요' }, 500);
   if (city === 'SEOUL') {
-    if (!/^\d{5}$/.test(node)) return out({ error: '정류소 번호가 이상해요' }, 400);
-    const k = 'B:' + node, c = cache.get(k); if (c && Date.now() - c.t < 20000) return new Response(c.b, { headers: H });
-    return keep(k, await seoulBus(node));
+    let ars = node;
+    if (!/^\d{5}$/.test(node)) {
+      const x = +(q.get('x') ?? ''), y = +(q.get('y') ?? '');
+      if (!/^[A-Z]{0,4}\d{6,12}$/.test(node) || !(x > 126 && x < 128 && y > 37 && y < 38)) return out({ error: '정류소 정보가 이상해요' }, 400);
+      ars = await seoulArs(node, x, y);
+      if (!ars) return out({ error: '서울 정류소 번호를 찾지 못했어요' }, 502);
+    }
+    const k = 'B:' + ars, c = cache.get(k); if (c && Date.now() - c.t < 20000) return new Response(c.b, { headers: H });
+    return keep(k, await seoulBus(ars));
   }
   if (!/^\d{2,6}$/.test(city) || !/^[A-Za-z0-9_]{3,24}$/.test(node)) return out({ error: '정류장 정보가 이상해요' }, 400);
   const k = city + ':' + node, c = cache.get(k);
