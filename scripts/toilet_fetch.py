@@ -7,7 +7,7 @@
 # 재료   : data/life/src/toilet.csv.gz   ← 공공데이터포털 「전국공중화장실표준데이터」 CSV(cp949)를 gzip 한 것 (새로 받으면 덮어쓰기)
 # 결과   : data/life/w/{위도×20}_{경도×20}.json  ← 생활 시설과 같은 0.05도 칸 · [이름, 'wc', 경도, 위도, 전화, 설명]
 #          data/life/w_index.json                ← 만든 날 · 화장실 수 · 좌표 못 찾은 수
-import os, sys, json, time, csv, io, gzip, re, glob, datetime, threading, urllib.request, urllib.parse
+import collections, os, sys, json, time, csv, io, gzip, re, glob, datetime, threading, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -45,6 +45,10 @@ def get(url):
 def clean(a):
     a = re.split(r'[,(]', a or '')[0]
     a = re.sub(r'[%=><\[\]#]', ' ', a)
+    a = re.sub(r'(\d+)번지\s*(\d+)호', r'\1-\2', a); a = re.sub(r'(\d+)번지', r'\1', a)
+    # 주소 뒤에 붙은 건물·시설 이름은 잘라냄 : 「…로 24」 「…동 510-4」 까지만
+    m = re.match(r'(.*?(?:로|길|동|리|가)\s*(?:산\s*)?\d+(?:-\d+)?)(?:\s|$)', a)
+    if m: a = m.group(1)
     return re.sub(r'\s+', ' ', a).strip()
 
 first = {'s': True, 'c': True}
@@ -55,9 +59,9 @@ def geocode(addr):
     c = (d.get('results') or {}).get('common') or {}
     if str(c.get('errorCode', '0')) not in ('0', ''):
         if str(c.get('errorCode')) in ('E0001', 'E0014', '-999'): raise SystemExit(f"검색 API 오류 {c.get('errorCode')} {c.get('errorMessage')}")
-        return 0
+        return f"S:{c.get('errorCode')} {str(c.get('errorMessage'))[:30]}"
     js = (d.get('results') or {}).get('juso') or []
-    if not js: return 0
+    if not js: return 'S:없음'
     j = js[0]
     q = urllib.parse.urlencode({'confmKey': CKEY, 'admCd': j.get('admCd'), 'rnMgtSn': j.get('rnMgtSn'), 'udrtYn': j.get('udrtYn'),
                                 'buldMnnm': j.get('buldMnnm'), 'buldSlno': j.get('buldSlno'), 'resultType': 'json'})
@@ -66,10 +70,18 @@ def geocode(addr):
     c = (d.get('results') or {}).get('common') or {}
     if str(c.get('errorCode', '0')) not in ('0', ''):
         if str(c.get('errorCode')) in ('E0001', 'E0014', '-999'): raise SystemExit(f"좌표 API 오류 {c.get('errorCode')} {c.get('errorMessage')}")
-        return 0
+        return f"C:{c.get('errorCode')} {str(c.get('errorMessage'))[:30]}"
     js = (d.get('results') or {}).get('juso') or []
-    if not js or not js[0].get('entX'): return 0
+    if not js or not js[0].get('entX'): return 'C:없음'
     return [float(js[0]['entX']), float(js[0]['entY'])]
+
+def tel(t):   # 0263115321 → 02-6311-5321 (숫자만 붙은 번호만 고침)
+    d = re.sub(r'\D', '', t or '')
+    if not d or not t.replace('-', '').replace(' ', '').isdigit(): return t
+    if d.startswith('02') and len(d) in (9, 10): return f'02-{d[2:-4]}-{d[-4:]}'
+    if len(d) in (10, 11): return f'{d[:3]}-{d[3:-4]}-{d[-4:]}'
+    if len(d) == 8: return f'{d[:4]}-{d[4:]}'
+    return t
 
 def n(v):
     try: return int(float(v or 0))
@@ -83,6 +95,9 @@ def main():
     rows = [r for r in rows if (r.get('데이터갱신구분') or '').strip() != 'D' and (r.get('화장실명') or '').strip()]
     print(f'화장실 {len(rows):,}곳', flush=True)
     geo = json.load(open(GEO, encoding='utf-8')) if os.path.exists(GEO) else {}
+    old0 = [k for k, v in geo.items() if v == 0]   # 2026-12-11 첫 실행 때 이유 없이 0 으로 남은 주소 → 한 번 더 찾음
+    for k in old0: del geo[k]
+    if old0: print(f'지난번 못 찾은 주소 {len(old0):,}개를 다시 찾아요', flush=True)
     done = [0]
     def work(a):
         if (time.time() - T0) / 60 > MAXMIN: return
@@ -100,16 +115,20 @@ def main():
     w1 = list(dict.fromkeys(a for r in rows for a in [clean(r.get('소재지도로명주소')) or clean(r.get('소재지지번주소'))] if a and a not in geo))
     print(f'새로 찾을 주소 {len(w1):,}개 (저장된 주소 {len(geo):,}개)', flush=True)
     run(w1)
-    w2 = list(dict.fromkeys(j for r in rows for a, j in [(clean(r.get('소재지도로명주소')), clean(r.get('소재지지번주소')))] if a and geo.get(a) == 0 and j and j not in geo))
+    w2 = list(dict.fromkeys(j for r in rows for a, j in [(clean(r.get('소재지도로명주소')), clean(r.get('소재지지번주소')))] if a and not isinstance(geo.get(a), list) and a in geo and j and j not in geo))
     if w2: print(f'도로명으로 못 찾은 곳 지번으로 다시 : {len(w2):,}개', flush=True); run(w2)
     want = w1 + w2
+    why = collections.Counter(v for v in geo.values() if not isinstance(v, list))
+    print('못 찾은 이유 :', dict(why.most_common(8)), flush=True)
+    for w_, _ in why.most_common(4):
+        print(f'  [{w_}] 예 :', ' / '.join([k for k, v in geo.items() if v == w_][:5]), flush=True)
     json.dump(geo, open(GEO, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
     cells, miss = {}, 0
     for r in rows:
         xy = None
         for a in (clean(r.get('소재지도로명주소')), clean(r.get('소재지지번주소'))):
-            if a and geo.get(a): xy = geo[a]; break
+            if a and isinstance(geo.get(a), list): xy = geo[a]; break
         if not xy: miss += 1; continue
         lo, la = tf.transform(xy[0], xy[1])
         if not (33 < la < 39 and 124 < lo < 132): miss += 1; continue
@@ -128,7 +147,7 @@ def main():
         if (r.get('화장실입구CCTV설치유무') or '').strip() == 'Y': p.append('입구 CCTV')
         mg = (r.get('관리기관명') or '').strip()
         if mg: p.append('관리 ' + mg[:15])
-        cells.setdefault(f'{int(la * G)}_{int(lo * G)}', []).append([r['화장실명'].strip(), 'wc', round(lo, 5), round(la, 5), (r.get('전화번호') or '').strip(), ' · '.join(p)])
+        cells.setdefault(f'{int(la * G)}_{int(lo * G)}', []).append([r['화장실명'].strip(), 'wc', round(lo, 5), round(la, 5), tel((r.get('전화번호') or '').strip()), ' · '.join(p)])
     for v in cells.values(): v.sort(key=lambda x: x[0])
     os.makedirs(WDIR, exist_ok=True); ch = 0
     for k, v in cells.items():
