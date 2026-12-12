@@ -22,7 +22,7 @@ function busPop(r){const AR=!!(r[4]&&r[5]&&window.BUS_URL),rs=r[3]?r[3].split(' 
 function addBus(r){const k='b'+r[1]+','+r[2]+r[0];if(drawn.has(k))return;drawn.add(k);
   const m=L.marker([r[2],r[1]],{icon:IB,keyboard:false});
   if(!MOB())m.bindTooltip(esc(r[0]),{direction:'top',offset:[0,-4]});
-  m.on('mouseover',()=>busPre(r[4],r[5]));m.on('click',()=>{const pb=document.createElement('div');pb.innerHTML=busPop(r);   // 요소로 넣어야 pp.update() 때 내용이 처음 글로 되돌아가지 않음
+  m.on('mouseover',()=>busPre(r[4],r[5],[r[1],r[2]]));m.on('click',()=>{const pb=document.createElement('div');pb.innerHTML=busPop(r);   // 요소로 넣어야 pp.update() 때 내용이 처음 글로 되돌아가지 않음
     const pp=L.popup(MOB()?{maxWidth:innerWidth-180,minWidth:Math.min(200,innerWidth-180),autoPanPaddingTopLeft:[12,80],autoPanPaddingBottomRight:[118,20],offset:[0,-6]}:{maxWidth:300,autoPanPadding:[20,20],offset:[0,-6]}).setLatLng([r[2],r[1]]).setContent(pb).openOn(map);
     const el=pb.querySelector('.arv');if(el)arv(r,el,pp)});
   G.addLayer(m)}
@@ -37,14 +37,16 @@ function addSub(s){const k='s'+s.n;if(drawn.has(k))return;drawn.add(k);
 // 실시간 도착 : 생활 탭과 같은 모양 (노선 하나에 한 줄 · 오는 노선이 위)
 // 실시간 도착 받기 : 같은 정류장은 20초 동안 다시 묻지 않음 (말풍선 다시 열면 바로 나옴) · 마우스를 올리면 미리 물어 둠
 const BC=new Map();
-function busGet(c,id,fresh){const k=c+':'+id,o=BC.get(k);if(!fresh&&o&&Date.now()-o.t<20000)return o.p;const hd={};
+// 서울 정류장(국토부 자료 도시코드 11)은 TAGO 에 없어서 서울시 버스정보로 물음 : 좌표를 같이 보내면 중계 함수가 서울 정류소번호를 찾음
+function busGet(c,id,fresh,xy){if(c==='11'){if(!xy)return Promise.resolve(null);c='SEOUL'}
+  const k=c+':'+id,o=BC.get(k);if(!fresh&&o&&Date.now()-o.t<20000)return o.p;const hd={};
   if(window.SUPABASE_ANON){hd.apikey=SUPABASE_ANON;hd.Authorization='Bearer '+SUPABASE_ANON}
-  const t0=performance.now(),p=fetch(BUS_URL+(c==='SUBWAY'?'?subway='+encodeURIComponent(id):'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id)),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(18000):undefined}).then(x=>x.json())
+  const t0=performance.now(),p=fetch(BUS_URL+(c==='SUBWAY'?'?subway='+encodeURIComponent(id):'?city='+encodeURIComponent(c)+'&node='+encodeURIComponent(id)+(c==='SEOUL'&&xy?'&x='+xy[0]+'&y='+xy[1]:'')),{headers:hd,signal:AbortSignal.timeout?AbortSignal.timeout(18000):undefined}).then(x=>x.json())
     .then(j=>{console.log('실시간 도착',c,id,Math.round(performance.now()-t0)+'ms');return j}).catch(e=>{console.warn('실시간 도착 못 받음',id,e);BC.delete(k);return null});
   if(BC.size>300)BC.clear();BC.set(k,{t:Date.now(),p});return p}
 function busQ(ids,cs){const I=String(ids).split('|'),C=String(cs).split('|'),P=I.map((id,i)=>[C[i]||C[0],id]).filter(x=>x[1]),Q=[],qc=new Set();
   for(const x of P)if(Q.length<3&&!qc.has(x[0])){qc.add(x[0]);Q.push(x)}for(const x of P)if(Q.length<3&&!Q.includes(x))Q.push(x);return Q}   // 도시마다 하나씩 먼저 (최대 3곳)
-function busPre(ids,cs){if(ids&&cs&&window.BUS_URL)busQ(ids,cs).forEach(([c,id])=>busGet(c,id))}
+function busPre(ids,cs,xy){if(ids&&cs&&window.BUS_URL)busQ(ids,cs).forEach(([c,id])=>busGet(c,id,false,xy))}
 // 서울 지하철 실시간 도착 (서울 구간 역만) : 호선·방향마다 한 줄 · 가장 빠른 열차와 다음 열차
 const inSeoul=(x,y)=>y>37.41&&y<37.72&&x>126.76&&x<127.19;
 function subGet(n,fresh){return busGet('SUBWAY',n,fresh)}
@@ -80,7 +82,7 @@ async function sttArv(n,lines,el,pp){const u='data/life/stt/'+encodeURIComponent
     +'<small class="arvn">시간표 기준이라 실제 도착과 다를 수 있어요 · 공휴일은 요일 기준으로 보여요</small>';
   pp.update()}
 async function arv(r,el,pp){const Q=busQ(r[4],r[5]),rs=Q.map(()=>undefined),fresh=!!arv.fresh;arv.fresh=false;
-  let left=Q.length;Q.forEach(([c,id],i)=>busGet(c,id,fresh).then(j=>{rs[i]=j;left--;if(document.body.contains(el))draw()}));   // 먼저 온 도시부터 바로 그림 (느린 도시를 기다리지 않음)
+  let left=Q.length;Q.forEach(([c,id],i)=>busGet(c,id,fresh,[r[1],r[2]]).then(j=>{rs[i]=j;left--;if(document.body.contains(el))draw()}));   // 먼저 온 도시부터 바로 그림 (느린 도시를 기다리지 않음)
   function draw(){if(left&&rs.every(j=>j===undefined))return;
   const A=[],seen=new Set();rs.forEach(j=>(j&&j.list||[]).forEach(b=>{const q=b.no+'_'+b.t;if(!seen.has(q)){seen.add(q);A.push(b)}}));A.sort((a,b)=>a.t-b.t);
   const tm=new Date().toTimeString().slice(0,5),bad=!left&&rs.every(j=>!j||j.error);
