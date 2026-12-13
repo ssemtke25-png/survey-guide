@@ -74,7 +74,7 @@ svg.msc,.gd figure svg,.wxmsc svg{cursor:pointer}
 .bfp .er{color:#c8102e;font-weight:700;font-size:13px;min-height:18px;margin-top:6px}.bfp label{font-size:12.5px;color:#3e4b47}
 .bfp .m{border-top:1px solid #e1e7e5;padding:10px 0 4px}.bfp .m b{font-size:15px}.bfp .m small{color:#5d6a66;margin-left:6px}
 .bfp .fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.bfp .fl button{border:1px solid #1f3864;background:#fff;color:#1f3864;border-radius:6px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer}
-.bfp .fl button:disabled{opacity:.5}.bfp .no{color:#8a8f99;font-size:12.5px;margin-top:4px}.bfp .out{margin-top:10px;font-size:12.5px;color:#5d6a66;text-align:right;cursor:pointer;text-decoration:underline}`;
+.bfp .fl button:disabled{opacity:.5}.bfp .fl button.all{background:#1f3864;color:#fff;font-size:14px;padding:8px 14px}.bfp .fl button.all small{color:#cfd8ea}.bfp .no{color:#8a8f99;font-size:12.5px;margin-top:4px}.bfp .out{margin-top:10px;font-size:12.5px;color:#5d6a66;text-align:right;cursor:pointer;text-decoration:underline}`;
     document.head.appendChild(css);
     const w = document.createElement('div'); w.className = 'bfw';
     w.innerHTML = '<div class="bfp" role="dialog" aria-label="이달의 경북 부동산"><button class="x" aria-label="닫기">×</button><h3>이달의 경북 부동산</h3><p class="sub">담당자용 · 비밀번호를 넣으면 받을 수 있어요</p><div class="bd"></div></div>';
@@ -106,11 +106,37 @@ svg.msc,.gd figure svg,.wxmsc svg{cursor:pointer}
       };
       go.onclick = run; ip.onkeydown = e => { if (e.key === 'Enter') run() }; setTimeout(() => ip.focus(), 50);
     }
+    // 압축 파일 하나로 : 풀린 파일들을 브라우저 안에서 zip(무압축)으로 묶음 · 따로 프로그램 없음
+    const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 } return t })();
+    const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0 };
+    function zip(files) {   // files : [{n:이름, d:Uint8Array}]
+      const parts = [], cen = []; let off = 0;
+      const now = new Date(), tm = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), dt = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      for (const f of files) {
+        const nm = enc.encode(f.n), c = crc32(f.d), h = new DataView(new ArrayBuffer(30));
+        [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, tm, 2], [12, dt, 2], [14, c, 4], [18, f.d.length, 4], [22, f.d.length, 4], [26, nm.length, 2], [28, 0, 2]].forEach(([o, v, z]) => z === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
+        parts.push(new Uint8Array(h.buffer), nm, f.d);
+        const e = new DataView(new ArrayBuffer(46));
+        [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, tm, 2], [14, dt, 2], [16, c, 4], [20, f.d.length, 4], [24, f.d.length, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]].forEach(([o, v, z]) => z === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true));
+        cen.push(new Uint8Array(e.buffer), nm); off += 30 + nm.length + f.d.length;
+      }
+      const cs = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+      [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, cs, 4], [16, off, 4], [20, 0, 2]].forEach(([o, v, z]) => z === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+      return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/zip' });
+    }
+    function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 4000) }
+    async function getF(m, f) { const r = await fetch('data/brief/pub/' + f.f, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return new Uint8Array(await open_(KEYS[m.ym], new Uint8Array(await r.arrayBuffer()))) }
     function list() {
       bd.innerHTML = IX.months.map(m => `<div class="m"><b>${ymk(m.ym)}</b><small>${m.made} 올림</small>` + (KEYS[m.ym]
-        ? '<div class="fl">' + m.files.map((f, i) => `<button data-y="${m.ym}" data-i="${i}">${f.t} <small>${kb(f.s)}</small></button>`).join('') + '</div>'
+        ? `<div class="fl"><button class="all" data-y="${m.ym}">📦 전부 한 번에 (zip) <small>${kb(m.files.reduce((a, f) => a + f.s, 0))}</small></button></div><div class="fl">` + m.files.map((f, i) => `<button data-y="${m.ym}" data-i="${i}">${f.t} <small>${kb(f.s)}</small></button>`).join('') + '</div>'
         : '<div class="no">이 호는 다른 비밀번호로 잠겨 있어요</div>') + '</div>').join('') + '<div class="out">잠그기</div>';
-      bd.querySelectorAll('.fl button').forEach(b => b.onclick = async () => {
+      bd.querySelectorAll('.fl button.all').forEach(b => b.onclick = async () => {
+        const m = IX.months.find(x => x.ym === b.dataset.y), t = b.innerHTML; b.disabled = true; b.textContent = '묶는 중…';
+        try { const fs = []; for (const f of m.files) fs.push({ n: f.n, d: await getF(m, f) }); save(zip(fs), `이달의경북부동산_${m.ym}.zip`); window.__T && __T('부동산 동향 받기', { 파일: '전부' }) }
+        catch (e) { alert0('못 받았어요 · 잠시 뒤 다시 해 주세요') }
+        b.disabled = false; b.innerHTML = t;
+      });
+      bd.querySelectorAll('.fl button:not(.all)').forEach(b => b.onclick = async () => {
         const m = IX.months.find(x => x.ym === b.dataset.y), f = m.files[+b.dataset.i], t = b.innerHTML;
         b.disabled = true; b.textContent = '받는 중…';
         try {
