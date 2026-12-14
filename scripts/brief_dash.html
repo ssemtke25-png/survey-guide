@@ -137,8 +137,9 @@ function blk(title,sub,el){var d=document.createElement('div');d.className='blk'
 function tbl(head,rows,right){return '<table><tr>'+head.map(function(h,i){return '<th class="'+(right.indexOf(i)>=0?'r':'')+'">'+h+'</th>'}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td class="'+(right.indexOf(i)>=0?'r':'')+'">'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
 function top5(get,fmt,h){var a=D.sg.map(function(n){return [n,get(n)]}).filter(function(x){return x[1]!=null}).sort(function(a,b){return b[1]-a[1]}).slice(0,5);return tbl(['순위','시군',h],a.map(function(x,i){return [i+1,x[0],fmt(x[1])]}),[2])}
 function k(t,v,u,d){return '<div class="k"><div class="t">'+t+'</div><div class="v">'+v+'<small>'+(u||'')+'</small></div><div class="d">'+(d||'')+'</div></div>'}
-var RG=[0,1];function div(v){return seq(v)}
-function seq(v){if(v==null)return '#e6e9f0';var t=RG[1]>RG[0]?(v-RG[0])/(RG[1]-RG[0]):1;return mix('#e7ebf3','#1a2b4c',.08+.92*Math.max(0,Math.min(1,t)))}
+var RG=[0,1],MD=0;function div(v){return seq(v)}
+function amt(v){return v==null?0:v>=MD?(RG[1]>MD?(v-MD)/(RG[1]-MD):0):(MD>RG[0]?(MD-v)/(MD-RG[0]):0)}
+function seq(v){if(v==null)return '#e6e9f0';var a=Math.min(1,amt(v));return v>=MD?mix('#f6f6f8','#d6202b',.1+.9*a):mix('#f6f6f8','#1f5fbf',.1+.9*a)}
 // ── 지도 보기 종류 ──
 var VIEWS={
  all:[{n:'지가변동률',f:function(n){var x=X('land',n);return x?x.m:null},c:function(v){return div(v,.08)},lab:function(n){return sg(this.f(n),3)},leg:'div'}],
@@ -151,11 +152,11 @@ var VIEWS={
  rent:[{n:'아파트 전월세 계약',f:function(n){var x=D.rent.sg[n];return x?x.n:null},c:function(v){return seq(v,700)},lab:function(n){return f0(this.f(n))+'건'},leg:'seq'},
        {n:'전세 비중',f:function(n){var x=D.rent.sg[n];return x&&x.n>=5?x.jr:null},c:function(v){return seq(v)},lab:function(n){var v=this.f(n);return v==null?'-':v.toFixed(1)+'%'},leg:'jr'}]};
 var cur;
-function drawMap(){var V=VIEWS[tab];cur=V[sub]||V[0];var vs=D.sg.map(function(n){return cur.f(n)}).filter(function(v){return v!=null});RG=[Math.min.apply(null,vs),Math.max.apply(null,vs)];$('mt').textContent=cur.n+' · '+ymk(D.ym);
+function drawMap(){var V=VIEWS[tab];cur=V[sub]||V[0];var vs=D.sg.map(function(n){return cur.f(n)}).filter(function(v){return v!=null});RG=[Math.min.apply(null,vs),Math.max.apply(null,vs)];var so=vs.slice().sort(function(a,b){return a-b}),h=so.length>>1;MD=so.length%2?so[h]:(so[h-1]+so[h])/2;$('mt').textContent=cur.n+' · '+ymk(D.ym);
   $('subnav').innerHTML=V.length>1?V.map(function(v,i){return '<button class="'+(i===sub?'on':'')+'" data-i="'+i+'">'+v.n+'</button>'}).join(''):'';
   [].forEach.call($('subnav').children,function(b){b.onclick=function(){sub=+b.dataset.i;draw()}});
-  D.sg.forEach(function(n){var q=P[n];if(!q)return;var v=cur.f(n);q.p.style.fill=cur.c(v);var dk=v!=null&&n!=='울릉군'&&RG[1]>RG[0]&&(v-RG[0])/(RG[1]-RG[0])>.55;q.t.style.fill=q.v.style.fill=dk?'#fff':'#141c2e';q.t.style.stroke=q.v.style.stroke=dk?'rgba(20,28,46,.6)':'rgba(255,255,255,.85)';q.p.classList.toggle('on',n===sel);q.v.textContent=v==null?'':cur.lab(n).replace(/필지|호|건|만$/,'')});
-  $('leg').innerHTML='낮음 <i style="background:linear-gradient(90deg,#dfe4ee,#1a2b4c)"></i> 높음 <span style="margin-left:10px">(진할수록 값이 큼 · 값은 지도 위 숫자)</span>'}
+  D.sg.forEach(function(n){var q=P[n];if(!q)return;var v=cur.f(n);q.p.style.fill=cur.c(v);var dk=v!=null&&n!=='울릉군'&&amt(v)>.6;q.t.style.fill=q.v.style.fill=dk?'#fff':'#141c2e';q.t.style.stroke=q.v.style.stroke=dk?'rgba(20,28,46,.6)':'rgba(255,255,255,.85)';q.p.classList.toggle('on',n===sel);q.v.textContent=v==null?'':cur.lab(n).replace(/필지|호|건|만$/,'')});
+  $('leg').innerHTML='경북 중간보다 낮음 <i style="width:90px;background:linear-gradient(90deg,#1f5fbf,#f6f6f8,#d6202b)"></i> 경북 중간보다 높음 <span style="margin-left:10px">색은 22개 시군 안에서의 위치 · 값은 지도 위 숫자</span>'}
 // ── 화면 ──
 function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체';drawMap();var K=$('kpi'),S=$('side');S.innerHTML='';var h='';
   var ld=X('land',N),tx=X('tx',N),pu=X('pure',N),ho=X('house',N),ap=N?D.apt.sg[N]:{n:D.apt.now.n,p:D.apt.prev.n,med:D.apt.now.med},rt=N?D.rent.sg[N]:{n:D.rent.now.n,p:D.rent.prev.n,jr:D.rent.now.jr};
