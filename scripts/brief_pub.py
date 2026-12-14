@@ -1,6 +1,6 @@
 # 「이달의 경북 부동산」을 사이트에 비밀번호로 잠가 올림
 #   python scripts/brief_pub.py [YYYYMM]     (BRIEF_PW 환경변수 = GitHub Secrets)
-#   · data/brief/out/{ym}/ 의 PDF(자세히·요약)·검증 엑셀·표 엑셀·알림 한글을 AES-256-GCM 으로 잠가 data/brief/pub/{ym}/1.bin … 로 저장
+#   · data/brief/out/{ym}/ 의 PDF(자세히·요약)·검증 엑셀·표 엑셀·알림 한글·통계 화면을 AES-256-GCM 으로 잠가 data/brief/pub/{ym}/1.bin … 로 저장
 #   · 열쇠 = PBKDF2-SHA256(비밀번호, 달마다 다른 소금, 25만 번) → 비밀번호는 어디에도 안 적힘, 사이트(sig.js)가 브라우저 안에서 풂
 #   · data/brief/pub/index.json : 달 목록 · 파일 이름 · 크기 · 비밀번호 확인용 조각 (내용은 비밀번호 없이는 못 엶)
 import base64, datetime, glob, json, os, sys
@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import hashes
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT, PUB = os.path.join(ROOT, 'data', 'brief', 'out'), os.path.join(ROOT, 'data', 'brief', 'pub')
 IT = 250000
-KINDS = [('이달의경북부동산_자세히_', '자세히 PDF'), ('이달의경북부동산_요약_', '요약 PDF'), ('검증_', '검증 엑셀'), ('표_', '표 엑셀'), ('알림_', '알림 한글')]
+KINDS = [('이달의경북부동산_자세히_', '자세히 PDF'), ('이달의경북부동산_요약_', '요약 PDF'), ('검증_', '검증 엑셀'), ('표_', '표 엑셀'), ('알림_', '알림 한글'), ('통계_', '통계 화면')]
 CHK = b'naeddang-brief-ok'
 
 def b64(b): return base64.b64encode(b).decode()
@@ -31,7 +31,7 @@ def main():
     files = []
     for pre, lab in KINDS:
         for fp in sorted(glob.glob(os.path.join(src, pre + '*'))):
-            if fp.endswith('.html'): continue
+            if fp.endswith('.html') and pre != '통계_': continue   # 보고서 html(확인용)은 빼고, 통계 화면만
             i = len(files) + 1; data = open(fp, 'rb').read()
             open(os.path.join(od, f'{i}.bin'), 'wb').write(seal(k, data))
             files.append({'f': f'{ym}/{i}.bin', 't': lab, 'n': os.path.basename(fp), 's': len(data)})

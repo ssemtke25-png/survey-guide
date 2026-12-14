@@ -4,6 +4,7 @@
 # 결과
 #   경북부동산동향_{기준월}.pdf   ← 미리보기 (게시판용 한글 양식이 정해지면 그 양식에 채움)
 #   표_{기준월}.xlsx              ← 시군별 표 (한글 표에 그대로 옮길 수 있게)
+#   통계_{기준월}.html            ← 누르며 보는 통계 화면 (파일 하나 · 인터넷 없이 열림 · 틀 scripts/brief_dash.html · 시군 경계 data/brief/sgg_map.json)
 #   본문_{기준월}.txt             ← 문장 초안 (한글에 골라붙이기 할 수 있게 표시 기호 없이)
 #   그림_*.png                    ← 그래프
 # 원칙 : 숫자와 증감만 (원인·전망 같은 해석 문장은 쓰지 않음) · 시군은 직제순 · 대구 제외
@@ -902,6 +903,30 @@ def alarm_hwpx(ym, path):
                 data = x.encode('utf-8')
             o.writestr(i, data, compress_type=zipfile.ZIP_STORED if i.filename == 'mimetype' else zipfile.ZIP_DEFLATED)
 
+# ───────── 통계 화면 (html 한 파일) : 보고서와 같은 숫자 꾸러미(L·A·R·W)를 그대로 넣음 ─────────
+def dash(ym, L, A, R, W, path):
+    tp, mp = os.path.join(os.path.dirname(__file__), 'brief_dash.html'), D('brief', 'sgg_map.json')
+    if not (os.path.exists(tp) and os.path.exists(mp) and L and R): return
+    r_ = lambda v, d=1: None if v is None else rnd(v, d)
+    def rs(k):
+        x = R.get(k) or {}
+        o = {w: {'v': x[w]['v'], 'm': r_(x[w]['m']), 'y': r_(x[w].get('y')), 's': x[w]['s']} for w in ('경북', '전국') if w in x}
+        o['sg'] = {n: {'v': v['v'], 'm': r_(v['m']), 'y': r_(v.get('y')), 's': v['s']} for n, v in (x.get('sg') or {}).items()}
+        return o
+    X = {'ym': ym, 'yms': R['yms'], 'sg': [n for n, _, _ in SG],
+         'land': {'ms': L['ms'], **{w: {'m': L[w]['m'], 'c': r_(L[w]['c'], 3), 's': L[w]['s']} for w in ('경북', '전국')},
+                  'sg': {n: {'m': v['m'], 'c': r_(v['c'], 3), 's': v['s']} for n, v in L['sg'].items()}},
+         'tx': rs('land_tx'), 'pure': rs('pure_tx'), 'house': rs('house_tx'),
+         'idx': {w: {'v': r_(R['apt_idx'][w]['v'], 2), 'm': r_(R['apt_idx'][w]['m'], 2), 'c': r_(R['apt_idx'][w]['c'], 2)} for w in ('경북', '전국') if w in (R.get('apt_idx') or {})}}
+    if A: X['apt'] = {'yms': A['yms'], 'n': A['all']['series'], 'med': [r_(v, 0) for v in A['all']['medser']], 'now': A['all']['now'], 'prev': A['all']['prev'],
+                      'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'med': r_(v['now']['med'], 0), 's': v['series']} for n, v in A['sg'].items()},
+                      'high': [[h[0], h[1], h[2], round(h[3]), h[4], h[5]] for h in A['high'][:5]]}
+    if W: X['rent'] = {'yms': W['yms'], 's': [{k: r_(v, 1) for k, v in x.items() if k in ('n', 'j', 'w', 'jr')} for x in W['all']['series']],
+                       'now': {k: r_(v, 1) for k, v in W['all']['now'].items()}, 'prev': {k: r_(v, 1) for k, v in W['all']['prev'].items()},
+                       'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'jr': r_(v['now']['jr'])} for n, v in W['sg'].items()}}
+    h = open(tp, encoding='utf-8').read().replace('%DATA%', json.dumps(X, ensure_ascii=False, separators=(',', ':'))).replace('%MAP%', open(mp, encoding='utf-8').read())
+    open(path, 'w', encoding='utf-8').write(h)
+
 def main():
     gb = json.load(open(D('reb', 'land', '경북.json'), encoding='utf-8'))
     ym = sys.argv[1] if len(sys.argv) > 1 else gb['months'][-1]
@@ -920,6 +945,8 @@ def main():
         pdf(ym, L, R, A, W, imgs, os.path.join(od, f'이달의경북부동산_{tag}_{ym}.pdf'), short)
     T = tables(ym, L, R, A, W)
     excel(os.path.join(od, f'표_{ym}.xlsx'), [summary_table(ym, L, R, W)] + list(T.values()))
+    try: dash(ym, L, A, R, W, os.path.join(od, f'통계_{ym}.html'))
+    except Exception as e: print('통계 화면 못 만듦 :', e)
     try: alarm_hwpx(ym, os.path.join(od, f'알림_{ym}.hwpx'))
     except Exception as e: print('알림 한글 파일은 못 만들었어요 :', e)
     try: verify(ym, L, R, A, W, os.path.join(od, f'검증_{ym}.xlsx'))
