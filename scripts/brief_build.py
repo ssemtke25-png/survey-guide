@@ -127,7 +127,7 @@ def rent(ym):
     have = sorted({r[0][:6] for r in allr})
     yms = [m for m in [prev(ym, k) for k in range(11, -1, -1)] if m in have]
     return {'yms': yms, 'all': {'now': st(allr, ym), 'prev': st(allr, prev(ym)), 'series': [st(allr, m) for m in yms]},
-            'sg': {nm: {'now': st(rows[nm], ym), 'prev': st(rows[nm], prev(ym))} for nm in rows}}
+            'sg': {nm: {'now': st(rows[nm], ym), 'prev': st(rows[nm], prev(ym)), 'series': [st(rows[nm], m) for m in yms]} for nm in rows}}
 
 # ───────── 부동산원 R-ONE 재료 (data/brief/*.json · scripts/brief_fetch.py) ─────────
 def rone(ym):
@@ -923,7 +923,7 @@ def dash(ym, L, A, R, W, path):
                       'high': [[h[0], h[1], h[2], round(h[3]), h[4], h[5]] for h in A['high'][:5]]}
     if W: X['rent'] = {'yms': W['yms'], 's': [{k: r_(v, 1) for k, v in x.items() if k in ('n', 'j', 'w', 'jr')} for x in W['all']['series']],
                        'now': {k: r_(v, 1) for k, v in W['all']['now'].items()}, 'prev': {k: r_(v, 1) for k, v in W['all']['prev'].items()},
-                       'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'jr': r_(v['now']['jr'])} for n, v in W['sg'].items()}}
+                       'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'jr': r_(v['now']['jr']), 's': [{k: r_(q, 1) for k, q in x.items() if k in ('j', 'w', 'jr')} for x in v.get('series', [])]} for n, v in W['sg'].items()}}
     h = open(tp, encoding='utf-8').read().replace('%DATA%', json.dumps(X, ensure_ascii=False, separators=(',', ':'))).replace('%MAP%', open(mp, encoding='utf-8').read())
     open(path, 'w', encoding='utf-8').write(h)
 

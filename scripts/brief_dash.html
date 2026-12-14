@@ -44,7 +44,7 @@ svg.ch{display:block;width:502px;height:190px}
 svg.ch text{font-size:13px;fill:#5b6478}
 table{width:100%;border-collapse:collapse;font-size:15.5px}
 th{text-align:left;font-weight:400;color:#5b6478;border-bottom:2px solid #141c2e;padding:4px 4px;font-size:14px}
-td{padding:5px 4px;border-bottom:1px solid #e1e5ee}td.r,th.r{text-align:right}
+td{padding:5px 4px;border-bottom:1px solid #e1e5ee}tr.pick{cursor:pointer}tr.pick:hover td{background:#eef1f7}tr.pick.on td{background:#fde8e9;font-weight:700}td.r,th.r{text-align:right}
 footer{position:absolute;left:28px;bottom:10px;font-size:12.5px;color:#7a8296}
 /* ── 첫 화면 (경제 채널 오프닝) ── */
 #intro{position:absolute;inset:0;z-index:20;background:#fff;overflow:hidden;color:#141c2e;cursor:pointer;
@@ -134,7 +134,7 @@ function chart(lab,ser,opt){opt=opt||{};var W=502,H=190,l=48,r=14,t=26,b=26,s=do
   var lx=l;ser.forEach(function(x){h+='<rect x="'+lx+'" y="6" width="14" height="'+(x.bar?12:4)+'" y2="0" fill="'+x.c+'" transform="translate(0,'+(x.bar?0:4)+')"/><text x="'+(lx+19)+'" y="17">'+x.n+'</text>';lx+=34+x.n.length*14});
   s.innerHTML=h;return s}
 function blk(title,sub,el){var d=document.createElement('div');d.className='blk';d.innerHTML='<h3>'+title+(sub?' <small>'+sub+'</small>':'')+'</h3>';if(typeof el==='string')d.insertAdjacentHTML('beforeend',el);else d.appendChild(el);return d}
-function tbl(head,rows,right){return '<table><tr>'+head.map(function(h,i){return '<th class="'+(right.indexOf(i)>=0?'r':'')+'">'+h+'</th>'}).join('')+'</tr>'+rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td class="'+(right.indexOf(i)>=0?'r':'')+'">'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
+function tbl(head,rows,right){return '<table><tr>'+head.map(function(h,i){return '<th class="'+(right.indexOf(i)>=0?'r':'')+'">'+h+'</th>'}).join('')+'</tr>'+rows.map(function(r){var n=r.filter(function(c){return D.sg.indexOf(c)>=0})[0];return '<tr'+(n?' class="pick'+(n===sel?' on':'')+'" data-n="'+n+'"':'')+'>'+r.map(function(c,i){return '<td class="'+(right.indexOf(i)>=0?'r':'')+'">'+c+'</td>'}).join('')+'</tr>'}).join('')+'</table>'}
 function top5(get,fmt,h){var a=D.sg.map(function(n){return [n,get(n)]}).filter(function(x){return x[1]!=null}).sort(function(a,b){return b[1]-a[1]}).slice(0,5);return tbl(['순위','시군',h],a.map(function(x,i){return [i+1,x[0],fmt(x[1])]}),[2])}
 function k(t,v,u,d){return '<div class="k"><div class="t">'+t+'</div><div class="v">'+v+'<small>'+(u||'')+'</small></div><div class="d">'+(d||'')+'</div></div>'}
 var RG=[0,1],MD=0;function div(v){return seq(v)}
@@ -193,10 +193,11 @@ function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체
     h+=k('아파트 전월세 계약',f0(rt.n),'건','전월 대비 '+chg(mm(rt.n,rt.p)));
     if(!N){h+=k('전세',f0(D.rent.now.j),'건','');h+=k('월세',f0(D.rent.now.w),'건','')}
     h+=k('전세 비중',rt.jr==null?'-':rt.jr.toFixed(1),'%','계약 중 전세');
-    var R=D.rent.s;S.appendChild(blk('경북 아파트 전월세 계약','월별 · 건',chart(D.rent.yms,[{n:'전세',v:R.map(function(x){return x.j}),c:'#1a2b4c',bar:1,flat:1},{n:'월세',v:R.map(function(x){return x.w}),c:'#b7c3da',bar:1,flat:1,base:R.map(function(x){return x.j})}],{bar:1,zero:1,fmt:f0})));
-    S.appendChild(blk('경북 전세 비중','월별 · %',chart(D.rent.yms,[{n:'전세 비중',v:R.map(function(x){return x.jr}),c:'#c8102e'}],{d:0})));
+    var R=N&&D.rent.sg[N].s&&D.rent.sg[N].s.length?D.rent.sg[N].s:D.rent.s;S.appendChild(blk(nm+' 아파트 전월세 계약','월별 · 건',chart(D.rent.yms,[{n:'전세',v:R.map(function(x){return x.j}),c:'#1a2b4c',bar:1,flat:1},{n:'월세',v:R.map(function(x){return x.w}),c:'#b7c3da',bar:1,flat:1,base:R.map(function(x){return x.j})}],{bar:1,zero:1,fmt:f0})));
+    var js=[{n:N?N:'경북',v:R.map(function(x){return x.jr}),c:'#c8102e'}];if(N)js.push({n:'경북',v:D.rent.s.map(function(x){return x.jr}),c:'#8b93a7',w:2});
+    S.appendChild(blk('전세 비중','월별 · %',chart(D.rent.yms,js,{d:0})));
     S.appendChild(blk('전월세 계약이 많은 시군',ymk(D.ym),top5(function(n){return D.rent.sg[n].n},function(v){return f0(v)+'건'},'계약')))}
-  K.innerHTML=h}
+  K.innerHTML=h;[].forEach.call(S.querySelectorAll('tr.pick'),function(tr){tr.onclick=function(){sel=sel===tr.dataset.n?null:tr.dataset.n;draw()}})}
 [].forEach.call($('tabs').children,function(b){b.onclick=function(){tab=b.dataset.t;sub=0;[].forEach.call($('tabs').children,function(x){x.classList.toggle('on',x===b)});draw()}});
 $('reset').onclick=function(){sel=null;draw()};document.querySelector('header h1').onclick=function(){sel=null;draw()};
 // ── 첫 화면 : 지도 불 켜기 · 숫자 계기판 · 호수 · 흐르는 자막 · 누를 때까지 기다림 ──
