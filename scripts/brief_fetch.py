@@ -124,7 +124,6 @@ KOS = 'https://kosis.kr/openapi/'
 # 표 번호 고정 (2026-12-11 로그로 확인 : 이름으로 찾으니 「시·군·구」 「공사완료후」 「월계」 같은 표기 차이로 놓쳤음)
 KOSIS_WANT = [   # (이름표, 통계표 ID, 설명)
     ('unsold',      'DT_MLTM_2082', '시·군·구별 미분양현황'),
-    ('unsold_done', 'DT_MLTM_5328', '공사완료후 미분양현황'),
     ('permit',      'DT_MLTM_1946', '부문별 주택건설 인허가실적(월별 누계)'),
     ('start',       'DT_MLTM_5386', '주택건설 착공실적(월계)'),
     ('done',        'DT_MLTM_5372', '주택건설 준공실적(월계)'),
@@ -191,6 +190,28 @@ def kosis_part(yms, chosen):
         chosen[key] = {'src': 'KOSIS', 'id': tbl, 'name': desc, 'rows': len(keep)}
         print(f'  [{key}] 경북·전국 {len(keep):,}줄 저장', flush=True)
 
+# ───────── 건축HUB 주택인허가 시험 (only=hub) : 어떤 칸을 넣어야 하고 무엇이 나오는지 확인만 (저장 안 함) ─────────
+HUB = 'https://apis.data.go.kr/1613000/HsPmsHubService/getHpBasisOulnInfo'
+def hub_probe(yms, chosen):
+    key = os.environ.get('DATA_GO_KR_KEY', '').strip()
+    if not key: print('DATA_GO_KR_KEY 가 없음'); return
+    tries = [('시군구만', {'sigunguCd': '47190'}),
+             ('시군구+기간', {'sigunguCd': '47190', 'startDate': '20260101', 'endDate': '20261130'}),
+             ('시군구+법정동', {'sigunguCd': '47190', 'bjdongCd': '10100'}),
+             ('시군구+법정동 빈칸', {'sigunguCd': '47190', 'bjdongCd': ''})]
+    for lab, p in tries:
+        q = dict(p, serviceKey=key, numOfRows='5', pageNo='1', _type='json')
+        url = HUB + '?' + urllib.parse.urlencode(q, safe='%')
+        try: txt = get(url, tries=2)
+        except Exception as e: print(f'[{lab}] 실패 :', str(e)[:200]); continue
+        print(f'[{lab}] 응답 앞부분 :', txt[:700].replace(key, '***'))
+        try:
+            d = json.loads(txt); b = d.get('response', {}).get('body', {}); it = (b.get('items') or {}).get('item') or []
+            if isinstance(it, dict): it = [it]
+            print(f'   전체 {b.get("totalCount")}건')
+            if it: print('   칸 :', ' / '.join(f'{k}={str(v)[:20]}' for k, v in it[0].items()))
+        except Exception as e: print('   JSON 아님 :', str(e)[:100])
+
 # ───────── 표 찾기 (only=find) : 새로 넣을 자료가 시군 단위로 나오는지 확인만 (저장 안 함) ─────────
 FIND = [('buyer_home', ['거주지']), ('land_jimok', ['지목']), ('buyer_age', ['연령']), ('land_use', ['용도지역'])]
 def find_part(yms, chosen):
@@ -220,6 +241,7 @@ def main():
     chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
     only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만 · 'extra' 면 나눠 본 토지거래(거주지·지목·연령)만
     if only == 'find': find_part(yms, {}); return
+    if only == 'hub': hub_probe(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
     # 주택 공급(미분양·인허가 등 KOSIS)은 보고서에 넣지 않기로 함 (2026-12-11) → only=kosis 로 직접 부를 때만 받음
     for part in [x for x in (reb_part, extra_part, kosis_part) if (only and only in x.__name__.replace('reb', 'rone')) or (not only and x is not kosis_part)]:
