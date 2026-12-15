@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: '빈칸 = 재료 받고 보고서까지 · build = 보고서만 다시 만들기 · rone = 부동산원만 · extra = 거주지·지목·연령 토지거래만 · kosis = 주택 공급(미분양·인허가·착공·준공)만 · hub = 건축HUB 주택인허가(시군별)만 · arch = 건축HUB 건축인허가 시험(확인만) · find = 새 자료 표 찾기(확인만)'
+        description: '빈칸 = 재료 받고 보고서까지 · build = 보고서만 다시 만들기 · rone = 부동산원만 · extra = 거주지·지목·연령 토지거래만 · kosis = 주택 공급(미분양·인허가·착공·준공)만 · hub = 건축HUB 주택인허가(시군별)만 · arch = 건축HUB 건축인허가(주택·시군별)만 · find = 새 자료 표 찾기(확인만)'
         default: ''
       ym:
         description: '보고서 달 (예 202610) · 빈칸 = 가장 최근 달'
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: 'utf-8'
