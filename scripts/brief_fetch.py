@@ -1,6 +1,6 @@
 # 「경북 부동산 동향」(월간) 재료 모으기 : 부동산원 R-ONE + 통계청 KOSIS → data/brief/
 #   · R-ONE (REB_KEY, 지가변동률 받는 키 그대로) : 토지 거래량 · 순수토지 거래량 · 주택 매매 거래량 · 전월세 거래량 · 매매·전월세 가격지수
-#   · KOSIS (KOSIS_KEY) : 미분양·인허가 등 — 보고서에서 빼기로 해서 기본으로는 안 받음 (only=kosis 일 때만)
+#   · KOSIS (KOSIS_KEY) : 미분양·인허가·착공·준공 — only=kosis 일 때만 (표 짜임을 먼저 받아 경북·시군만 골라 받음)
 #   통계표 번호를 미리 박아 두지 않고 이름으로 찾음 (기관이 번호를 바꿔도 버티게) → 고른 표는 로그와 data/brief/_tables.json 에 남김
 #   경북(시군 포함)·전국 줄만 남김 · 최근 25개월 (전년 동월 비교용)
 #   처음 몇 번은 '시험' 성격 : 응답 모양을 로그에 찍음 → 맞으면 그대로 매달 자동
@@ -135,14 +135,37 @@ def kos(path, **p):
     try: return json.loads(txt)
     except ValueError: print('  KOSIS 응답이 JSON이 아님 :', txt[:300]); return []
 
+def kos_meta(tbl):
+    # 표의 나눔(분류) 짜임을 먼저 받음 : 분류가 몇 단계인지, 지역 분류에서 전국·경북·경북 시군 코드가 무엇인지
+    m = kos('statisticsData.do', method='getMeta', type='ITM', orgId='116', tblId=tbl)
+    if not isinstance(m, list) or not m: print('    짜임(메타) 못 받음 :', json.dumps(m, ensure_ascii=False)[:200]); return None
+    lv = {}
+    for r in m:
+        oid, sn = r.get('OBJ_ID'), str(r.get('OBJ_ID_SN') or '')
+        if not oid or oid == 'ITEM' or not sn.isdigit(): continue
+        lv.setdefault(int(sn), {'id': oid, 'nm': r.get('OBJ_NM'), 'it': []})['it'].append((str(r.get('ITM_ID')), str(r.get('ITM_NM')), str(r.get('UP_ITM_ID') or '')))
+    for k in sorted(lv): print(f"    분류{k} {lv[k]['nm']} {len(lv[k]['it'])}가지 :", ' / '.join(n for _, n, _ in lv[k]['it'][:12]))
+    return [lv[k] for k in sorted(lv)]
+
 def kos_data(tbl, yms):
-    # 한 번에 4만 칸까지라 많으면 기간을 나눠 받음 (25개월 → 12·6·3개월씩)
+    L = kos_meta(tbl)
+    obj = {}
+    if L:
+        for i, o in enumerate(L[:8], 1):
+            ids = [c for c, n, _ in o['it'] if GB.search(n)]
+            if ids:   # 지역 분류 : 전국(계)·경북·경북 아래 시군만 골라 셀 수를 줄임 (4만 셀 넘으면 거절됨)
+                g = set(ids); sub = [c for c, n, up in o['it'] if up in g]
+                top = [c for c, n, _ in o['it'] if re.search(r'^(전국|계|합계|총계)$', n.strip())]
+                obj[f'objL{i}'] = '+'.join(dict.fromkeys(top + ids + sub)) + '+'
+                print(f'    지역 분류{i} : 전국 {len(top)} · 경북 {len(ids)} · 경북 시군 {len(sub)}')
+            else: obj[f'objL{i}'] = 'ALL'
+    else: obj = {'objL1': 'ALL'}
+    # 한 번에 4만 칸까지라 많으면 기간을 나눠 받음 (25개월 → 12·6·3·1개월씩)
     for step in (len(yms), 12, 6, 3, 1):
         out, bad = [], False
         for i in range(0, len(yms), step):
             part = yms[i:i + step]
-            d = kos('Param/statisticsParameterData.do', method='getList', orgId='116', tblId=tbl, itmId='ALL', objL1='ALL', objL2='ALL', objL3='ALL', objL4='ALL',
-                    prdSe='M', startPrdDe=part[0], endPrdDe=part[-1])
+            d = kos('Param/statisticsParameterData.do', method='getList', orgId='116', tblId=tbl, itmId='ALL', prdSe='M', startPrdDe=part[0], endPrdDe=part[-1], **obj)
             if isinstance(d, dict):
                 print(f'    {tbl} {part[0]}~{part[-1]} 오류 :', json.dumps(d, ensure_ascii=False)[:200]); bad = True; break
             out += d
