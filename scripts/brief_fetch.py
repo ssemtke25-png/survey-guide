@@ -20,16 +20,21 @@ def months(n):
         d = (d - datetime.timedelta(days=1)).replace(day=1); out.append(d.strftime('%Y%m'))
     return out[::-1]   # 지난달까지 (이번 달은 아직 공표 전)
 
-def get(url, tries=5):
+ROUTE = {}   # 주소(호스트)별로 마지막에 된 길(direct/relay)을 기억해 먼저 씀
+def get(url, tries=5, wait=90):
     # 직접 받아 보고, 막히면(해외 서버) 서울 중계소로
     last = None
+    host = urllib.parse.urlsplit(url).netloc
+    order = ('relay', 'direct') if ROUTE.get(host) == 'relay' else ('direct', 'relay')
     for t in range(tries):
-        for via in ('direct', 'relay'):
+        for via in order:
             if via == 'relay' and not (RELAY and SECRET): continue
             try:
                 req = urllib.request.Request(url if via == 'direct' else RELAY + '?u=' + urllib.parse.quote(url, safe=''),
                                              headers={'User-Agent': 'Mozilla/5.0 (naeddang-boiso data bot)', **({'x-relay-secret': SECRET, 'x-region': 'ap-northeast-2'} if via == 'relay' else {})})
-                with urllib.request.urlopen(req, timeout=90) as r: return r.read().decode('utf-8', 'replace')
+                with urllib.request.urlopen(req, timeout=wait) as r:
+                    ROUTE[host] = via
+                    return r.read().decode('utf-8', 'replace')
             except Exception as e: last = e
         time.sleep(2 + 4 * t)
     safe = re.sub(r'(serviceKey|apiKey|KEY|key)=[^&]+', r'\1=***', url)   # 로그에 인증키가 남지 않게
@@ -287,7 +292,9 @@ def arch_one(key, sgg, bjd, d0, d1):
     out, page = [], 1
     while True:
         q = urllib.parse.urlencode({'serviceKey': key, 'sigunguCd': sgg, 'bjdongCd': bjd, 'startDate': d0, 'endDate': d1, 'numOfRows': 100, 'pageNo': page, '_type': 'json'}, safe='%')
-        d = json.loads(get(ARCH + '?' + q))
+        txt = get(ARCH + '?' + q, tries=3, wait=25)
+        try: d = json.loads(txt)
+        except Exception: raise RuntimeError('JSON 아님 : ' + re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', txt))[:100])
         b = (d.get('response') or d).get('body') or {}
         it = ((b.get('items') or {}).get('item') or []) if isinstance(b.get('items'), dict) else []
         if isinstance(it, dict): it = [it]
@@ -295,47 +302,86 @@ def arch_one(key, sgg, bjd, d0, d1):
         if len(it) < 100 or page * 100 >= int(b.get('totalCount') or 0): return out
         page += 1
 
+ARCH_BUDGET = 140 * 60   # 이 시간(초)이 지나면 받은 시군까지만 저장하고 멈춤 → 다음 실행 때 나머지부터 이어받기
+
+def arch_save(s, rs, d0):
+    seen, rows, tot = set(), [], 0
+    for r in rs:
+        pk = r.get('mgmPmsrgstPk') or json.dumps(r, sort_keys=True)[:200]
+        if pk in seen: continue
+        seen.add(pk); tot += 1
+        u = ' '.join(str(r.get(k) or '') for k in r if 'Purps' in k)
+        if '주택' not in u: continue   # 단독주택·공동주택만
+        rows.append({k: (v.strip() if isinstance(v, str) else v) for k, v in r.items() if KEEP.search(k) and v not in (None, '', ' ')})
+    json.dump({'src': '국토교통부 건축HUB 건축인허가정보', 'sgg': s, 'from': d0, 'made': datetime.date.today().isoformat(), 'rows': rows},
+              open(os.path.join(ARCH_DIR, f'{s}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    return tot, len(rows)
+
+def arch_fresh(s, d0):
+    # 최근 5일 안에 같은 기간으로 받아 둔 시군은 건너뜀 (이어받기)
+    try:
+        j = json.load(open(os.path.join(ARCH_DIR, f'{s}.json'), encoding='utf-8'))
+        return j.get('from') == d0 and (datetime.date.today() - datetime.date.fromisoformat(j['made'])).days <= 5
+    except Exception: return False
+
 def arch_part(yms, chosen):
     key = os.environ.get('DATA_GO_KR_KEY', '').strip()
     if not key: print('DATA_GO_KR_KEY 가 없어 건축인허가는 건너뜀'); return
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, as_completed
     codes = bjd_list(key)
     d0, d1 = yms[0] + '01', datetime.date.today().strftime('%Y%m%d')
-    jobs = [(s, b) for s in GB_SGG for b in codes.get(s, [])]
-    print(f'  건축HUB 건축인허가 : 법정동 {len(jobs):,}곳 · 기간 {d0}~{d1}', flush=True)
-    res, bad, t0 = {}, [], time.time()
+    os.makedirs(ARCH_DIR, exist_ok=True)
+    done_before = [s for s in GB_SGG if arch_fresh(s, d0)]
+    todo = [s for s in GB_SGG if s not in done_before]
+    jobs = [(s, b) for s in todo for b in codes.get(s, [])]
+    print(f'  건축HUB 건축인허가 : 법정동 {len(jobs):,}곳 · 기간 {d0}~{d1} · 이미 받은 시군 {len(done_before)}곳 건너뜀', flush=True)
+    if not jobs: chosen['arch'] = {'src': '건축HUB', 'id': 'ArchPmsHubService', 'name': '건축인허가 기본개요(주택)'}; return
+    # 먼저 한 곳만 받아 보고, 안 되면 바로 멈춤 (몇 시간 헛돌지 않게)
+    t0 = time.time()
+    try: arch_one(key, jobs[0][0], jobs[0][1], d0, d1); print(f'  시험 1곳 OK · {time.time() - t0:.1f}초 · 길 {ROUTE}', flush=True)
+    except Exception as e: print('  시험 1곳부터 안 됨 → 멈춤 :', str(e)[:200], flush=True); return
+    left = {s: len(codes.get(s, [])) for s in todo}
+    res, bad, err, saved, t0, last = {}, {}, {}, [], time.time(), time.time()
+    stop = False
     def work(j):
+        if time.time() - t0 > ARCH_BUDGET: return j, TimeoutError('시간 다 됨')
         try: return j, arch_one(key, j[0], j[1], d0, d1)
         except Exception as e: return j, e
-    with ThreadPoolExecutor(12) as ex:
-        for n, (j, r) in enumerate(ex.map(work, jobs), 1):
-            if isinstance(r, Exception): bad.append(j)
-            else: res.setdefault(j[0], []).extend(r)
-            if n % 500 == 0: print(f'    {n:,}/{len(jobs):,} · {int(time.time() - t0)}초 · 못 받음 {len(bad)}', flush=True)
-    for j in list(bad):
-        try: res.setdefault(j[0], []).extend(arch_one(key, j[0], j[1], d0, d1)); bad.remove(j)
-        except Exception: pass
-    if len(bad) > len(jobs) * .05: print(f'  못 받은 곳이 너무 많아({len(bad)}) 저장하지 않음'); return
+    with ThreadPoolExecutor(8) as ex:
+        futs = [ex.submit(work, j) for j in jobs]
+        for n, f in enumerate(as_completed(futs), 1):
+            j, r = f.result(); s = j[0]
+            if isinstance(r, Exception):
+                bad.setdefault(s, []).append(j[1]); k = str(r)[:90]; err[k] = err.get(k, 0) + 1
+                if isinstance(r, TimeoutError): stop = True
+            else: res.setdefault(s, []).extend(r)
+            left[s] -= 1
+            if left[s] == 0 and not bad.get(s):
+                tot, h = arch_save(s, res.pop(s, []), d0); saved.append(s)
+            if n % 100 == 0 or time.time() - last > 180:
+                last = time.time()
+                print(f'    {n:,}/{len(jobs):,} · {int(last - t0)}초 · 저장한 시군 {len(saved)} · 못 받음 {sum(map(len, bad.values()))}', flush=True)
+            if n == 200 and sum(map(len, bad.values())) > 150:
+                print('  처음 200곳 중 대부분 실패 → 멈춤'); stop = True
+                for f2 in futs: f2.cancel()
+                break
+    # 못 받은 법정동 한 번 더 (시간 남았을 때만)
+    for s, bs in list(bad.items()):
+        if time.time() - t0 > ARCH_BUDGET or stop: break
+        for b in list(bs):
+            try: res.setdefault(s, []).extend(arch_one(key, s, b, d0, d1)); bs.remove(b)
+            except Exception: pass
+        if not bs and left.get(s) == 0: arch_save(s, res.pop(s, []), d0); saved.append(s); del bad[s]
+    for k, v in sorted(err.items(), key=lambda x: -x[1])[:3]: print(f'  실패 사유 {v}건 : {k}')
     allk = {}
-    for rs in res.values():
-        for r in rs[:50]:
+    for f in saved[:3]:
+        for r in json.load(open(os.path.join(ARCH_DIR, f'{f}.json'), encoding='utf-8'))['rows'][:30]:
             for k, v in r.items(): allk.setdefault(k, str(v)[:16])
-    print('  칸 :', ' / '.join(f'{k}={v}' for k, v in allk.items()), flush=True)
-    os.makedirs(ARCH_DIR, exist_ok=True); tot = house = 0
-    for s in GB_SGG:
-        seen, rows = set(), []
-        for r in res.get(s, []):
-            pk = r.get('mgmPmsrgstPk') or json.dumps(r, sort_keys=True)[:200]
-            if pk in seen: continue
-            seen.add(pk); tot += 1
-            u = ' '.join(str(r.get(k) or '') for k in r if 'Purps' in k)
-            if '주택' not in u: continue   # 단독주택·공동주택만
-            house += 1
-            rows.append({k: (v.strip() if isinstance(v, str) else v) for k, v in r.items() if KEEP.search(k) and v not in (None, '', ' ')})
-        json.dump({'src': '국토교통부 건축HUB 건축인허가정보', 'sgg': s, 'from': d0, 'made': datetime.date.today().isoformat(), 'rows': rows},
-                  open(os.path.join(ARCH_DIR, f'{s}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print(f'  건축인허가 : 전체 {tot:,}건 중 주택 {house:,}건 저장 · 못 받은 법정동 {len(bad)} · {int(time.time() - t0)}초', flush=True)
-    chosen['arch'] = {'src': '건축HUB', 'id': 'ArchPmsHubService', 'name': '건축인허가 기본개요(주택)', 'rows': house}
+    if allk: print('  칸 :', ' / '.join(f'{k}={v}' for k, v in allk.items()), flush=True)
+    rest = [s for s in GB_SGG if s not in saved and s not in done_before]
+    print(f'  건축인허가 : 이번에 저장 {len(saved)}개 시군 · 남은 시군 {len(rest)}개 · {int(time.time() - t0)}초', flush=True)
+    if rest: print('  → 남은 시군은 같은 실행(only=arch)을 한 번 더 돌리면 이어받음')
+    chosen['arch'] = {'src': '건축HUB', 'id': 'ArchPmsHubService', 'name': '건축인허가 기본개요(주택)', 'done': len(saved) + len(done_before)}
 
 
 # ───────── 건축HUB 건축인허가 시험 (only=arch) : 주소·칸 이름 확인만 (저장 안 함) ─────────
