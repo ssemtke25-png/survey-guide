@@ -43,7 +43,14 @@ for key, p in PLACES.items():
          f'relation["natural"="water"]({bb});way["waterway"="riverbank"]({bb}););out geom;')
     water = {'lines': [], 'polys': []}
     try:
-        j = json.loads(get('https://overpass-api.de/api/interpreter', data=('data=' + urllib.parse.quote(q)).encode()))
+        j, why = None, ''
+        for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+                     'https://overpass.private.coffee/api/interpreter'):
+            try:
+                txt = get(host, data=('data=' + urllib.parse.quote(q)).encode(), tries=2)
+                j = json.loads(txt); print('  하천 자료 :', host.split('/')[2], '·', len(j.get('elements', [])), '개'); break
+            except Exception as e: why = str(e)[:120]; print('  하천 자료 실패 :', host.split('/')[2], why)
+        if j is None: raise RuntimeError(why)
         for el in j.get('elements', []):
             t = el.get('tags') or {}
             geoms = [el['geometry']] if el.get('geometry') else [m['geometry'] for m in el.get('members', []) if m.get('role') == 'outer' and m.get('geometry')]
