@@ -99,6 +99,12 @@
    "id": "DT_MLTM_5372",
    "name": "주택건설 준공실적(월계)",
    "rows": 504
+  },
+  "hub": {
+   "src": "건축HUB",
+   "id": "HsPmsHubService",
+   "name": "주택인허가 기본개요",
+   "rows": 6602
   }
  }
 }
