@@ -42,6 +42,7 @@
   #info .ppl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:none;padding:5px 2px;font-size:14.5px}
   #info .ppl button:hover{background:#eef3fa}
   #info .ppl small{color:#555;font-size:12.5px}
+  .wbar{height:7px;background:#eef1f5;margin:1px 0 6px}.wbar i{display:block;height:100%;background:#f2a400}
   #info .why{font-size:13.5px;color:#444;line-height:1.55;margin-top:4px}
   #info .row{display:flex;justify-content:space-between;border-bottom:1px solid #eef1f5}
   #info .row:last-child{border-bottom:0}
@@ -63,7 +64,7 @@
   .card img{width:160px;height:160px;display:block;margin:0 auto}.card b{display:block;font-size:19px;color:#1a2b4c}.card span{font-size:13.5px;color:#444;line-height:1.5}
   #joy{position:fixed;left:18px;bottom:110px;width:120px;height:120px;border-radius:50%;background:rgba(26,43,76,.15);border:2px solid rgba(26,43,76,.35);z-index:3;touch-action:none}
   #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(26,43,76,.6)}
-  @media (max-width:1200px){#top h1{display:none}#top{gap:9px}#top button{padding:6px 9px;font-size:14px}}
+  @media (max-width:1500px){#top h1{display:none}#top{gap:9px}#top button{padding:6px 9px;font-size:14px}}
   @media (max-width:760px){#top{flex-wrap:wrap}#top h1{display:none}.stat,#clock{font-size:13px}.stat b{font-size:14px}#bar button{font-size:13px;padding:8px 8px}.cd{width:96px}.cd i{font-size:24px}
     #info{left:8px;right:8px;width:auto;top:auto;bottom:118px}#info .bd{max-height:38vh}.card{width:104px;padding:6px}.card img{width:90px;height:90px}.card span{display:none}}
   @media (hover:hover) and (pointer:fine){#joy{display:none}}
@@ -80,6 +81,7 @@
   <span id="clock"></span>
   <span id="speed"><button data-s="0">⏸</button><button data-s="1" class="on">▶</button><button data-s="4">▶▶</button></span>
   <span class="sp"></span>
+  <button id="bWant">📢 주민 바람</button>
   <button id="bFollow" class="on">캐릭터 따라가기</button>
   <button id="bWho">캐릭터 바꾸기</button>
 </div>
@@ -118,7 +120,7 @@ const B={
   street:{cat:'road',n:'도로',ic:'▭',road:2,info:'2칸 · 동네 큰길'},
   blvd:{cat:'road',n:'대로',ic:'🛣',road:4,info:'4칸 · 가운데 화단'},
   cross:{cat:'road',n:'횡단보도',ic:'🦓',tool:'cross',info:'길 위를 누르기'},
-  lamp:{cat:'road',n:'가로등',ic:'💡',w:1,d:1,deco:1,info:'1칸 · 밤에 켜짐'},
+  lamp:{cat:'road',also:'deco',n:'가로등',ic:'💡',w:1,d:1,deco:1,info:'1칸 · 밤에 켜짐'},
   // 집
   house:{cat:'home',n:'단독주택',ic:'🏠',w:2,d:2,pop:4},
   hanok:{cat:'home',n:'한옥',ic:'🏯',w:2,d:2,pop:4},
@@ -202,10 +204,16 @@ const isWaterPix=(u,v)=>{const x=Math.max(0,Math.min(TEX-1,Math.round(u*k2))),y=
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;
 const scene=new THREE.Scene();const SKY_D=new THREE.Color('#cfe3f2'),SKY_N=new THREE.Color('#1c2742');scene.background=SKY_D.clone();scene.fog=new THREE.Fog('#cfe3f2',700,2600);
-const camera=new THREE.PerspectiveCamera(45,1,.5,6000);
+const camera=new THREE.PerspectiveCamera(45,1,.5,6000);const SKY_NIGHT=new THREE.Color('#24345c');
 const hemi=new THREE.HemisphereLight('#ffffff','#7a8a60',.5),amb=new THREE.AmbientLight('#ffffff',.12);scene.add(hemi,amb);
 const sun=new THREE.DirectionalLight('#fff6e0',.75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:700});scene.add(sun,sun.target);
+const moonL=new THREE.DirectionalLight('#a9bbff',0);scene.add(moonL,moonL.target);   // 달빛 (그림자 없음)
+const moonTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,18,64,64,64);
+  gr.addColorStop(0,'rgba(255,246,216,.55)');gr.addColorStop(1,'rgba(255,246,216,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(cv);})();
+const moon=new THREE.Group();moon.add(new THREE.Mesh(new THREE.SphereGeometry(26,20,14),new THREE.MeshBasicMaterial({color:'#fff4d6',fog:false})));
+{const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex,fog:false,depthWrite:false,blending:THREE.AdditiveBlending}));halo.scale.set(170,170,1);moon.add(halo);}
+moon.visible=false;scene.add(moon);
 const geo=new THREE.PlaneGeometry(sizeX/S,sizeZ/S,SEG,SEG);geo.rotateX(-Math.PI/2);
 const pos=geo.attributes.position,GH=new Float32Array((SEG+1)*(SEG+1)),GH0=new Float32Array((SEG+1)*(SEG+1));
 for(let k=0;k<pos.count;k++){const i=k%(SEG+1),j=Math.floor(k/(SEG+1)),u=i/SEG*(W-1),v=j/SEG*(W-1);
@@ -247,9 +255,10 @@ function signCanvas(k){const cv=document.createElement('canvas');cv.width=cv.hei
   if(k==='jijeom'){g.fillStyle='#f2c400';g.fillRect(10,10,108,108);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(13,13,102,102);g.fillStyle='#111';g.font='bold 19px sans-serif';g.fillText('다마',64,56);g.fillText('1234 5678',64,84);}
   return cv;}
 const SIGN={juso:signCanvas('juso'),myeong:signCanvas('myeong'),jijeom:signCanvas('jijeom')};
-function roadSignTex(name){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
+function roadSignTex(name,sub){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
   g.fillStyle='#1f4ea3';g.beginPath();g.moveTo(4,64);g.lineTo(44,8);g.lineTo(468,8);g.lineTo(508,64);g.lineTo(468,120);g.lineTo(44,120);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();
-  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let fs=62;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>400&&fs>24){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,256,68);
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let fs=62;g.font=`bold ${fs}px sans-serif`;const mx=sub?300:400,cx0=sub?205:256;while(g.measureText(name).width>mx&&fs>24){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,cx0,68);
+  if(sub){g.font='bold 40px sans-serif';g.fillText(sub,420,70);g.fillRect(372,30,3,68);}
   return new THREE.CanvasTexture(cv);}
 
 // ── 5. 꼬마 캐릭터 (임시 모양) ──
@@ -345,6 +354,7 @@ function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.
   hero=getModel(k);scene.add(hero);if(p)hero.position.copy(p);else hero.position.set(dX+12,0,dZ+64);
   hero.rotation.y=r;hero.position.y=groundAt(hero.position.x,hero.position.z);document.getElementById('pick').style.display='none';
   toast(`${CH[k].name}와(과) 함께 꾸며요!`);try{localStorage.setItem('grow_hero',k);}catch(e){}follow=true;bFollow.classList.add('on');}
+document.getElementById('bWant').onclick=()=>{if(sel&&sel.wants){closeInfo();return;}stopAll();showInfo({wants:1});};
 document.getElementById('bWho').onclick=()=>document.getElementById('pick').style.display='flex';
 let tT;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(tT);tT=setTimeout(()=>e.style.display='none',2000);}
 
@@ -356,14 +366,14 @@ const RR={};let nextRoad=1;        // 길 번호 → {id,name,type,w,path:[[i,j]
 const occ=new Map();               // 칸 → 건물
 const roadGroup=new THREE.Group();scene.add(roadGroup);
 const ROADCOL={alley:[.62,.62,.6],street:[.36,.38,.41],blvd:[.31,.33,.36],bridge:[.55,.56,.58]};
-function roadY(i,j,x,z){const r=roads.get(key(i,j));if(r&&r.br)return r.br;return groundAt(x,z)+.14;}
+function roadY(i,j,x,z){const r=roads.get(key(i,j));if(r&&r.br)return r.br;if(r&&r.tn)return groundAt(x,z)+.14;return Math.max(groundAt(x,z),ground0(x,z)-.4)+.14;}
 function cellBridge(i,j){return isWater(cx(i),cz(j))||isWater(cx(i)-.8,cz(j))||isWater(cx(i)+.8,cz(j))||isWater(cx(i),cz(j)-.8)||isWater(cx(i),cz(j)+.8);}
 function rebuildRoads(){
   while(roadGroup.children.length){const m=roadGroup.children.pop();m.geometry&&m.geometry.dispose();}
   indexRoads();
-  if(!roads.size){refreshAll();return;}
+  if(!roads.size){for(const m of[lPole,lArm,lBulb,lGlow])m.count=0;refreshAll();return;}
   const P=[],C=[],I=[];let n=0;
-  for(const[k,r]of roads){const[i,j]=k.split(',').map(Number),t=RR[r.id]?RR[r.id].type:'street',c=r.br?ROADCOL.bridge:ROADCOL[t];
+  for(const[k,r]of roads){if(r.tn)continue;const[i,j]=k.split(',').map(Number),t=RR[r.id]?RR[r.id].type:'street',c=r.br?ROADCOL.bridge:ROADCOL[t];
     const xs=[i*CS,(i+1)*CS],zs=[j*CS,(j+1)*CS];
     for(const[a,b]of[[0,0],[1,0],[1,1],[0,1]]){const x=xs[a],z=zs[b];P.push(x,r.br?r.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14,z);C.push(...c);}
     I.push(n,n+2,n+1,n,n+3,n+2);n+=4;}
@@ -371,19 +381,47 @@ function rebuildRoads(){
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;roadGroup.add(m);
   // 횡단보도 · 대로 화단 · 다리 기둥·난간 · 도로명판
   const deco=new THREE.Group();roadGroup.add(deco);
-  for(const[k,r]of roads){const[i,j]=k.split(',').map(Number),x=cx(i),z=cz(j),y=roadY(i,j,x,z)+.02;
+  for(const[k,r]of roads){if(r.tn)continue;const[i,j]=k.split(',').map(Number),x=cx(i),z=cz(j),y=roadY(i,j,x,z)+.02;
     if(r.cw){for(let s=-2;s<=2;s++){const st=new THREE.Mesh(new THREE.BoxGeometry(r.dir==='h'?1.6:.22,.03,r.dir==='h'?.22:1.6),M('#ffffff'));st.position.set(x+(r.dir==='h'?0:s*.38),y,z+(r.dir==='h'?s*.38:0));deco.add(st);}}
     if(r.br){const gy=Math.min(groundAt(x,z),ground0(x,z)-.6);if((i+j)%2===0){const p=new THREE.Mesh(new THREE.BoxGeometry(.5,r.br-gy,.5),M('#9aa0a8'));p.position.set(x,(r.br+gy)/2,z);p.castShadow=true;deco.add(p);}
       for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]])if(!roads.has(key(i+di,j+dj))){const rl=new THREE.Mesh(new THREE.BoxGeometry(dj?CS:.12,.5,di?CS:.12),M('#e8e8e8'));rl.position.set(x+di*.95,r.br+.25,z+dj*.95);deco.add(rl);}}}
   for(const id in RR){const R=RR[id];if(R.type!=='blvd'||!R.path)continue;
-    R.path.forEach(([i,j],n)=>{if(!roads.has(key(i,j)))return;const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
+    R.path.forEach(([i,j],n)=>{const r0=roads.get(key(i,j));if(!r0||r0.tn)return;const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
       const y=Math.max(roadY(i,j,x,z),groundAt(x,z)+.14);const md=new THREE.Mesh(new THREE.BoxGeometry(h?CS:.7,.3,h?.7:CS),M('#6fa35a'));md.position.set(x,y+.15,z);deco.add(md);
       if(n%3===0){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f');t.position.set(x,y+.3,z);deco.add(t);}});}
-  for(const id in RR){const R=RR[id];if(!R.name||!R.path||!R.path.length)continue;const[i,j]=R.path[0];if(!roads.has(key(i,j)))continue;
-    const h=R.dirs[0]==='h',x=cx(i)+(h?0:-1.3),z=cz(j)+(h?-1.3:0),y=groundAt(x,z);const g2=new THREE.Group();cyl(g2,.07,.07,3.4,'#8a96a6',0,1.7,0,6);
-    const s=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({map:roadSignTex(R.name),side:THREE.DoubleSide}));s.position.y=3.1;g2.add(s);
-    g2.position.set(x,y,z);g2.rotation.y=h?0:Math.PI/2;deco.add(g2);}
+  // 도로명판 : 길 시작·끝 칸 안 가장자리에 세움 (건물과 안 겹침) · 시작 「1→」 · 끝 「←끝번호」
+  for(const id in RR){const R=RR[id];if(!R.name||!R.path||!R.path.length)continue;const w=R.w,L=R.path.length-1;
+    for(const end of(L?[0,1]:[0])){const n=end?L:0,[i,j]=R.path[n];const r=roads.get(key(i,j));if(!r||r.id!==R.id||r.tn)continue;
+      let d=end?[i-R.path[n-1][0],j-R.path[n-1][1]]:L?[R.path[1][0]-i,R.path[1][1]-j]:(R.dirs[0]==='h'?[1,0]:[0,1]);const h=d[0]!==0,dv=h?d[0]:d[1],o0=h?i:j,o1=h?j:i;
+      const along=(end?dv>0:dv<0)?(o0+w)*CS-.3:o0*CS+.3,across=o1*CS+.3,x=h?along:across,z=h?across:along,y=roadY(...cellOf(x,z),x,z)-.12;
+      const sw=Math.min(2.4,w*CS-.4),g2=new THREE.Group();cyl(g2,.07,.07,3.3,'#8a96a6',0,1.65,0,6);
+      const s=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:roadSignTex(R.name,end?`←${2*L+2}`:'1→'),side:THREE.DoubleSide}));
+      s.position.set(h?0:sw/2-.1,3.1,h?sw/2-.1:0);s.rotation.y=h?Math.PI/2:0;g2.add(s);g2.position.set(x,y,z);deco.add(g2);}}
+  // 터널 입구 : 열린 칸 → 터널 칸 바뀌는 곳
+  for(const id in RR){const R=RR[id];if(!R.path)continue;const w=R.w,tn=R.path.map(p=>{const r=roads.get(key(...p));return!!(r&&r.id===R.id&&r.tn);});
+    for(let n=1;n<R.path.length;n++){if(tn[n]===tn[n-1])continue;const o=tn[n]?n-1:n,t=tn[n]?n:n-1,[oi,oj]=R.path[o],dx=R.path[t][0]-oi,dz=R.path[t][1]-oj;
+      const bx=(oi+w/2)*CS+dx*w*CS/2,bz=(oj+w/2)*CS+dz*w*CS/2,ox=(oi+w/2)*CS,oz=(oj+w/2)*CS,y=Math.max(groundAt(ox,oz),ground0(ox,oz)-.4)+.1,W2=w*CS;
+      const pg=new THREE.Group();
+      const mound=new THREE.Mesh(new THREE.SphereGeometry(1,20,10,0,Math.PI*2,0,Math.PI/2),M('#6d9650'));mound.scale.set(W2/2+3.5,4,5.5);mound.position.set(0,-.2,-5);mound.castShadow=mound.receiveShadow=true;pg.add(mound);   // 입구를 덮는 흙 언덕
+      box(pg,.6,2.8,1.4,'#b9b4a6',-(W2/2+.3),1.4,.35);box(pg,.6,2.8,1.4,'#b9b4a6',W2/2+.3,1.4,.35);box(pg,W2+1.8,.8,1.4,'#a8a394',0,3.0,.35);
+      const hole=new THREE.Mesh(new THREE.BoxGeometry(W2,2.6,.1),new THREE.MeshBasicMaterial({color:'#121418'}));hole.position.set(0,1.3,.75);pg.add(hole);
+      pg.position.set(bx,y,bz);pg.rotation.y=Math.atan2(-dx,-dz);deco.add(pg);}}
+  // 가로등 : 길 따라 3칸(60m)마다 양쪽 번갈아 (길 칸 안 가장자리)
+  let nl=0;const LQ=new THREE.Quaternion(),LS=new THREE.Vector3(.8,.8,.8),LM=new THREE.Matrix4(),LV=new THREE.Vector3();
+  for(const id in RR){const R=RR[id];if(!R.path)continue;const w=R.w;
+    R.path.forEach(([i,j],n)=>{if(n%3!==1||nl>=LMAX)return;const h=R.dirs[n]==='h',side=Math.floor(n/3)%2;
+      const x=h?cx(i):(side?(i+w)*CS-.2:i*CS+.2),z=h?(side?(j+w)*CS-.2:j*CS+.2):cz(j),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.id!==R.id||r.tn)return;
+      const ang=h?(side?Math.PI/2:-Math.PI/2):(side?Math.PI:0),y=roadY(...cc,x,z)-.1;LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);
+      lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x+Math.cos(ang)*.5,y+.2,z-Math.sin(ang)*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;});}
+  for(const m of[lPole,lArm,lBulb,lGlow]){m.count=nl;m.instanceMatrix.needsUpdate=true;}
   refreshAll();}
+// 자동 가로등 묶음 (한 번에 그리기)
+const LMAX=3000,UPL=new THREE.Vector3(0,1,0),lampBulbM=new THREE.MeshStandardMaterial({color:'#fff7d0',emissive:'#000000'});
+const lPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.08,3,6).translate(0,1.5,0),M('#5a6270'),LMAX),
+  lArm=new THREE.InstancedMesh(new THREE.BoxGeometry(.75,.08,.1).translate(.33,2.95,0),M('#5a6270'),LMAX),
+  lBulb=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,8,6).translate(.65,2.85,0),lampBulbM,LMAX),
+  lGlow=new THREE.InstancedMesh(new THREE.CircleGeometry(2.6,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffcf73',transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),LMAX);
+for(const m of[lPole,lArm,lBulb,lGlow]){m.count=0;m.frustumCulled=false;scene.add(m);}lPole.castShadow=true;lGlow.visible=false;lGlow.renderOrder=2;
 // 끌어 그리기 : 시작 칸 → 끝 칸 (ㄱ자) · 폭 w 칸
 function strokeCells(a,b,w){const path=[],dirs=[];let[i,j]=a;const di=Math.sign(b[0]-a[0]),dj=Math.sign(b[1]-a[1]);
   const hFirst=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]);
@@ -392,14 +430,21 @@ function strokeCells(a,b,w){const path=[],dirs=[];let[i,j]=a;const di=Math.sign(
   else{while(j!==b[1]){push('v');j+=dj;}push(b[0]!==i?'h':'v');while(i!==b[0]){i+=di;push('h');}}
   // 폭 : 진행 방향 오른쪽으로 넓힘 → 끝까지 같은 쪽
   const cells=new Map();path.forEach(([pi,pj],n)=>{for(let a2=0;a2<w;a2++)for(let b2=0;b2<w;b2++){const k=key(pi+a2,pj+b2);if(!cells.has(k))cells.set(k,{i:pi+a2,j:pj+b2,idx:n,dir:dirs[n]});}});
-  return {path,dirs,cells};}
-function checkStroke(st){let bad='';const hs=[];
+  return {path,dirs,cells,w};}
+const TSLOPE=.4,TDEEP=1.5;   // 한 칸(20m)에 4m까지 오르내림 · 땅속 15m 넘으면 터널
+function tunnelProfile(st){if(st.prof)return st.prof;const w=st.w||1,N=st.path.length;
+  const h=st.path.map(([i,j])=>{for(let a=0;a<w;a++)for(let b=0;b<w;b++)if(cellBridge(i+a,j+b))return null;return ground0((i+w/2)*CS,(j+w/2)*CS);});
+  const e=h.slice();let p=null;for(let n=0;n<N;n++){if(e[n]==null){p=null;continue;}if(p!=null)e[n]=Math.min(e[n],p+TSLOPE);p=e[n];}
+  p=null;for(let n=N-1;n>=0;n--){if(e[n]==null){p=null;continue;}if(p!=null)e[n]=Math.min(e[n],p+TSLOPE);p=e[n];}
+  const tn=h.map((v,n)=>v!=null&&n>0&&n<N-1&&v-e[n]>TDEEP);
+  return st.prof={h,e,tn,len:tn.filter(Boolean).length};}
+function checkStroke(st){let bad='';const hs=[],pf=tunnelProfile(st);
   for(const c of st.cells.values()){const x=cx(c.i),z=cz(c.j);
     if(Math.abs(x)>HX-4||Math.abs(z)>HZ-4){bad='지도 끝이에요';break;}
-    if(occ.has(key(c.i,c.j))){bad='건물이 있어요';break;}
+    if(occ.has(key(c.i,c.j))&&!pf.tn[c.idx]){bad='건물이 있어요';break;}
     if(nearDocheong(x,z)){bad='도청 마당이에요';break;}}
-  if(!bad)for(let n=1;n<st.path.length;n++){const[a,b]=st.path[n-1],[c,d]=st.path[n];if(cellBridge(a,b)||cellBridge(c,d))continue;
-    if(Math.abs(groundAt(cx(a),cz(b))-groundAt(cx(c),cz(d)))>.8){bad='너무 비탈이에요';break;}}
+  if(!bad)for(let n=1;n<st.path.length;n++){if(pf.h[n]==null||pf.h[n-1]==null||pf.tn[n]||pf.tn[n-1])continue;
+    if(Math.abs(pf.h[n]-pf.h[n-1])>1.0){bad='너무 비탈이에요 (절벽)';break;}}
   return bad;}
 function addStroke(type,st,opts={}){const id=opts.id||nextRoad++;nextRoad=Math.max(nextRoad,id+1);
   // 다리 높이 : 물 칸은 양쪽 기슭 높이에 맞춤
@@ -408,7 +453,7 @@ function addStroke(type,st,opts={}){const id=opts.id||nextRoad++;nextRoad=Math.m
   // 다른 길에서 갈라졌는지 (○○로 ○번길 추천용)
   let parent=opts.parent||null;if(!parent){const[i0,j0]=st.path[0];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const r=roads.get(key(i0+a,j0+b));if(r&&r.id!==id){parent={id:r.id,i:i0+a,j:j0+b};break;}}}
   RR[id]={id,name:opts.name||'',type,w:B[type].road,path:st.path,dirs:st.dirs,parent};
-  let added=0;for(const[k,c]of st.cells){if(roads.has(k))continue;const r={id,idx:c.idx,dir:c.dir,cw:false};if(cellBridge(c.i,c.j))r.br=bh[c.idx]+.9;roads.set(k,r);added++;}
+  const pf=tunnelProfile(st);let added=0;for(const[k,c]of st.cells){if(roads.has(k))continue;const r={id,idx:c.idx,dir:c.dir,cw:false};if(cellBridge(c.i,c.j))r.br=bh[c.idx]+.9;else if(pf.tn[c.idx])r.tn=pf.e[c.idx]+.14;roads.set(k,r);added++;}
   return {id,added};}
 
 // ════════════════════════════════════════════════════════════════
@@ -423,12 +468,12 @@ function frontCells(k,i0,j0,rot){const[w,d]=dims(k,rot),[fi,fj]=FRONT[rot],c=[];
   if(fj===1)for(let a=0;a<w;a++)c.push([i0+a,j0+d]);if(fj===-1)for(let a=0;a<w;a++)c.push([i0+a,j0-1]);
   if(fi===1)for(let e=0;e<d;e++)c.push([i0+w,j0+e]);if(fi===-1)for(let e=0;e<d;e++)c.push([i0-1,j0+e]);return c;}
 function ringCells(k,i0,j0,rot){const[w,d]=dims(k,rot),c=[];for(let a=0;a<w;a++){c.push([i0+a,j0-1],[i0+a,j0+d]);}for(let e=0;e<d;e++){c.push([i0-1,j0+e],[i0+w,j0+e]);}return c;}
-const touchesRoad=(cs)=>cs.some(([i,j])=>roads.has(key(i,j)));
+const touchesRoad=(cs)=>cs.some(([i,j])=>{const r=roads.get(key(i,j));return r&&!r.tn;});   // 터널 칸은 길가가 아님
 function check(k,i0,j0,rot,skip){const hs=[];let bad='';
   for(const[i,j]of cellsOf(k,i0,j0,rot)){const x=cx(i),z=cz(j);
     if(Math.abs(x)>HX-4||Math.abs(z)>HZ-4){bad='지도 끝이에요';break;}
     if(isWater(x,z)){bad='물 위에는 못 지어요';break;}
-    if(roads.has(key(i,j))){bad='길 위예요';break;}
+    {const rr=roads.get(key(i,j));if(rr&&!rr.tn){bad='길 위예요';break;}}   // 터널 위에는 지을 수 있음
     const o=occ.get(key(i,j));if(o&&o!==skip){bad='다른 건물이 있어요';break;}
     if(nearDocheong(x,z)){bad='도청 마당이에요';break;}
     for(const[a,e]of[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]])hs.push(groundAt(x+a*CS,z+e*CS));}
@@ -446,7 +491,7 @@ function removeBuilt(o){const ix=built.indexOf(o);if(ix<0)return;built.splice(ix
 
 // 주소 : 맞닿은 길 → 시작점에서 몇 칸(20m) → 왼쪽 홀수 · 오른쪽 짝수
 function addressOf(o){const cand=frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot));
-  for(const[i,j]of cand){const r=roads.get(key(i,j));if(!r)continue;const R=RR[r.id];if(!R)continue;
+  for(const[i,j]of cand){const r=roads.get(key(i,j));if(!r||r.tn)continue;const R=RR[r.id];if(!R)continue;
     const p=R.path[Math.min(r.idx,R.path.length-1)],q=R.path[Math.min(r.idx+1,R.path.length-1)],pp=R.path[Math.max(0,r.idx-1)];
     let dx=q[0]-p[0],dz=q[1]-p[1];if(!dx&&!dz){dx=p[0]-pp[0];dz=p[1]-pp[1];}
     const cx0=cx(p[0])+(R.w-1)*CS/2,cz0=cz(p[1])+(R.w-1)*CS/2,bx=o.g.position.x,bz=o.g.position.z;
@@ -458,6 +503,19 @@ function addressOf(o){const cand=frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCell
 //  11. 사람·일자리·만족도 (돈은 아직 없음)
 // ════════════════════════════════════════════════════════════════
 let POP=0,JOB=0,HAP=null;
+const FRONT_INFO={},plateTexC={};
+function frontInfo(k){if(FRONT_INFO[k])return FRONT_INFO[k];const m=getModel(k);m.updateMatrixWorld(true);let best=null;const bb=new THREE.Box3();
+  m.traverse(o=>{if(!o.isMesh)return;bb.setFromObject(o);if(bb.max.y>1.6&&bb.min.y<1.0&&bb.max.x-bb.min.x>1.2&&(!best||bb.max.z>best.z))best={z:bb.max.z,x:bb.max.x};});
+  return FRONT_INFO[k]=best?{z:best.z+.04,x:Math.max(.35,best.x-.5),wall:1}:{z:B[k].d*CS/2-.35,x:B[k].w*CS/2-.6,wall:0};}
+function plateTex(name,no){const k=name+'|'+no;if(plateTexC[k])return plateTexC[k];const cv=document.createElement('canvas');cv.width=256;cv.height=128;const g=cv.getContext('2d');
+  g.fillStyle='#1f4ea3';g.fillRect(0,0,256,128);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(9,9,238,110);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);
+  g.font='bold 58px sans-serif';g.fillText(String(no),128,86);return plateTexC[k]=new THREE.CanvasTexture(cv);}
+function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
+  if(o.plateKey===want)return;if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
+  const f=frontInfo(o.k),g=new THREE.Group(),pm=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no),roughness:.5}));
+  if(f.wall)pm.position.set(f.x,1.15,f.z);else{cyl(g,.04,.04,1.3,'#8a96a6',f.x,.65,f.z,5);pm.position.set(f.x,1.3,f.z+.05);}
+  g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
 function refreshAll(){
   POP=0;JOB=0;let hs=0,hw=0;const svc=built.filter(o=>B[o.k].svc&&touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot)));
   for(const o of built){const b=B[o.k],ok=b.deco||touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot));o.road=ok;
@@ -468,6 +526,7 @@ function refreshAll(){
     if(b.pop){POP+=b.pop;let h=50;const got=new Set();
       for(const s of svc){const kd=SVC_KIND[s.k];if(got.has(kd))continue;if(Math.hypot(s.g.position.x-o.g.position.x,s.g.position.z-o.g.position.z)<=B[s.k].svc*CS){got.add(kd);h+=kd==='쉼터'?8:kd==='돌봄'?5:9;}}
       o.hap=Math.min(100,h);o.got=[...got];hs+=o.hap*b.pop;hw+=b.pop;}}
+  for(const o of built)setPlate(o);
   HAP=hw?Math.round(hs/hw):null;
   document.getElementById('sPop').textContent=POP.toLocaleString();document.getElementById('sJob').textContent=JOB.toLocaleString();
   document.getElementById('sHap').textContent=HAP==null?'-':HAP+'점';
@@ -507,10 +566,10 @@ function pathBetween(a,b){const k=a+'>'+b;let p=PATH.get(k);if(p!==undefined)ret
   const pts=cs.map(n=>[cx(RC[n][0]),cz(RC[n][1])]),out=[pts[0]];let s=0;   // 곧게 펴기 (길 칸 위로만)
   while(s<pts.length-1){let e=s+1;while(e+1<pts.length&&clearLine(pts[s],pts[e+1]))e++;out.push(pts[e]);s=e;}
   PATH.set(k,out);return out;}
-const surfY=(x,z)=>{const r=roads.get(key(...cellOf(x,z)));return r?(r.br?r.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14):groundAt(x,z);};
+const surfY=(x,z)=>{const r=roads.get(key(...cellOf(x,z)));return r?(r.br?r.br:r.tn?r.tn:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14):groundAt(x,z);};
 const d2=(a,b)=>(a.g.position.x-b.g.position.x)**2+(a.g.position.z-b.g.position.z)**2;
 function doorOf(o){o.door=null;if(!o.road||B[o.k].deco)return;
-  for(const[i,j]of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const n=RI.get(key(i,j));if(n===undefined)continue;
+  for(const[i,j]of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const n=RI.get(key(i,j));if(n===undefined||roads.get(key(i,j)).tn)continue;
     const x=cx(i),z=cz(j),dx=o.g.position.x-x,dz=o.g.position.z-z,l=Math.hypot(dx,dz)||1;o.door=n;o.doorPt=[x+dx/l*CS*.55,z+dz/l*CS*.55];return;}}
 const reach=(h,o)=>h.door!=null&&o.door!=null&&fieldFor(o.door)[h.door]>=0;
 function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined)return p;let cs;
@@ -531,7 +590,7 @@ function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[]
     ages.forEach((a0,q)=>{const age=Math.round(a0),id=`${h.k}@${h.i0},${h.j0}#${P.length}`;
       const kind=age<6?'baby':age<13?'elem':age<16?'middle':age>=65?'old':(q===1&&smallKid&&R()<.35)?'care':'work';
       P.push({id,name:(q===0||age<20?sur:pickR(R,SUR))+pickR(R,GN1)+pickR(R,GN2),age,kind,home:h,hh,R:R(),
-        sp:kind==='old'?.75:age<16?.85:.95,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.5:age<13?.62:age<16?.74:.85});});}
+        sp:kind==='old'?.75:age<16?.85:.95,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.25:age<13?.31:age<16?.37:.425});});}
   return P;}
 function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   for(const o of built)doorOf(o);
@@ -557,6 +616,13 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     if(r.kind==='baby'&&!r.school&&r.age>=1)why.push('가까운 어린이집이 있으면 좋겠어요');
     why.push(g.includes('쉼터')?'공원이 가까워 좋아요':'근처에 공원이 있으면 좋겠어요');
     if(g.includes('치안'))why.push('경찰서가 가까워 든든해요');if(g.includes('보건'))why.push('보건소가 가까워요');
+    const W=[],add=t=>{if(!W.includes(t))W.push(t);};
+    if(r.kind==='work'&&!r.work)add('💼 일자리');if((r.kind==='elem'||r.kind==='middle')&&!r.school)add(r.kind==='elem'?'🏫 초등학교':'🎒 중학교');
+    if(r.kind==='baby'&&!r.school&&r.age>=1)add('🧸 어린이집');if(r.kind==='old'&&!g.includes('보건'))add('🏥 보건소');
+    if(r.work){const p=polyFor(r.home,r.work);if(p&&p.len>120)add('🚶 가까운 일터');}
+    for(const[kd,t]of[['쉼터','🌳 공원'],['보건','🏥 보건소'],['치안','🚓 경찰서'],['소방','🚒 소방서'],['행정','🏛 행정복지센터']])if(!g.includes(kd))add(t);
+    const sh=r.home.near.shop[0];if(!sh||d2(r.home,sh)>(25*CS)**2)add('🏪 가까운 가게');
+    r.wants=W;
     r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;}
   document.getElementById('sVac').textContent=WORKS.length||seek?`(빈자리 ${vac}${seek?` · 일 찾는 ${seek}명`:''})`:'';
   // 고른 것 다시 잇기
@@ -598,7 +664,7 @@ const wLeg=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,.55,.22).translate(0
   wHead=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,12,9),new THREE.MeshStandardMaterial({color:'#f6d2b4',roughness:.8}),MAXW),
   wHair=new THREE.InstancedMesh(new THREE.SphereGeometry(.385,12,6,0,Math.PI*2,0,Math.PI*.5),wMat(),MAXW);
 for(const m of[wLeg,wBody,wHead,wHair]){for(let n=0;n<m.instanceMatrix.count;n++)m.setColorAt(n,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}   // 색 칸을 먼저 만들어야 색이 입혀짐
-const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:'#f2c400',depthTest:false}));mark.rotation.x=Math.PI;mark.renderOrder=10;mark.visible=false;scene.add(mark);
+const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:'#f2c400',depthTest:false}));mark.rotation.x=Math.PI;mark.scale.setScalar(.55);mark.renderOrder=10;mark.visible=false;scene.add(mark);
 const drawn=[],_m=new THREE.Matrix4(),_r=new THREE.Matrix4(),_p=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
 function part(mesh,n,lx,ly,lz,rx){_p.makeRotationX(rx||0);_p.setPosition(lx,ly,lz);_m.multiplyMatrices(_r,_p);mesh.setMatrixAt(n,_m);}
 let walkN=-1;
@@ -612,7 +678,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;
     _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
     part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
     wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
-    drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.6+Math.sin(now/250)*.15,z);mark.visible=true;}nd++;}
+    drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
   wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;
   for(const m of[wLeg,wBody,wHead,wHair]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
   if(on!==walkN){walkN=on;document.getElementById('sWalk').textContent=on.toLocaleString();}}
@@ -674,9 +740,9 @@ function moveBuilt(o){scene.remove(o.g);if(o.flag){scene.remove(o.flag);o.flag=n
 // 길
 function startRoad(k){stopAll();roadType=k;setMode('road',`${B[k].n} 깔기 · 시작 칸에서 끝 칸까지 끌기`);}
 function roadPreview(b){stroke=strokeCells(dragA,b,B[roadType].road);const bad=checkStroke(stroke);stroke.bad=bad;
-  paintCells([...stroke.cells.values()].map(c=>[c.i,c.j]),!!bad);mName.textContent=`${B[roadType].n} ${stroke.path.length*20}m · ${bad||'놓을 수 있어요'}`;drawGrid(b[0],b[1]);}
+  paintCells([...stroke.cells.values()].map(c=>[c.i,c.j]),!!bad);const pf=tunnelProfile(stroke);mName.textContent=`${B[roadType].n} ${stroke.path.length*20}m`+(pf.len?` · 터널 ${pf.len*20}m`:'')+` · ${bad||'놓을 수 있어요'}`;drawGrid(b[0],b[1]);}
 function roadCommit(){if(!stroke)return;if(stroke.bad){toast(stroke.bad);}else{const{id,added}=addStroke(roadType,stroke);if(added){undo.push({t:'road',id});bUndo.disabled=false;rebuildRoads();
-  const wb=[...stroke.cells.values()].some(c=>roads.get(key(c.i,c.j))&&roads.get(key(c.i,c.j)).br);toast(`${B[roadType].n} ${stroke.path.length*20}m`+(wb?' · 다리 놓음':'')+' · 길을 누르면 이름 짓기');}}
+  const wb=[...stroke.cells.values()].some(c=>roads.get(key(c.i,c.j))&&roads.get(key(c.i,c.j)).br);const tl=tunnelProfile(stroke).len;toast(`${B[roadType].n} ${stroke.path.length*20}m`+(wb?' · 다리 놓음':'')+(tl?` · 터널 ${tl*20}m 뚫음`:'')+' · 길을 누르면 이름 짓기');}}
   stroke=null;dragA=null;paint.visible=false;controls.enabled=true;}
 
 // ── 14. 허물기 ──
@@ -716,10 +782,17 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';
     document.getElementById('nmOk').onclick=()=>{const v=document.getElementById('nm').value.trim();R.name=v;rebuildRoads();toast(v?`「${v}」 명판 세움!`:'이름을 지웠어요');showInfo({roadId:R.id});};
     document.getElementById('cwBtn').onclick=()=>{closeInfo();stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');};
     showRing(0,0,0);return;}
+  if(s.wants){iT.textContent='📢 주민 바람';ring.visible=false;
+    if(!RES.length){iB.innerHTML='아직 사는 사람이 없어요. 길에 붙여 집을 지어 보세요.';return;}
+    const cnt={};let good=0,mid=0,bad=0;for(const r of RES){for(const t of r.wants||[])cnt[t]=(cnt[t]||0)+1;if(r.mood>=65)good++;else if(r.mood>=50)mid++;else bad++;}
+    const L=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),N=RES.length;
+    let h=row('사는 사람',`${N.toLocaleString()}명`)+row('기분',`😄🙂 ${good} · 😐 ${mid} · 😟 ${bad}`)+'<div class="sub">주민이 바라는 것 (바라는 사람 수)</div>';
+    h+=L.length?L.map(([t,c])=>`<div class="row"><span>${t}</span><b>${c}명 (${Math.round(c/N*100)}%)</b></div><div class="wbar"><i style="width:${Math.round(c/N*100)}%"></i></div>`).join(''):'<div>바라는 게 없어요. 모두 만족해요!</div>';
+    h+='<div class="why">공공·여가 시설은 노란 원(서비스 범위) 안의 집만 누려요</div>';iB.innerHTML=h;return;}
   if(s.res){const r=s.res,st=stateOf(r,gameMin%1440);iT.textContent=`${r.age<16?'🧒':r.age>=65?'🧓':'🧑'} ${r.name}`;
     let h=row('나이',`${r.age}살`)+row('하는 일',jobText(r));
     if(r.work)h+=row('일터',addrText(r.work));if(r.school)h+=row(r.kind==='baby'?'어린이집':'학교',`${B[r.school.k].n} · ${addrText(r.school)}`);
-    h+=row('사는 곳',`${addrText(r.home)} ${B[r.home.k].n}`)+`<div class="row"><span>지금</span><b id="rNow">${nowText(r)}</b></div>`+row('기분',`${moodFace(r.mood)} ${r.mood}점`);
+    h+=row('사는 곳',`${addrText(r.home)} ${B[r.home.k].n}`)+`<div class="row"><span>지금</span><b id="rNow">${nowText(r)}</b></div>`+row('기분',`${moodFace(r.mood)} ${r.mood}점`)+row('바라는 것',r.wants&&r.wants.length?r.wants.slice(0,2).join(', '):'지금은 다 좋아요');
     h+=`<div class="why">${r.why.map(x=>'· '+x).join('<br>')}</div>`;iB.innerHTML=h;
     iA.innerHTML=(st.T?`<button id="rW" class="${watch===r?'on':''}">👀 따라 보기</button>`:'')+'<button id="rH">🏠 사는 집</button>'+(r.work||r.school?`<button id="rJ">${r.work?'💼 일터':'🏫 학교'}</button>`:'');
     const bw=document.getElementById('rW');if(bw)bw.onclick=()=>{watch=watch===r?null:r;if(watch){follow=false;bFollow.classList.remove('on');}showInfo({res:r});};
@@ -750,7 +823,7 @@ const bar=document.getElementById('bar'),strip=document.getElementById('strip');
 for(const[c,lab]of CATS){const bt=document.createElement('button');bt.textContent=lab;bt.dataset.c=c;bt.onclick=()=>openStrip(c);bar.appendChild(bt);}
 function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';bar.querySelectorAll('button').forEach(b=>b.classList.remove('on'));return;}
   openCat=c;bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));strip.innerHTML='';
-  for(const[k,b]of Object.entries(B)){if(b.cat!==c)continue;const d=document.createElement('div');d.className='cd';d.dataset.k=k;
+  for(const[k,b]of Object.entries(B)){if(b.cat!==c&&b.also!==c)continue;const d=document.createElement('div');d.className='cd';d.dataset.k=k;
     const sub=b.info||[`${b.w}×${b.d}칸`,b.pop?`사는 사람 ${b.pop}`:'',b.job?`일자리 ${b.job}`:'',b.svc?`범위 ${b.svc*20}m`:''].filter(Boolean).join(' · ');
     d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${sub}</small>`;
     d.onclick=()=>{strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
@@ -824,18 +897,24 @@ let gameMin=8*60,speed=1;const DAY_MS=240000;   // 보통 빠르기 : 하루 4�
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
 const clockEl=document.getElementById('clock');let lastNight=null;
 function dayLight(){const h=(gameMin/60)%24;const t=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;   // 0 밤 · 1 낮
-  hemi.intensity=.12+.38*t;amb.intensity=.05+.07*t;sun.intensity=.05+.7*t;scene.background.copy(SKY_N).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
+  // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
+  hemi.intensity=.3+.2*t;hemi.color.setRGB(.72+.28*t,.78+.22*t,1);amb.intensity=.1+.02*t;sun.intensity=.7*t;scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
+  // 달 : 저녁 6시 동쪽에서 떠서 아침 6시 서쪽으로 짐
+  const ma=((h-18+24)%24)/12*Math.PI,up=Math.sin(ma);moon.visible=up>-.05&&t<.9;moonL.intensity=Math.max(0,up)*.45*(1-t);
+  if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
+  moonL.position.set(controls.target.x+Math.cos(ma)*300,controls.target.y+300,controls.target.z-150);moonL.target.position.copy(controls.target);
   const night=t<.35;if(night!==lastNight){lastNight=night;winM.emissive.set(night?'#d9b45a':'#000000');winM.emissiveIntensity=night?.7:0;
+    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');lGlow.visible=night;
     for(const o of built){const bl=o.m&&o.m.userData.bulb;if(bl)bl.material.emissive.set(night?'#ffe9a0':'#000000');}}
   const d=Math.floor(gameMin/1440),date=new Date(2027,0,1+d),hh=Math.floor(h),mm=Math.floor(gameMin%60/10)*10;
   clockEl.textContent=`📅 ${date.getFullYear()}.${date.getMonth()+1}.${date.getDate()} ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}
 
 // ── 20. 저장 ──
 function save(){try{localStorage.setItem('grow_v3',JSON.stringify({b:built.map(o=>[o.k,o.i0,o.j0,o.rot]),
-  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent})),t:Math.round(gameMin)}));}catch(e){}}
+  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent})),t:Math.round(gameMin)}));}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;
   for(const R of s.R){RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
-  for(const[k,id,idx,dir,cw,br]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;roads.set(k,r);}
+  for(const[k,id,idx,dir,cw,br,tn]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;roads.set(k,r);}
   rebuildRoads();for(const[k,i0,j0,rot]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad)addBuilt(k,i0,j0,rot,false);if(s.t)gameMin=s.t;}catch(e){console.warn(e);}}
 
 // ── 21. 시작 ──
@@ -865,7 +944,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
     else if(U.legs){const sw=Math.sin(walkT)*.7;U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.8;U.arms[1].rotation.x=(U.arms[1].userData.hold||0)+sw*.5;U.head.rotation.z=Math.sin(now/600)*.04;}
     let jy2=0;if(U.jump){U.jump+=dt*3;const t=U.jump-1;jy2=Math.sin(Math.min(1,t)*Math.PI)*2;if(t>1)U.jump=0;}
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
-    const base=hr?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
+    const base=hr&&!hr.tn?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=ny+3-controls.target.y;controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
     hero.position.y=ny;}
@@ -886,7 +965,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
 })(last);
 window.__ready=true;
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
-  setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};
+  setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,tunnelProfile,groundAt,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};
 })();
 </script>
 </body>
