@@ -275,6 +275,22 @@ def hub_part(yms, chosen):
     print(f'  건축HUB 저장 : {tot:,}건 · 못 받은 법정동 {len(bad)} · {int(time.time() - t0)}초', flush=True)
     chosen['hub'] = {'src': '건축HUB', 'id': 'HsPmsHubService', 'name': '주택인허가 기본개요', 'rows': tot}
 
+# ───────── 건축HUB 건축인허가 시험 (only=arch) : 주소·칸 이름 확인만 (저장 안 함) ─────────
+def arch_probe(yms, chosen):
+    key = os.environ.get('DATA_GO_KR_KEY', '').strip()
+    if not key: print('DATA_GO_KR_KEY 가 없음'); return
+    for path in ('ArchPmsHubService/getApBasisOulnInfo', 'ArchPmsHubService/getArchPmsBasisOulnInfo', 'ArchPmsHubService/getApBasisOulnInfoV2'):
+        q = urllib.parse.urlencode({'serviceKey': key, 'sigunguCd': '47190', 'bjdongCd': '10100', 'numOfRows': 3, 'pageNo': 1, '_type': 'json'}, safe='%')
+        try: txt = get('https://apis.data.go.kr/1613000/' + path + '?' + q, tries=2)
+        except Exception as e: print(f'[{path}] 실패 :', str(e)[:150]); continue
+        print(f'[{path}] 응답 앞부분 :', txt[:300].replace(key, '***'))
+        try:
+            b = json.loads(txt).get('response', {}).get('body', {}); it = (b.get('items') or {}).get('item') or []
+            if isinstance(it, dict): it = [it]
+            print('   전체', b.get('totalCount'), '건')
+            for r in it[:2]: print('   칸 :', ' / '.join(f'{k}={str(v)[:18]}' for k, v in r.items()))
+        except Exception as e: print('   JSON 아님 :', str(e)[:80])
+
 # ───────── 표 찾기 (only=find) : 새로 넣을 자료가 시군 단위로 나오는지 확인만 (저장 안 함) ─────────
 FIND = [('buyer_home', ['거주지']), ('land_jimok', ['지목']), ('buyer_age', ['연령']), ('land_use', ['용도지역'])]
 def find_part(yms, chosen):
@@ -304,6 +320,7 @@ def main():
     chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
     only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만 · 'extra' 면 나눠 본 토지거래(거주지·지목·연령)만
     if only == 'find': find_part(yms, {}); return
+    if only == 'arch': arch_probe(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
     # 주택 공급(KOSIS 미분양·인허가·착공·준공)과 건축HUB 주택인허가도 매달 같이 받음 (2026-12-15)
     for part in [x for x in (reb_part, extra_part, kosis_part, hub_part) if (only and only in x.__name__.replace('reb', 'rone')) or not only]:
