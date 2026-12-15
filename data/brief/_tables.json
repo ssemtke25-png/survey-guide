@@ -75,6 +75,30 @@
    "id": "T255583137857789",
    "name": "(월) 매입자연령대별 토지매매거래현황",
    "rows": 4992
+  },
+  "unsold": {
+   "src": "KOSIS",
+   "id": "DT_MLTM_2082",
+   "name": "시·군·구별 미분양현황",
+   "rows": 552
+  },
+  "permit": {
+   "src": "KOSIS",
+   "id": "DT_MLTM_1946",
+   "name": "부문별 주택건설 인허가실적(월별 누계)",
+   "rows": 480
+  },
+  "start": {
+   "src": "KOSIS",
+   "id": "DT_MLTM_5386",
+   "name": "주택건설 착공실적(월계)",
+   "rows": 504
+  },
+  "done": {
+   "src": "KOSIS",
+   "id": "DT_MLTM_5372",
+   "name": "주택건설 준공실적(월계)",
+   "rows": 504
   }
  }
 }
