@@ -37,10 +37,16 @@
   #info h3{margin:0;padding:10px 14px;background:#1a2b4c;color:#fff;font-size:17px;display:flex;align-items:center}
   #info h3 span{flex:1}
   #info h3 button{border:0;background:none;color:#fff;font-size:18px;padding:0 4px}
-  #info .bd{padding:10px 14px;line-height:1.7}
+  #info .bd{padding:10px 14px;line-height:1.7;max-height:calc(100vh - 300px);overflow-y:auto}
+  #info .sub{margin-top:8px;font-size:13.5px;color:#1a2b4c;font-weight:bold;border-bottom:2px solid #1a2b4c}
+  #info .ppl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:none;padding:5px 2px;font-size:14.5px}
+  #info .ppl button:hover{background:#eef3fa}
+  #info .ppl small{color:#555;font-size:12.5px}
+  #info .why{font-size:13.5px;color:#444;line-height:1.55;margin-top:4px}
   #info .row{display:flex;justify-content:space-between;border-bottom:1px solid #eef1f5}
   #info .row:last-child{border-bottom:0}
   #info .act{display:flex;gap:6px;padding:0 14px 12px}
+  #info .act button{flex:1 1 auto;white-space:nowrap;font-size:14px;padding:7px 8px}
   #info input{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #1a2b4c;margin:4px 0}
   #info .sug button{font-size:13.5px;padding:4px 8px;margin:3px 4px 0 0}
   .warn{color:#d6202b;font-weight:bold}
@@ -57,8 +63,9 @@
   .card img{width:160px;height:160px;display:block;margin:0 auto}.card b{display:block;font-size:19px;color:#1a2b4c}.card span{font-size:13.5px;color:#444;line-height:1.5}
   #joy{position:fixed;left:18px;bottom:110px;width:120px;height:120px;border-radius:50%;background:rgba(26,43,76,.15);border:2px solid rgba(26,43,76,.35);z-index:3;touch-action:none}
   #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(26,43,76,.6)}
+  @media (max-width:1200px){#top h1{display:none}#top{gap:9px}#top button{padding:6px 9px;font-size:14px}}
   @media (max-width:760px){#top{flex-wrap:wrap}#top h1{display:none}.stat,#clock{font-size:13px}.stat b{font-size:14px}#bar button{font-size:13px;padding:8px 8px}.cd{width:96px}.cd i{font-size:24px}
-    #info{left:8px;right:8px;width:auto;top:auto;bottom:118px}.card{width:104px;padding:6px}.card img{width:90px;height:90px}.card span{display:none}}
+    #info{left:8px;right:8px;width:auto;top:auto;bottom:118px}#info .bd{max-height:38vh}.card{width:104px;padding:6px}.card img{width:90px;height:90px}.card span{display:none}}
   @media (hover:hover) and (pointer:fine){#joy{display:none}}
 </style>
 </head>
@@ -67,7 +74,8 @@
 <div id="top">
   <h1>도청신도시 꾸미기</h1>
   <span class="stat">👪 <b id="sPop">0</b>명</span>
-  <span class="stat">💼 <b id="sJob">0</b> 일자리</span>
+  <span class="stat">💼 <b id="sJob">0</b> 일자리 <small id="sVac"></small></span>
+  <span class="stat">🚶 거리 <b id="sWalk">0</b>명</span>
   <span class="stat">🙂 만족도 <b id="sHap">-</b></span>
   <span id="clock"></span>
   <span id="speed"><button data-s="0">⏸</button><button data-s="1" class="on">▶</button><button data-s="4">▶▶</button></span>
@@ -85,7 +93,7 @@
 <div id="tools"><button id="bUndo" disabled title="마지막으로 허문 것 되돌리기">↶</button><button id="bDig">🚜 허물기</button></div>
 <div id="mode"><span id="mName"></span><button id="mRot">⟳ 돌리기</button><button id="mOk">✓ 놓기</button><button id="mNo">✕ 그만</button></div>
 <div id="info"><h3><span id="iT"></span><button id="iX">✕</button></h3><div class="bd" id="iB"></div><div class="act" id="iA"></div></div>
-<div id="foot">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 지형 : Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 : © OpenStreetMap 기여자 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</div>
+<div id="foot">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 지형 : Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 : © OpenStreetMap 기여자 · 주민 누르면 정보 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</div>
 
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
@@ -352,6 +360,7 @@ function roadY(i,j,x,z){const r=roads.get(key(i,j));if(r&&r.br)return r.br;retur
 function cellBridge(i,j){return isWater(cx(i),cz(j))||isWater(cx(i)-.8,cz(j))||isWater(cx(i)+.8,cz(j))||isWater(cx(i),cz(j)-.8)||isWater(cx(i),cz(j)+.8);}
 function rebuildRoads(){
   while(roadGroup.children.length){const m=roadGroup.children.pop();m.geometry&&m.geometry.dispose();}
+  indexRoads();
   if(!roads.size){refreshAll();return;}
   const P=[],C=[],I=[];let n=0;
   for(const[k,r]of roads){const[i,j]=k.split(',').map(Number),t=RR[r.id]?RR[r.id].type:'street',c=r.br?ROADCOL.bridge:ROADCOL[t];
@@ -431,7 +440,7 @@ function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
 const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
-function addBuilt(k,i0,j0,rot,anim=true){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1};g.traverse(x=>x.userData.bld=o);
+function addBuilt(k,i0,j0,rot,anim=true){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1,uid:++uidN};g.traverse(x=>x.userData.bld=o);
   if(anim)g.scale.setScalar(.01);if(m.userData.bulb&&lastNight)m.userData.bulb.material.emissive.set('#ffe9a0');scene.add(g);built.push(o);for(const[i,j]of cellsOf(k,i0,j0,rot))occ.set(key(i,j),o);refreshAll();return o;}
 function removeBuilt(o){const ix=built.indexOf(o);if(ix<0)return;built.splice(ix,1);for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))if(occ.get(key(i,j))===o)occ.delete(key(i,j));refreshAll();}
 
@@ -462,7 +471,155 @@ function refreshAll(){
   HAP=hw?Math.round(hs/hw):null;
   document.getElementById('sPop').textContent=POP.toLocaleString();document.getElementById('sJob').textContent=JOB.toLocaleString();
   document.getElementById('sHap').textContent=HAP==null?'-':HAP+'점';
-  if(sel)showInfo(sel);save();}
+  townDirty=true;if(sel&&!sel.res)showInfo(sel);save();}
+
+// ════════════════════════════════════════════════════════════════
+//  11-2. 주민 : 집마다 늘 같은 식구 → 일터·학교 정하기 → 하루 일정대로 길 따라 오감
+//   (집·길이 바뀌면 다시 짬 · 저장하지 않고 건물 자리로 매번 똑같이 만들어짐)
+// ════════════════════════════════════════════════════════════════
+const SUR='김이박최정강조윤장임한오서신권황안송류홍전고문손양배백허남노'.split('');
+const GN1='민서지하준도윤예수현우연은채시유주원진아태성다소'.split(''),GN2='준연우서윤호아진민은현빈율원희수영린결훈혁'.split('');
+function rng(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function hashStr(t){let h=2166136261;for(let n=0;n<t.length;n++){h^=t.charCodeAt(n);h=Math.imul(h,16777619);}return h>>>0;}
+const pickR=(R,a)=>a[Math.floor(R()*a.length)];
+// 일터별 하는 일 : 첫 줄은 대표 1명, 나머지는 비율대로 나눔
+const ROLES={conv:[['점장'],['점원',1]],cafe:[['사장'],['바리스타',1]],rest:[['사장'],['요리사',1],['종업원',1]],pharm:[['대표 약사'],['약사',1],['직원',1]],
+  mall:[['건물 관리인'],['가게 주인',2],['점원',3],['미용사',1]],market:[['상인회장'],['상인',4],['점원',2],['배달원',1]],
+  admin:[['동장'],['주무관',4],['사회복지사',2],['민원 안내',1]],police:[['서장'],['경찰관',5],['행정 직원',1]],fire:[['서장'],['소방관',4],['구급대원',2],['행정 직원',1]],
+  clinic:[['보건소장'],['의사',1],['간호사',3],['행정 직원',1]],post:[['국장'],['집배원',3],['창구 직원',2]],addr:[['안내소장'],['안내원',1]],
+  daycare:[['원장'],['보육교사',4],['조리사',1]],elem:[['교장'],['교사',12],['행정실 직원',2],['급식 조리사',2],['돌봄 전담사',1],['배움터 지킴이',.5]],
+  middle:[['교장'],['교사',13],['행정실 직원',2],['급식 조리사',2],['배움터 지킴이',.5]]};
+function rolesFor(k){const n=B[k].job,L=ROLES[k];if(!L)return Array(n).fill('직원');const rest=L.slice(1),tw=rest.reduce((a,x)=>a+x[1],0);
+  const want=rest.map(x=>x[1]/tw*(n-1)),fl=want.map(Math.floor);let left=n-1-fl.reduce((a,b)=>a+b,0);
+  const ord=want.map((c,i)=>[c-fl[i],i]).sort((a,b)=>b[0]-a[0]);for(let q=0;q<left;q++)fl[ord[q%ord.length][1]]++;
+  const items=[];rest.forEach((x,i)=>{for(let q=0;q<fl[i];q++)items.push([(q+.5)/fl[i],x[0]]);});items.sort((a,b)=>a[0]-b[0]);   // 반만 차도 골고루
+  return [L[0][0],...items.map(x=>x[1])];}
+// 길 칸 번호 · 이웃 · 거리판(목적지에서 몇 칸) · 길 찾기
+let RI=new Map(),RC=[],NB=[];const FIELD=new Map(),PATH=new Map(),POLY=new Map();
+function indexRoads(){RI=new Map();RC=[];for(const k of roads.keys()){RI.set(k,RC.length);RC.push(k.split(',').map(Number));}
+  NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));FIELD.clear();PATH.clear();POLY.clear();townDirty=true;}
+function fieldFor(c){let f=FIELD.get(c);if(f)return f;f=new Int32Array(RC.length).fill(-1);const q=new Int32Array(RC.length);let h=0,t=0;f[c]=0;q[t++]=c;
+  while(h<t){const a=q[h++];for(const b of NB[a])if(f[b]<0){f[b]=f[a]+1;q[t++]=b;}}FIELD.set(c,f);return f;}
+function onRoad(x,z){return roads.has(key(...cellOf(x,z)));}
+function clearLine(a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.5);for(let s=1;s<n;s++){const t=s/n;if(!onRoad(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false;}return true;}
+function pathBetween(a,b){const k=a+'>'+b;let p=PATH.get(k);if(p!==undefined)return p;const f=fieldFor(b);if(f[a]<0){PATH.set(k,null);return null;}
+  const cs=[a];let c=a;while(f[c]>0){for(const n of NB[c])if(f[n]===f[c]-1){c=n;break;}cs.push(c);}
+  const pts=cs.map(n=>[cx(RC[n][0]),cz(RC[n][1])]),out=[pts[0]];let s=0;   // 곧게 펴기 (길 칸 위로만)
+  while(s<pts.length-1){let e=s+1;while(e+1<pts.length&&clearLine(pts[s],pts[e+1]))e++;out.push(pts[e]);s=e;}
+  PATH.set(k,out);return out;}
+const surfY=(x,z)=>{const r=roads.get(key(...cellOf(x,z)));return r?(r.br?r.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14):groundAt(x,z);};
+const d2=(a,b)=>(a.g.position.x-b.g.position.x)**2+(a.g.position.z-b.g.position.z)**2;
+function doorOf(o){o.door=null;if(!o.road||B[o.k].deco)return;
+  for(const[i,j]of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const n=RI.get(key(i,j));if(n===undefined)continue;
+    const x=cx(i),z=cz(j),dx=o.g.position.x-x,dz=o.g.position.z-z,l=Math.hypot(dx,dz)||1;o.door=n;o.doorPt=[x+dx/l*CS*.55,z+dz/l*CS*.55];return;}}
+const reach=(h,o)=>h.door!=null&&o.door!=null&&fieldFor(o.door)[h.door]>=0;
+function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined)return p;let cs;
+  if(B[b.k].pop&&!B[a.k].pop){const q=pathBetween(b.door,a.door);cs=q&&q.slice().reverse();}else cs=pathBetween(a.door,b.door);   // 집으로 = 거꾸로
+  if(!cs){POLY.set(k,null);return null;}
+  const pts=[a.doorPt,...cs,b.doorPt],cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));
+  p={pts,cum,len:cum[cum.length-1]};POLY.set(k,p);return p;}
+
+let RES=[],RES_ID=new Map(),WORKS=[],townDirty=true,planOf=-1,uidN=0,watch=null;
+const SHIRT=['#e65a5a','#f2a33a','#f2d03a','#5bbf6a','#3a9ad9','#7a6ad9','#e67ab0','#ffffff','#4a5568','#2fb3a8'],PANTS=['#2b3d66','#3b3b3b','#5a4632','#6b7a99','#1f1f1f'],HAIR=['#1f1a16','#3a2a20','#5a3a22'];
+// 한 집 식구 : 단독·한옥은 한 가족, 빌라·아파트는 여러 가구
+function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[];let left=b.pop,hh=0;
+  while(left>0){const n=b.pop<=4?left:Math.min(left,[1,2,2,3,3,4,4,4][Math.floor(R()*8)]);left-=n;hh++;const sur=pickR(R,SUR),ages=[];
+    if(n===1)ages.push(R()<.65?22+R()*14:65+R()*17);
+    else if(n===2){const t=R();if(t<.45){const a=26+R()*14;ages.push(a,a-3+R()*6);}else if(t<.85){const a=62+R()*16;ages.push(a,a-3+R()*6);}else{const a=32+R()*10;ages.push(a,1+R()*Math.min(15,a-27));}}
+    else{const a=30+R()*16;ages.push(a,a-3+R()*6);const kids=n-2-(n===4&&R()<.2?1:0);for(let q=0;q<kids;q++)ages.push(1+R()*Math.min(14,a-27));if(ages.length<n)ages.push(66+R()*14);}
+    const smallKid=ages.some(a=>a<6);
+    ages.forEach((a0,q)=>{const age=Math.round(a0),id=`${h.k}@${h.i0},${h.j0}#${P.length}`;
+      const kind=age<6?'baby':age<13?'elem':age<16?'middle':age>=65?'old':(q===1&&smallKid&&R()<.35)?'care':'work';
+      P.push({id,name:(q===0||age<20?sur:pickR(R,SUR))+pickR(R,GN1)+pickR(R,GN2),age,kind,home:h,hh,R:R(),
+        sp:kind==='old'?.75:age<16?.85:.95,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.5:age<13?.62:age<16?.74:.85});});}
+  return P;}
+function buildTown(){townDirty=false;POLY.clear();planOf=-1;
+  for(const o of built)doorOf(o);
+  const homes=built.filter(o=>B[o.k].pop&&o.door!=null),dest=built.filter(o=>!B[o.k].pop&&!B[o.k].deco&&o.door!=null);
+  WORKS=dest.filter(o=>B[o.k].job);for(const o of built){o.staff=null;o.pupils=0;o.people=null;}
+  for(const o of WORKS){o.roles=rolesFor(o.k);o.staff=[];}
+  RES=[];RES_ID=new Map();
+  for(const h of homes){const near=f=>dest.filter(o=>f(o)&&reach(h,o)).sort((a,b)=>d2(h,a)-d2(h,b));
+    h.near={fun:near(o=>B[o.k].cat==='fun'),shop:near(o=>B[o.k].cat==='shop'),admin:near(o=>o.k==='admin'),daycare:near(o=>o.k==='daycare'),elem:near(o=>o.k==='elem'),middle:near(o=>o.k==='middle')};
+    h.people=makePeople(h);for(const r of h.people){RES.push(r);RES_ID.set(r.id,r);}}
+  // 일자리 : 길로 갈 수 있는 가장 가까운 빈자리
+  const order=RES.slice().sort((a,b)=>hashStr(a.id+'j')-hashStr(b.id+'j'));   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
+  for(const r of order){
+    if(r.kind==='work'){let best=null,bd=1e18;for(const w of WORKS){if(w.staff.length>=B[w.k].job)continue;const d=d2(r.home,w);if(d<bd&&reach(r.home,w)){bd=d;best=w;}}
+      if(best){r.work=best;r.role=best.roles[best.staff.length];best.staff.push(r);}}
+    if(r.kind==='baby'||r.kind==='elem'||r.kind==='middle'){const s=r.home.near[r.kind==='baby'?'daycare':r.kind][0];if(s&&(r.kind!=='baby'||r.age>=1)){r.school=s;s.pupils++;}}}
+  // 기분 : 집 만족도 ± 내 사정
+  let vac=0,seek=0;for(const w of WORKS)vac+=B[w.k].job-w.staff.length;
+  const vf=Math.min(1,320/Math.max(1,RES.length));
+  for(const r of RES){let m=r.home.hap||50;const why=[],g=r.home.got||[];
+    if(r.kind==='work'){if(r.work){m+=5;why.push('일이 있어 든든해요');const p=polyFor(r.home,r.work);if(p&&p.len>120){m-=6;why.push('일터가 좀 멀어요');}}else{seek++;m-=12;why.push('일자리를 찾고 있어요');}}
+    if(r.kind==='elem'||r.kind==='middle'){if(r.school)why.push('학교에 걸어서 다녀요');else{m-=8;why.push('다닐 학교가 없어요');}}
+    if(r.kind==='baby'&&!r.school&&r.age>=1)why.push('가까운 어린이집이 있으면 좋겠어요');
+    why.push(g.includes('쉼터')?'공원이 가까워 좋아요':'근처에 공원이 있으면 좋겠어요');
+    if(g.includes('치안'))why.push('경찰서가 가까워 든든해요');if(g.includes('보건'))why.push('보건소가 가까워요');
+    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;}
+  document.getElementById('sVac').textContent=WORKS.length||seek?`(빈자리 ${vac}${seek?` · 일 찾는 ${seek}명`:''})`:'';
+  // 고른 것 다시 잇기
+  if(sel&&sel.res){const nr=RES_ID.get(sel.res.id);if(nr)showInfo({res:nr});else closeInfo();}else if(sel)showInfo(sel);
+  if(watch)watch=RES_ID.get(watch.id)||null;}
+// 하루 일정 (그날 처음 한 번 짬) : 평일 출근·등교, 주말·쉬는 사람은 나들이·산책
+function planDay(d){planOf=d;const dow=new Date(2027,0,1+d).getDay(),we=dow===0||dow===6;
+  for(const r of RES){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
+    const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
+    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const p=polyFor(at,to);if(!p)return;
+      const dur=Math.min(75,Math.max(3,p.len/r.sp));if(t+dur>1439)return;T.push({t,dur,p,to,why});end=t+dur;at=to;};
+    const out=(t,why)=>{const to=R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,why);go(0,h,'집으로',50+R()*70);};
+    if(!we&&r.kind==='work'&&r.work){go(7*60+R()*100,r.work,'출근');
+      if(R()<.35){go(17*60+R()*90,R()<.5?one(nr.shop):one(nr.fun),'들르기');go(0,h,'퇴근',40+R()*50);}else go(17*60+R()*150,h,'퇴근');}
+    else if(!we&&(r.kind==='elem'||r.kind==='middle')&&r.school){go(7*60+40+R()*40,r.school,'등교');const o2=(r.kind==='elem'?13*60+40:15*60+20)+R()*80;
+      if(R()<.4&&nr.fun.length){go(o2,one(nr.fun),'놀러');go(0,h,'집으로',50+R()*60);}else go(o2,h,'하교');}
+    else if(!we&&r.kind==='baby'&&r.school){go(8*60+30+R()*50,r.school,'어린이집 가기');go(16*60+R()*80,h,'집으로');}
+    else if(r.age>=3){if(r.kind==='work'&&!r.work&&!we&&nr.admin.length&&R()<.4){go(9*60+30+R()*60,nr.admin[0],'일자리 알아보기');go(0,h,'집으로',40+R()*40);}
+      if(R()<.7)out(10*60+R()*120,we?'나들이':'산책');if(R()<.5)out(15*60+R()*100,'산책');}
+    if(r.age>=20&&R()<.12){go(20*60+R()*80,one(nr.shop),'잠깐 들르기');go(0,h,'집으로',15+R()*25);}
+    r.trips=T;}}
+function stateOf(r,m){let place=r.home;for(const T of r.trips||[]){if(m<T.t)break;if(m<T.t+T.dur)return{T,f:(m-T.t)/T.dur};place=T.to;}return{place};}
+const placeName=(r,o)=>o===r.home?'집':B[o.k].n;
+function jobText(r){const s=r.school;switch(r.kind){
+  case 'work':return r.work?`${r.role} · ${B[r.work.k].n}`:'일자리 찾는 중';case 'care':return '집안일 · 아이 돌보기';case 'old':return '은퇴';
+  case 'baby':return s?'어린이집 다님':r.age<1?'아기':'집에서 놀아요';case 'elem':return s?'초등학생':'초등학생 (다닐 학교 없음)';case 'middle':return s?'중학생':'중학생 (다닐 학교 없음)';}}
+function nowText(r){const s=stateOf(r,gameMin%1440),h=(gameMin/60)%24;
+  if(s.T)return `${placeName(r,s.T.to)} 쪽으로 가는 중 (${s.T.why})`;const p=s.place;
+  if(p===r.home)return h<6||h>=22?'집에서 자는 중':'집에 있어요';if(p===r.work)return `${B[p.k].n}에서 일하는 중`;
+  if(p===r.school)return r.kind==='baby'?'어린이집에서 노는 중':'학교에서 공부하는 중';
+  const c=B[p.k].cat;return c==='fun'?`${B[p.k].n}에서 쉬는 중`:c==='shop'?`${B[p.k].n}에 들른 중`:`${B[p.k].n}에 가 있어요`;}
+const moodFace=m=>m>=80?'😄':m>=65?'🙂':m>=50?'😐':'😟';
+const addrText=o=>{const ad=addressOf(o);return ad?`${ad.name} ${ad.no}`:'주소 없음';};
+
+// 걷는 주민 그림 (한 번에 그리기 · 화면엔 일부만)
+const MAXW=240,wMat=()=>new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8});
+const wLeg=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,.55,.22).translate(0,-.275,0),wMat(),MAXW*2),
+  wBody=new THREE.InstancedMesh(new THREE.CylinderGeometry(.27,.33,.7,8).translate(0,.35,0),wMat(),MAXW),
+  wHead=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,12,9),new THREE.MeshStandardMaterial({color:'#f6d2b4',roughness:.8}),MAXW),
+  wHair=new THREE.InstancedMesh(new THREE.SphereGeometry(.385,12,6,0,Math.PI*2,0,Math.PI*.5),wMat(),MAXW);
+for(const m of[wLeg,wBody,wHead,wHair]){for(let n=0;n<m.instanceMatrix.count;n++)m.setColorAt(n,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}   // 색 칸을 먼저 만들어야 색이 입혀짐
+const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:'#f2c400',depthTest:false}));mark.rotation.x=Math.PI;mark.renderOrder=10;mark.visible=false;scene.add(mark);
+const drawn=[],_m=new THREE.Matrix4(),_r=new THREE.Matrix4(),_p=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
+function part(mesh,n,lx,ly,lz,rx){_p.makeRotationX(rx||0);_p.setPosition(lx,ly,lz);_m.multiplyMatrices(_r,_p);mesh.setMatrixAt(n,_m);}
+let walkN=-1;
+function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;
+  if(townDirty)buildTown();if(planOf!==day)planDay(day);
+  const sr=sel&&sel.res;let on=0,nd=0;drawn.length=0;mark.visible=false;
+  for(const r of RES){const s=stateOf(r,md);if(!s.T)continue;on++;if(r!==sr&&(nd>=MAXW-1||!r.vis))continue;
+    const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
+    const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
+    const off=.5*Math.min(1,dist/1.5,(p.len-dist)/1.5),x=a[0]+(b[0]-a[0])*u-dz*off,z=a[1]+(b[1]-a[1])*u+dx*off,y=surfY(x,z),sw=Math.sin(dist*5)*.6;
+    _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
+    part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
+    wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
+    drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.6+Math.sin(now/250)*.15,z);mark.visible=true;}nd++;}
+  wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;
+  for(const m of[wLeg,wBody,wHead,wHair]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  if(on!==walkN){walkN=on;document.getElementById('sWalk').textContent=on.toLocaleString();}}
+function pickWalker(px2,py){let best=null,bd=26;for(const w of drawn){v3.set(w.x,w.y+1.2*w.r.sc,w.z).project(camera);if(v3.z>1)continue;
+  const d=Math.hypot((v3.x+1)/2*innerWidth-px2,(1-v3.y)/2*innerHeight-py);if(d<bd){bd=d;best=w.r;}}return best;}
+function lookAtPos(x,y,z){follow=false;bFollow.classList.remove('on');const off=camera.position.clone().sub(controls.target);if(off.length()>60)off.setLength(60);
+  controls.target.set(x,y+2,z);camera.position.copy(controls.target).add(off);}
 
 // ════════════════════════════════════════════════════════════════
 //  12. 격자 · 미리 보기
@@ -542,7 +699,7 @@ bUndo.onclick=()=>{const u=undo.pop();if(!u)return;
 //  15. 정보창
 // ════════════════════════════════════════════════════════════════
 let sel=null;const info=document.getElementById('info'),iT=document.getElementById('iT'),iB=document.getElementById('iB'),iA=document.getElementById('iA');
-function closeInfo(){sel=null;info.style.display='none';ring.visible=false;}
+function closeInfo(){sel=null;watch=null;info.style.display='none';ring.visible=false;mark.visible=false;}
 document.getElementById('iX').onclick=closeInfo;
 const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
 function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';
@@ -559,13 +716,30 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';
     document.getElementById('nmOk').onclick=()=>{const v=document.getElementById('nm').value.trim();R.name=v;rebuildRoads();toast(v?`「${v}」 명판 세움!`:'이름을 지웠어요');showInfo({roadId:R.id});};
     document.getElementById('cwBtn').onclick=()=>{closeInfo();stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');};
     showRing(0,0,0);return;}
+  if(s.res){const r=s.res,st=stateOf(r,gameMin%1440);iT.textContent=`${r.age<16?'🧒':r.age>=65?'🧓':'🧑'} ${r.name}`;
+    let h=row('나이',`${r.age}살`)+row('하는 일',jobText(r));
+    if(r.work)h+=row('일터',addrText(r.work));if(r.school)h+=row(r.kind==='baby'?'어린이집':'학교',`${B[r.school.k].n} · ${addrText(r.school)}`);
+    h+=row('사는 곳',`${addrText(r.home)} ${B[r.home.k].n}`)+`<div class="row"><span>지금</span><b id="rNow">${nowText(r)}</b></div>`+row('기분',`${moodFace(r.mood)} ${r.mood}점`);
+    h+=`<div class="why">${r.why.map(x=>'· '+x).join('<br>')}</div>`;iB.innerHTML=h;
+    iA.innerHTML=(st.T?`<button id="rW" class="${watch===r?'on':''}">👀 따라 보기</button>`:'')+'<button id="rH">🏠 사는 집</button>'+(r.work||r.school?`<button id="rJ">${r.work?'💼 일터':'🏫 학교'}</button>`:'');
+    const bw=document.getElementById('rW');if(bw)bw.onclick=()=>{watch=watch===r?null:r;if(watch){follow=false;bFollow.classList.remove('on');}showInfo({res:r});};
+    document.getElementById('rH').onclick=()=>{const o=r.home;showInfo(o);lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);};
+    const bj=document.getElementById('rJ');if(bj)bj.onclick=()=>{const o=r.work||r.school;showInfo(o);lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);};
+    showRing(0,0,0);return;}
   const o=s,b=B[o.k];iT.textContent=`${b.ic} ${b.n}`;let h='';
   const ad=addressOf(o);h+=row('주소',ad?`${ad.name} ${ad.no}`:'—');
   if(!b.deco&&!o.road)h+=`<div class="warn">길이 없어요 · 길에 붙여 주세요</div>`;
   if(b.pop)h+=row('사는 사람',o.road?`${b.pop}명`:'0명 (길이 없어 비어 있음)')+row('만족도',o.road?`${o.hap}점`:'-')+(o.road&&o.got&&o.got.length?row('누리는 서비스',o.got.join('·')):'');
-  if(b.job)h+=row('일자리',o.road?`${b.job}개`:'0개 (길이 없어 문 닫음)');
+  if(b.job)h+=row('일자리',o.road?`${b.job}개`+(o.staff?` (채움 ${o.staff.length} · 빈자리 ${b.job-o.staff.length})`:''):'0개 (길이 없어 문 닫음)');
   if(b.svc)h+=row('서비스 범위',`반경 ${b.svc*20}m`)+row('종류',SVC_KIND[o.k]);
-  iB.innerHTML=h;iA.innerHTML='<button id="mv">옮기기</button><button id="rm">🚜 허물기</button>';
+  if(o.pupils)h+=row(o.k==='daycare'?'다니는 아이':'다니는 학생',`${o.pupils}명`);
+  const ppl=(t,L,f)=>`<div class="sub">${t}</div><div class="ppl">`+L.slice(0,40).map(r=>`<button data-id="${r.id}">${r.name} <small>${r.age}살 · ${f(r)}</small></button>`).join('')+(L.length>40?`<small>…외 ${L.length-40}명</small>`:'')+'</div>';
+  if(o.people&&o.people.length)h+=ppl('사는 사람들 (누르면 정보)',o.people,r=>r.kind==='work'&&r.work?r.role:jobText(r).split(' · ')[0]);
+  if(o.staff&&o.roles){const cnt={};o.roles.forEach((x,n)=>{cnt[x]=cnt[x]||[0,0];cnt[x][1]++;if(n<o.staff.length)cnt[x][0]++;});
+    h+=`<div class="sub">하는 일 (채움 / 자리)</div>`+Object.entries(cnt).map(([x,[f,t]])=>row(x,`${f} / ${t}`)).join('');
+    if(o.staff.length)h+=ppl('일하는 사람들',o.staff,r=>r.role);}
+  iB.innerHTML=h;iB.querySelectorAll('.ppl button').forEach(bt=>bt.onclick=()=>{const r=RES_ID.get(bt.dataset.id);if(r)showInfo({res:r});});
+  iA.innerHTML='<button id="mv">옮기기</button><button id="rm">🚜 허물기</button>';
   document.getElementById('mv').onclick=()=>moveBuilt(o);document.getElementById('rm').onclick=()=>demolish(o);
   showRing(o.g.position.x,o.g.position.z,b.svc);}
 
@@ -594,9 +768,9 @@ const controls=new THREE.OrbitControls(camera,canvas);
 controls.enableDamping=true;controls.dampingFactor=.12;controls.enablePan=true;controls.screenSpacePanning=false;controls.panSpeed=1.2;
 controls.enableZoom=false;controls.maxPolarAngle=Math.PI*.47;controls.minDistance=5;controls.maxDistance=2000;
 controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
-bFollow.onclick=()=>{follow=!follow;bFollow.classList.toggle('on',follow);if(follow&&hero){const off=camera.position.clone().sub(controls.target);controls.target.set(hero.position.x,hero.position.y+3,hero.position.z);off.setLength(Math.min(off.length(),40));camera.position.copy(controls.target).add(off);}};
+bFollow.onclick=()=>{watch=null;follow=!follow;bFollow.classList.toggle('on',follow);if(follow&&hero){const off=camera.position.clone().sub(controls.target);controls.target.set(hero.position.x,hero.position.y+3,hero.position.z);off.setLength(Math.min(off.length(),40));camera.position.copy(controls.target).add(off);}};
 let panStart=null;controls.addEventListener('start',()=>{panStart=controls.target.clone();});
-controls.addEventListener('end',()=>{if(panStart&&follow&&panStart.distanceTo(controls.target)>.5){follow=false;bFollow.classList.remove('on');}panStart=null;});
+controls.addEventListener('end',()=>{if(panStart&&panStart.distanceTo(controls.target)>.5){if(follow){follow=false;bFollow.classList.remove('on');}if(watch){watch=null;if(sel&&sel.res)showInfo(sel);}}panStart=null;});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function groundHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const o=ray.ray.origin,dr=ray.ray.direction,p=new THREE.Vector3();let prev=0;
   for(let t=1;t<5000;t+=t<200?1:4){p.copy(o).addScaledVector(dr,t);if(Math.abs(p.x)>HX||Math.abs(p.z)>HZ){if(t>50&&prev)break;continue;}
@@ -626,6 +800,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
     // 같은 줄(길 폭 전체)에 칠하기
     const v=!r.cw;for(const r2 of roads.values())if(r2.id===r.id&&r2.idx===r.idx)r2.cw=v;
     rebuildRoads();return;}
+  const wk=pickWalker(e.clientX,e.clientY);if(wk){showInfo({res:wk});return;}
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}
   const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));if(r){showInfo({roadId:r.id});return;}}
   closeInfo();});
@@ -672,13 +847,13 @@ const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){ret
 if(savedHero&&CH[savedHero])choose(savedHero);else document.getElementById('pick').style.display='flex';
 document.getElementById('toast').style.display='none';
 {const h=hero?hero.position:new THREE.Vector3(dX+12,groundAt(dX+12,dZ+64),dZ+64);controls.target.set(h.x,h.y+3,h.z);camera.position.set(h.x+4,h.y+18,h.z+30);}
-const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0;
+const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0,infoT=0;
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
   gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();saveT+=dt;if(saveT>10){saveT=0;save();}
   if(hero){let f=0,s=0;
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;f-=jy;s+=jx;
     const mv=Math.min(1,Math.hypot(f,s));
-    if(mv>.05){if(!follow){follow=true;bFollow.classList.add('on');}
+    if(mv>.05){watch=null;if(!follow){follow=true;bFollow.classList.add('on');}
       const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x);
       const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?24:13)*mv*dt;
       const nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));
@@ -699,13 +874,19 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
   if(ghost)ghost.g.position.y=ghost.y0+1.1+Math.sin(now/300)*.3;
   for(const b of built)if(b.t<1){b.t=Math.min(1,b.t+dt*2.5);const e=1-Math.pow(1-b.t,3);b.g.scale.setScalar(e*(b.t<1?1+.08*Math.sin(b.t*Math.PI):1));}
   for(let n=dying.length-1;n>=0;n--){const o=dying[n];o.dead+=dt*1.6;const t=Math.min(1,o.dead);o.g.scale.y=Math.max(.02,1-t);o.g.rotation.z=Math.sin(t*20)*.05*(1-t);o.g.position.y-=dt*.6;if(t>=1){scene.remove(o.g);dying.splice(n,1);}}
+  drawWalkers(now);
+  if(watch){const w=drawn.find(d=>d.r===watch);
+    if(w){const dx=w.x-controls.target.x,dy=w.y+2-controls.target.y,dz=w.z-controls.target.z;controls.target.x+=dx;controls.target.y+=dy;controls.target.z+=dz;camera.position.x+=dx;camera.position.y+=dy;camera.position.z+=dz;}
+    else{toast(`${watch.name} : ${nowText(watch)}`);watch=null;}}
+  infoT+=dt;if(sel&&sel.res&&infoT>.5){infoT=0;const r=sel.res,onS=!!stateOf(r,gameMin%1440).T,e=document.getElementById('rNow');   // 지금 한 줄만 바꿈 (단추 누르는 중 안 깨지게)
+    if(!e||onS!==!!document.getElementById('rW'))showInfo(sel);else e.textContent=nowText(r);}
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
   controls.update();renderer.render(scene,camera);
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1)?'block':'none';
 })(last);
 window.__ready=true;
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
-  setTime:m=>{gameMin=m;},key,stopAll,scene};
+  setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};
 })();
 </script>
 </body>
