@@ -32,7 +32,8 @@ def get(url, tries=5):
                 with urllib.request.urlopen(req, timeout=90) as r: return r.read().decode('utf-8', 'replace')
             except Exception as e: last = e
         time.sleep(2 + 4 * t)
-    raise RuntimeError(f'받기 실패 {url[:120]} : {last}')
+    safe = re.sub(r'(serviceKey|apiKey|KEY|key)=[^&]+', r'\1=***', url)   # 로그에 인증키가 남지 않게
+    raise RuntimeError(f'받기 실패 {safe[:120]} : {last}')
 
 # ───────── R-ONE ─────────
 REB = 'https://www.reb.or.kr/r-one/openapi/'
@@ -279,17 +280,19 @@ def hub_part(yms, chosen):
 def arch_probe(yms, chosen):
     key = os.environ.get('DATA_GO_KR_KEY', '').strip()
     if not key: print('DATA_GO_KR_KEY 가 없음'); return
-    for path in ('ArchPmsHubService/getApBasisOulnInfo', 'ArchPmsHubService/getArchPmsBasisOulnInfo', 'ArchPmsHubService/getApBasisOulnInfoV2'):
-        q = urllib.parse.urlencode({'serviceKey': key, 'sigunguCd': '47190', 'bjdongCd': '10100', 'numOfRows': 3, 'pageNo': 1, '_type': 'json'}, safe='%')
-        try: txt = get('https://apis.data.go.kr/1613000/' + path + '?' + q, tries=2)
-        except Exception as e: print(f'[{path}] 실패 :', str(e)[:150]); continue
-        print(f'[{path}] 응답 앞부분 :', txt[:300].replace(key, '***'))
+    U = 'https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo'
+    for lab, p in [('기본 1000줄', {'numOfRows': 1000}), ('날짜 거르기 startDate·endDate', {'numOfRows': 10, 'startDate': '20260101', 'endDate': '20261130'}),
+                   ('날짜 거르기 2', {'numOfRows': 10, 'stDate': '20260101', 'edDate': '20261130'})]:
+        q = urllib.parse.urlencode(dict({'serviceKey': key, 'sigunguCd': '47190', 'bjdongCd': '10100', 'pageNo': 1, '_type': 'json'}, **p), safe='%')
+        t0 = time.time()
+        try: txt = get(U + '?' + q, tries=2)
+        except Exception as e: print(f'[{lab}] 실패 :', str(e)[:150]); continue
         try:
             b = json.loads(txt).get('response', {}).get('body', {}); it = (b.get('items') or {}).get('item') or []
             if isinstance(it, dict): it = [it]
-            print('   전체', b.get('totalCount'), '건')
-            for r in it[:2]: print('   칸 :', ' / '.join(f'{k}={str(v)[:18]}' for k, v in r.items()))
-        except Exception as e: print('   JSON 아님 :', str(e)[:80])
+            ds = sorted(r.get('archPmsDay') or '' for r in it)
+            print(f'[{lab}] 전체 {b.get("totalCount")}건 · 이번에 {len(it)}줄 · {time.time() - t0:.1f}초 · 허가일 {ds[0] if ds else "-"} ~ {ds[-1] if ds else "-"}')
+        except Exception as e: print(f'[{lab}] JSON 아님 :', txt[:200])
 
 # ───────── 표 찾기 (only=find) : 새로 넣을 자료가 시군 단위로 나오는지 확인만 (저장 안 함) ─────────
 FIND = [('buyer_home', ['거주지']), ('land_jimok', ['지목']), ('buyer_age', ['연령']), ('land_use', ['용도지역'])]
