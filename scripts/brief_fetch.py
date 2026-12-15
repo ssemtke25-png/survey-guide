@@ -288,13 +288,17 @@ ARCH = 'https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo'
 ARCH_DIR = os.path.join(OUT, 'arch')
 KEEP = re.compile(r'(Day|Cnt|Purps|platPlc|bldNm|Pk$|GbCdNm|totArea|archArea)')
 
+def arch_raw(key, sgg, bjd, d0, d1, page=1, rows=100):
+    p = {'serviceKey': key, 'sigunguCd': sgg, 'bjdongCd': bjd, 'numOfRows': rows, 'pageNo': page, '_type': 'json'}
+    if d0: p.update(startDate=d0, endDate=d1)
+    return get(ARCH + '?' + urllib.parse.urlencode(p, safe='%'), tries=3, wait=25)
+
 def arch_one(key, sgg, bjd, d0, d1):
     out, page = [], 1
     while True:
-        q = urllib.parse.urlencode({'serviceKey': key, 'sigunguCd': sgg, 'bjdongCd': bjd, 'startDate': d0, 'endDate': d1, 'numOfRows': 100, 'pageNo': page, '_type': 'json'}, safe='%')
-        txt = get(ARCH + '?' + q, tries=3, wait=25)
+        txt = arch_raw(key, sgg, bjd, d0, d1, page)
         try: d = json.loads(txt)
-        except Exception: raise RuntimeError('JSON 아님 : ' + re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', txt))[:100])
+        except Exception: raise RuntimeError(f'JSON 아님 ({len(txt)}자) : ' + re.sub(r'\s+', ' ', txt)[:160])
         b = (d.get('response') or d).get('body') or {}
         it = ((b.get('items') or {}).get('item') or []) if isinstance(b.get('items'), dict) else []
         if isinstance(it, dict): it = [it]
@@ -336,10 +340,24 @@ def arch_part(yms, chosen):
     jobs = [(s, b) for s in todo for b in codes.get(s, [])]
     print(f'  건축HUB 건축인허가 : 법정동 {len(jobs):,}곳 · 기간 {d0}~{d1} · 이미 받은 시군 {len(done_before)}곳 건너뜀', flush=True)
     if not jobs: chosen['arch'] = {'src': '건축HUB', 'id': 'ArchPmsHubService', 'name': '건축인허가 기본개요(주택)'}; return
-    # 먼저 한 곳만 받아 보고, 안 되면 바로 멈춤 (몇 시간 헛돌지 않게)
-    t0 = time.time()
-    try: arch_one(key, jobs[0][0], jobs[0][1], d0, d1); print(f'  시험 1곳 OK · {time.time() - t0:.1f}초 · 길 {ROUTE}', flush=True)
-    except Exception as e: print('  시험 1곳부터 안 됨 → 멈춤 :', str(e)[:200], flush=True); return
+    # 먼저 몇 가지로 받아 보고, 안 되면 바로 멈춤 (몇 시간 헛돌지 않게)
+    last_m = (datetime.date.today().replace(day=1) - datetime.timedelta(days=1)).strftime('%Y%m%d')
+    tests = [('시험(원평동·이번 기간)', '47190', '10100', d0, d1), ('시험(원평동·지난달 말까지)', '47190', '10100', d0, last_m),
+             ('시험(원평동·11월 한 달)', '47190', '10100', '20261101', '20261130'), (f'시험(첫 곳 {jobs[0][0]}-{jobs[0][1]})', jobs[0][0], jobs[0][1], d0, d1)]
+    ok = {}
+    for lab, a, b, x0, x1 in tests:
+        t0 = time.time()
+        try: txt = arch_raw(key, a, b, x0, x1, rows=10)
+        except Exception as e: print(f'  {lab} : 받기 실패 {str(e)[:150]}', flush=True); continue
+        try:
+            bd = json.loads(txt).get('response', {}); hd = bd.get('header', {}); bb = bd.get('body', {}) or {}
+            print(f'  {lab} : {hd.get("resultCode")} {hd.get("resultMsg")} · 전체 {bb.get("totalCount")}건 · {time.time() - t0:.1f}초 · 길 {ROUTE}', flush=True)
+            ok[lab] = True
+        except Exception:
+            print(f'  {lab} : JSON 아님 ({len(txt)}자) {re.sub(chr(92) + "s+", " ", txt)[:200]!r}', flush=True)
+    if not ok.get('시험(원평동·이번 기간)'):
+        if ok.get('시험(원평동·지난달 말까지)'): d1 = last_m; print(f'  → 끝 날짜를 {d1}로 바꿔 받음', flush=True)
+        else: print('  → 시험부터 안 돼서 멈춤'); return
     left = {s: len(codes.get(s, [])) for s in todo}
     res, bad, err, saved, t0, last = {}, {}, {}, [], time.time(), time.time()
     stop = False
