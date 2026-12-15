@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>내 땅 키우기 · 시험판 1 (도청 신도시)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f2;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+  #c{position:fixed;inset:0;display:block}
+  #top{position:fixed;left:0;right:0;top:0;padding:12px 16px;display:flex;align-items:center;gap:12px;
+       background:rgba(255,255,255,.92);border-bottom:1px solid #c9d3df;z-index:2}
+  #top h1{margin:0;font-size:20px;color:#1a2b4c}
+  #top small{color:#555;font-size:14px}
+  #top .sp{flex:1}
+  button{font:inherit;font-size:15px;padding:7px 12px;border:1px solid #1a2b4c;background:#fff;color:#1a2b4c;cursor:pointer}
+  button.on{background:#1a2b4c;color:#fff}
+  #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #c9d3df;padding:18px 24px;
+       font-size:17px;color:#1a2b4c;z-index:3;text-align:center;line-height:1.6}
+  #foot{position:fixed;left:0;right:0;bottom:0;padding:8px 16px;font-size:12.5px;color:#444;background:rgba(255,255,255,.85);z-index:2}
+  #lab{position:fixed;z-index:2;pointer-events:none;background:#1a2b4c;color:#fff;font-size:14px;padding:3px 8px;white-space:nowrap;transform:translate(-50%,-140%)}
+  @media (max-width:640px){#top h1{font-size:17px}#top small{display:none}button{font-size:14px;padding:6px 9px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <h1>내 땅 키우기</h1><small>시험판 1 · 도청 신도시 · 도청만 남기고 다 비운 맨땅</small>
+  <span class="sp"></span>
+  <button id="bHome">도청으로</button>
+  <button id="bHigh">높이 강조</button>
+</div>
+<div id="lab">경상북도청</div>
+<div id="msg">맨땅 지형을 불러오는 중…<br></div>
+<div id="foot">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 지형 : Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 : © OpenStreetMap 기여자 · 손가락/마우스로 돌리기·확대</div>
+
+<script src="data/game/lib/three.min.js"></script>
+<script src="data/game/lib/OrbitControls.js"></script>
+<script>
+(async function(){
+const PLACE = 'docheong';
+const msg = document.getElementById('msg');
+let META;
+try{ META = await (await fetch(`data/game/${PLACE}.json`,{cache:'no-cache'})).json(); }
+catch(e){ msg.innerHTML='지형 자료가 아직 없습니다.<br><small>「내 땅 키우기 지형 받기」를 한 번 돌려 주세요</small>'; return; }
+const DOCHEONG = {lat:36.5760, lon:128.5052};   // 경상북도청 (안동시 풍천면)
+const Z = META.z, N = META.n, SEG = 255;
+const tx0 = META.tx0, ty0 = META.ty0;
+const lon2x = (lon,z)=> (lon+180)/360*Math.pow(2,z);
+const lat2y = (lat,z)=> {const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z);};
+const x2lon = (x,z)=> x/Math.pow(2,z)*360-180;
+const y2lat = (y,z)=> {const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)));};
+const W = 256*N;
+const lonW = x2lon(tx0,Z), lonE = x2lon(tx0+N,Z), latN = y2lat(ty0,Z), latS = y2lat(ty0+N,Z);
+const mPerDegLat = 111320, mPerDegLon = 111320*Math.cos(DOCHEONG.lat*Math.PI/180);
+const sizeX = (lonE-lonW)*mPerDegLon, sizeZ = (latN-latS)*mPerDegLat;   // 미터
+const S = 10;                                   // 화면 1 = 10m
+
+// ── 1. 맨땅 높이 (Terrarium 타일) ──
+function loadImg(u){return new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=u;});}
+const hc = document.createElement('canvas'); hc.width = hc.height = W;
+const hx = hc.getContext('2d');
+try{ hx.drawImage(await loadImg(`data/game/${PLACE}_dem.png`),0,0); }
+catch(e){ msg.innerHTML='지형 자료를 열지 못했습니다.'; return; }
+const px = hx.getImageData(0,0,W,W).data;
+const H = new Float32Array(W*W);
+for(let k=0;k<W*W;k++){const r=px[k*4],g=px[k*4+1],b=px[k*4+2];H[k]=r*256+g+b/256-32768;}
+function hAtPix(u,v){ // 0..W 실수 좌표 → 높이(겹선형)
+  u=Math.max(0,Math.min(W-1.001,u));v=Math.max(0,Math.min(W-1.001,v));
+  const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;
+  const a=H[j*W+i],b=H[j*W+i+1],c=H[(j+1)*W+i],d=H[(j+1)*W+i+1];
+  return a*(1-fu)*(1-fv)+b*fu*(1-fv)+c*(1-fu)*fv+d*fu*fv;
+}
+const pixOf = (lat,lon)=>[(lon2x(lon,Z)-tx0)*256,(lat2y(lat,Z)-ty0)*256];
+let minH=1e9,maxH=-1e9; for(const h of H){if(h<minH)minH=h;if(h>maxH)maxH=h;}
+
+// ── 2. 강·저수지 (OpenStreetMap) ──
+const water = {lines:(META.water.lines||[]).map(l=>({w:l.w,pts:l.pts.map(([la,lo])=>pixOf(la,lo))})),
+               polys:(META.water.polys||[]).map(p=>p.map(([la,lo])=>pixOf(la,lo)))};
+
+// ── 3. 땅 색 그림 (높이·경사 + 물) ──
+const TEX = 2048, tc=document.createElement('canvas'); tc.width=tc.height=TEX; const tg=tc.getContext('2d');
+const img=tg.createImageData(TEX,TEX), d=img.data, sc=W/TEX;
+const mpp = sizeX/W;   // 픽셀당 미터
+function col(h,slope){
+  const t=(h-minH)/Math.max(1,(maxH-minH));
+  // 낮은 들판(연두) → 숲(초록) → 높은 산(짙은 초록·갈색)
+  let c = t<.18 ? [166,186,112] : t<.45 ? [118,158,86] : t<.75 ? [84,128,70] : [120,112,84];
+  if(t<.18 && slope<.06) c=[182,192,128];               // 평평한 들판은 밝게
+  const k = Math.max(.72, 1-slope*1.2);
+  return c.map(v=>v*k);
+}
+for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){
+  const u=x*sc,v=y*sc,h=hAtPix(u,v);
+  const dx=(hAtPix(u+1,v)-hAtPix(u-1,v))/(2*mpp), dz=(hAtPix(u,v+1)-hAtPix(u,v-1))/(2*mpp);
+  const c=col(h,Math.hypot(dx,dz)), o=(y*TEX+x)*4;
+  d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;
+}
+tg.putImageData(img,0,0);
+const k2=TEX/W;
+tg.fillStyle='#4f8fc4';tg.strokeStyle='#4f8fc4';tg.lineCap='round';tg.lineJoin='round';
+for(const p of water.polys){tg.beginPath();p.forEach(([u,v],i)=>i?tg.lineTo(u*k2,v*k2):tg.moveTo(u*k2,v*k2));tg.closePath();tg.fill();}
+for(const l of water.lines){tg.lineWidth=l.w*k2*(30/mpp);tg.beginPath();l.pts.forEach(([u,v],i)=>i?tg.lineTo(u*k2,v*k2):tg.moveTo(u*k2,v*k2));tg.stroke();}
+
+// ── 4. 3D 장면 ──
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#cfe3f2'); scene.fog=new THREE.Fog('#cfe3f2',1100,2800);
+const camera=new THREE.PerspectiveCamera(45,1,1,5000);
+scene.add(new THREE.HemisphereLight('#ffffff','#7a8a60',.55));
+const sun=new THREE.DirectionalLight('#fff6e0',.7); sun.position.set(-400,600,300); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-120,right:120,top:120,bottom:-120,near:10,far:2000}); scene.add(sun);
+
+let EX=1.0;
+const geo=new THREE.PlaneGeometry(sizeX/S,sizeZ/S,SEG,SEG); geo.rotateX(-Math.PI/2);
+const pos=geo.attributes.position;
+function setHeights(){
+  for(let k=0;k<pos.count;k++){
+    const i=k%(SEG+1),j=Math.floor(k/(SEG+1));
+    pos.setY(k,(hAtPix(i/SEG*(W-1),j/SEG*(W-1))-minH)/S*EX);
+  }
+  pos.needsUpdate=true; geo.computeVertexNormals();
+}
+setHeights();
+const tex=new THREE.CanvasTexture(tc); tex.anisotropy=8;
+const land=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0}));
+land.receiveShadow=true; scene.add(land);
+
+// 좌표 변환 (픽셀 → 화면)
+const [du,dv]=pixOf(DOCHEONG.lat,DOCHEONG.lon);
+const toX=u=>(u/W-.5)*sizeX/S, toZ=v=>(v/W-.5)*sizeZ/S;
+const groundY=(u,v)=>(hAtPix(u,v)-minH)/S*EX;
+
+// ── 5. 도청 (기와 지붕 본관 · 단순 모형) ──
+const dc=new THREE.Group();
+const M=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function box(w,h,dd,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;dc.add(m);return m;}
+function roof(w,dd,h,x,y,z){ // 우진각 지붕
+  const g=new THREE.ConeGeometry(1,1,4,1); g.rotateY(Math.PI/4);
+  const m=new THREE.Mesh(g,M('#3d434c')); m.scale.set(w*.72,h,dd*.72); m.position.set(x,y+h/2,z); m.castShadow=true; dc.add(m);
+}
+box(34,1.2,16,'#d9d2c3',0,.6,0);                         // 기단
+box(26,3.2,9,'#f2efe8',0,2.8,0);  roof(30,12,3.2,0,4.4,0);  // 본관
+box(9,2.6,7,'#f2efe8',-17,2.5,2); roof(11,9,2.4,-17,3.8,2); // 왼쪽 동
+box(9,2.6,7,'#f2efe8',17,2.5,2);  roof(11,9,2.4,17,3.8,2);  // 오른쪽 동
+box(40,.2,12,'#b9b4a6',0,.1,14);                         // 앞마당
+const baseY=groundY(du,dv)+.2;
+dc.position.set(toX(du),baseY,toZ(dv)); dc.rotation.y=0; scene.add(dc);
+// 도청 터는 평평하게 (주변 지형이 덮지 않게)
+const pad=new THREE.Mesh(new THREE.CylinderGeometry(26,30,4,40),M('#c9c4b2')); pad.position.set(toX(du),baseY-2.05,toZ(dv)+3); pad.receiveShadow=true; scene.add(pad);
+
+// ── 카메라 ──
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.maxPolarAngle=Math.PI*0.47; controls.minDistance=40; controls.maxDistance=1600;
+function home(){ const t=dc.position; controls.target.set(t.x,t.y,t.z); camera.position.set(t.x+170,t.y+130,t.z+230); controls.update(); }
+home();
+document.getElementById('bHome').onclick=home;
+const bH=document.getElementById('bHigh');
+bH.onclick=()=>{EX=EX===1?2:1;bH.classList.toggle('on',EX===2);setHeights();
+  const y=groundY(du,dv)+.2; dc.position.y=y; pad.position.y=y-2.05; home();};
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize); resize();
+const lab=document.getElementById('lab'), v3=new THREE.Vector3();
+msg.style.display='none';
+(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera);
+  v3.copy(dc.position);v3.y+=10;v3.project(camera);
+  lab.style.left=((v3.x+1)/2*innerWidth)+'px';lab.style.top=((1-v3.y)/2*innerHeight)+'px';lab.style.display=v3.z<1?'block':'none';
+})();
+window.__ready=true; window.__cc={camera,controls}; window.__w=[water.lines.length,water.polys.length];
+})();
+</script>
+</body>
+</html>

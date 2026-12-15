@@ -18,6 +18,7 @@ JOBS = {
     'brief':  ('부동산 동향 재료',      ['data/brief']),
     'briefpub': ('이달의 경북 부동산 올림', ['data/brief/pub']),
     'fest':   ('축제 갱신',             ['data/tour/fest.json', 'data/tour/fest_detail.json']),
+    'game':   ('내 땅 키우기 지형',      ['data/game']),
     'toilet': ('공중화장실 갱신',       ['data/life/w', 'data/life/w_index.json', 'data/life/src/toilet_geo.json']),
 }
 
