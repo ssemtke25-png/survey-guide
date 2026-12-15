@@ -105,6 +105,12 @@
    "id": "HsPmsHubService",
    "name": "주택인허가 기본개요",
    "rows": 6602
+  },
+  "arch": {
+   "src": "건축HUB",
+   "id": "ArchPmsHubService",
+   "name": "건축인허가 기본개요(주택)",
+   "done": 19
   }
  }
 }
