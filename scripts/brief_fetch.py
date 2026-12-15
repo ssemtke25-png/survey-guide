@@ -309,17 +309,17 @@ def arch_one(key, sgg, bjd, d0, d1):
 ARCH_BUDGET = 140 * 60   # 이 시간(초)이 지나면 받은 시군까지만 저장하고 멈춤 → 다음 실행 때 나머지부터 이어받기
 
 def arch_load(s, d0):
-    # 최근 5일 안에 같은 기간으로 받아 둔 파일 (없으면 None)
+    # 앞서 받아 둔 파일 (같은 시작일이거나 더 이른 시작일부터 받은 것) · 없으면 None
     try:
         j = json.load(open(os.path.join(ARCH_DIR, f'{s}.json'), encoding='utf-8'))
-        if j.get('from') == d0 and (datetime.date.today() - datetime.date.fromisoformat(j['made'])).days <= 5: return j
+        if j.get('from') and j['from'] <= d0: return j
     except Exception: pass
     return None
 
 def arch_save(s, rs, d0, miss=(), old=()):
     # old : 앞서 받아 둔 주택 줄 · miss : 아직 못 받은 법정동 (다음 실행 때 이것만 다시 받음)
     seen, rows, tot = set(), [], 0
-    for r in list(old) + list(rs):
+    for r in list(rs) + list(old):   # 새로 받은 것 먼저 (같은 허가가 바뀌었으면 새 내용으로)
         pk = r.get('mgmPmsrgstPk') or json.dumps(r, sort_keys=True)[:200]
         if pk in seen: continue
         seen.add(pk); tot += 1
@@ -338,13 +338,21 @@ def arch_part(yms, chosen):
     codes = bjd_list(key)
     d0, d1 = yms[0] + '01', datetime.date.today().strftime('%Y%m%d')
     os.makedirs(ARCH_DIR, exist_ok=True)
+    # 시군마다 받는 방법 : 처음(2년치 통째) · 반쯤(못 받은 법정동만) · 다달이(최근 바뀐 것만 받아 합침) · 5일 안에 받음(건너뜀)
+    inc0 = (datetime.date.today().replace(day=1) - datetime.timedelta(days=40)).replace(day=1).strftime('%Y%m%d')   # 두 달 전 1일부터 바뀐 것 (넉넉히)
     prev = {s: arch_load(s, d0) for s in GB_SGG}
-    done_before = [s for s in GB_SGG if prev[s] and not prev[s].get('miss')]
+    def fresh(j): return (datetime.date.today() - datetime.date.fromisoformat(j['made'])).days <= 5
+    done_before = [s for s in GB_SGG if prev[s] and not prev[s].get('miss') and fresh(prev[s])]
     todo = [s for s in GB_SGG if s not in done_before]
-    want = {s: (prev[s]['miss'] if prev[s] else codes.get(s, [])) for s in todo}   # 반쯤 받은 시군은 못 받은 법정동만
+    want, st, frm, how = {}, {}, {}, {}
+    for s in todo:
+        p = prev[s]
+        if not p: want[s], st[s], frm[s], how[s] = codes.get(s, []), d0, d0, '처음'
+        elif p.get('miss'): want[s], st[s], frm[s], how[s] = p['miss'], p['from'], p['from'], '반쯤'
+        else: want[s], st[s], frm[s], how[s] = codes.get(s, []), inc0, p['from'], '다달이'
     jobs = [(s, b) for s in todo for b in want[s]]
-    print(f'  건축HUB 건축인허가 : 법정동 {len(jobs):,}곳 · 기간 {d0}~{d1} · 다 받은 시군 {len(done_before)}곳 건너뜀'
-          f' · 반쯤 받은 시군 {sum(1 for s in todo if prev[s])}곳은 못 받은 곳만', flush=True)
+    hc = {k: sum(1 for s in todo if how[s] == k) for k in ('처음', '반쯤', '다달이')}
+    print(f'  건축HUB 건축인허가 : 법정동 {len(jobs):,}곳 · 끝 {d1} · 건너뜀 {len(done_before)} · 처음 {hc["처음"]} · 반쯤 {hc["반쯤"]} · 다달이(변경일 {inc0}부터) {hc["다달이"]}', flush=True)
     if not jobs: chosen['arch'] = {'src': '건축HUB', 'id': 'ArchPmsHubService', 'name': '건축인허가 기본개요(주택)'}; return
     # 먼저 몇 가지로 받아 보고, 안 되면 바로 멈춤 (몇 시간 헛돌지 않게)
     last_m = (datetime.date.today().replace(day=1) - datetime.timedelta(days=1)).strftime('%Y%m%d')
@@ -369,7 +377,7 @@ def arch_part(yms, chosen):
     stop = False
     def work(j):
         if time.time() - t0 > ARCH_BUDGET: return j, TimeoutError('시간 다 됨')
-        try: return j, arch_one(key, j[0], j[1], d0, d1)
+        try: return j, arch_one(key, j[0], j[1], st[j[0]], d1)
         except Exception as e: return j, e
     with ThreadPoolExecutor(8) as ex:
         futs = [ex.submit(work, j) for j in jobs]
@@ -381,7 +389,7 @@ def arch_part(yms, chosen):
             else: res.setdefault(s, []).extend(r); got.setdefault(s, set()).add(j[1])
             left[s] -= 1
             if left[s] == 0 and not bad.get(s):
-                tot, h = arch_save(s, res.pop(s, []), d0, old=(prev[s] or {}).get('rows', [])); saved.append(s)
+                tot, h = arch_save(s, res.pop(s, []), frm[s], old=(prev[s] or {}).get('rows', [])); saved.append(s)
             if n % 100 == 0 or time.time() - last > 180:
                 last = time.time()
                 print(f'    {n:,}/{len(jobs):,} · {int(last - t0)}초 · 저장한 시군 {len(saved)} · 못 받음 {sum(map(len, bad.values()))}', flush=True)
@@ -393,14 +401,15 @@ def arch_part(yms, chosen):
     for s, bs in list(bad.items()):
         if time.time() - t0 > ARCH_BUDGET or stop: break
         for b in list(bs):
-            try: res.setdefault(s, []).extend(arch_one(key, s, b, d0, d1)); bs.remove(b); got.setdefault(s, set()).add(b)
+            try: res.setdefault(s, []).extend(arch_one(key, s, b, st[s], d1)); bs.remove(b); got.setdefault(s, set()).add(b)
             except Exception: pass
-        if not bs and left.get(s) == 0: arch_save(s, res.pop(s, []), d0, old=(prev[s] or {}).get('rows', [])); saved.append(s); del bad[s]
+        if not bs and left.get(s) == 0: arch_save(s, res.pop(s, []), frm[s], old=(prev[s] or {}).get('rows', [])); saved.append(s); del bad[s]
     # 다 못 받은 시군도 받은 만큼 저장하고, 못 받은 법정동은 적어 둠 → 다음 실행 때 그것만
     part = []
     for s in todo:
         if s in saved or not got.get(s): continue
-        arch_save(s, res.pop(s, []), d0, miss=[b for b in want[s] if b not in got.get(s, ())], old=(prev[s] or {}).get('rows', []))
+        # 다달이 받다 못 받은 곳은 앞 자료가 있으니 빠진 걸로 적지 않음 (다음 달에 다시 받음)
+        arch_save(s, res.pop(s, []), frm[s], miss=[] if how[s] == '다달이' else [b for b in want[s] if b not in got.get(s, ())], old=(prev[s] or {}).get('rows', []))
         part.append(s)
     if part: print(f'  반쯤 받은 시군 {len(part)}곳 저장 (못 받은 법정동 {sum(len([b for b in want[s] if b not in got.get(s, ())]) for s in part)}곳은 다음에)', flush=True)
     for k, v in sorted(err.items(), key=lambda x: -x[1])[:3]: print(f'  실패 사유 {v}건 : {k}')
@@ -465,7 +474,12 @@ def main():
     if only == 'archtest': arch_probe(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
     # 주택 공급(KOSIS 미분양·인허가·착공·준공)과 건축HUB 주택인허가도 매달 같이 받음 (2026-12-15)
-    for part in [x for x in (reb_part, extra_part, kosis_part, hub_part, arch_part) if (only and only in x.__name__.replace('reb', 'rone')) or not only]:
+    # 인허가(건축HUB hub·arch)는 오래 걸려서 보고서 실행에서 빼고 「인허가 받아놓기」(only=permit)에서 따로 받음 · 보고서에는 아직 안 씀 (2026-12-15 보관만)
+    parts = (reb_part, extra_part, kosis_part, hub_part, arch_part)
+    if only == 'permit': todo = [arch_part, hub_part]
+    elif only: todo = [x for x in parts if only in x.__name__.replace('reb', 'rone')]
+    else: todo = [reb_part, extra_part, kosis_part]
+    for part in todo:
         try: part(yms, chosen)
         except Exception as e: print('  실패 :', part.__name__, e, flush=True)
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'tables': chosen}, open(os.path.join(OUT, '_tables.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
