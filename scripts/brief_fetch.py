@@ -190,27 +190,90 @@ def kosis_part(yms, chosen):
         chosen[key] = {'src': 'KOSIS', 'id': tbl, 'name': desc, 'rows': len(keep)}
         print(f'  [{key}] 경북·전국 {len(keep):,}줄 저장', flush=True)
 
-# ───────── 건축HUB 주택인허가 시험 (only=hub) : 어떤 칸을 넣어야 하고 무엇이 나오는지 확인만 (저장 안 함) ─────────
+# ───────── 건축HUB 주택인허가 (주택건설사업계획승인) : 경북 법정동을 한 바퀴 돌며 쓸어 담음 → data/brief/hub/{시군구코드}.json ─────────
+#   · 법정동 목록 : 행정안전부 행정표준코드(법정동코드) API → data/brief/hub/_bjd.json (60일마다 새로)
+#   · 건축HUB 는 시군구+법정동 코드를 같이 넣어야 답함 (2026-12-15 시험으로 확인) · 하루 1만 번 한도 → 한 바퀴 약 5~6천 번
+#   · 개인정보 없음 : 사업 단위 정보(대지 위치·사업명·세대수·승인일·착공일)만 저장
 HUB = 'https://apis.data.go.kr/1613000/HsPmsHubService/getHpBasisOulnInfo'
-def hub_probe(yms, chosen):
+BJD = 'https://apis.data.go.kr/1741000/StanReginCd/getStanReginCdList'
+HUB_DIR = os.path.join(OUT, 'hub')
+GB_SGG = ['47111', '47113', '47130', '47150', '47170', '47190', '47210', '47230', '47250', '47280', '47290', '47730', '47750', '47760',
+          '47770', '47820', '47830', '47840', '47850', '47900', '47920', '47930', '47940']   # 경북 22개 시군 (포항 남·북구)
+
+def bjd_list(key):
+    f = os.path.join(HUB_DIR, '_bjd.json')
+    if os.path.exists(f):
+        o = json.load(open(f, encoding='utf-8'))
+        if (datetime.date.today() - datetime.date.fromisoformat(o['made'])).days < 60 and o.get('codes'): return o['codes']
+    codes, page = {}, 1
+    while True:
+        q = urllib.parse.urlencode({'serviceKey': key, 'pageNo': page, 'numOfRows': 1000, 'type': 'json', 'locatadd_nm': '경상북도'}, safe='%')
+        d = json.loads(get(BJD + '?' + q))
+        rows = []
+        for part in d.get('StanReginCd', []): rows += part.get('row', [])
+        if page == 1:
+            try: print('  법정동 목록 전체', d['StanReginCd'][0]['head'][0]['totalCount'], '개')
+            except Exception: print('  법정동 목록 응답 :', json.dumps(d, ensure_ascii=False)[:300])
+        for r in rows:
+            rc = str(r.get('region_cd', ''))
+            if len(rc) == 10 and rc[:5] in GB_SGG and rc[5:8] != '000': codes.setdefault(rc[:5], []).append(rc[5:])
+        if len(rows) < 1000: break
+        page += 1
+    codes = {k: sorted(set(v)) for k, v in codes.items()}
+    if not codes: raise RuntimeError('법정동 목록이 비었어요 (법정동코드 API 활용신청 확인)')
+    os.makedirs(HUB_DIR, exist_ok=True)
+    json.dump({'made': datetime.date.today().isoformat(), 'codes': codes}, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print('  법정동', sum(len(v) for v in codes.values()), '곳 (시군구', len(codes), ')')
+    return codes
+
+def hub_one(key, sgg, bjd):
+    out, page = [], 1
+    while True:
+        q = urllib.parse.urlencode({'serviceKey': key, 'sigunguCd': sgg, 'bjdongCd': bjd, 'numOfRows': 100, 'pageNo': page, '_type': 'json'}, safe='%')
+        d = json.loads(get(HUB + '?' + q))
+        b = (d.get('response') or d).get('body') or {}
+        it = (b.get('items') or {}).get('item') or [] if isinstance(b.get('items'), dict) else []
+        if isinstance(it, dict): it = [it]
+        out += it
+        if len(it) < 100 or page * 100 >= int(b.get('totalCount') or 0): return out
+        page += 1
+
+def hub_part(yms, chosen):
     key = os.environ.get('DATA_GO_KR_KEY', '').strip()
-    if not key: print('DATA_GO_KR_KEY 가 없음'); return
-    tries = [('시군구만', {'sigunguCd': '47190'}),
-             ('시군구+기간', {'sigunguCd': '47190', 'startDate': '20260101', 'endDate': '20261130'}),
-             ('시군구+법정동', {'sigunguCd': '47190', 'bjdongCd': '10100'}),
-             ('시군구+법정동 빈칸', {'sigunguCd': '47190', 'bjdongCd': ''})]
-    for lab, p in tries:
-        q = dict(p, serviceKey=key, numOfRows='5', pageNo='1', _type='json')
-        url = HUB + '?' + urllib.parse.urlencode(q, safe='%')
-        try: txt = get(url, tries=2)
-        except Exception as e: print(f'[{lab}] 실패 :', str(e)[:200]); continue
-        print(f'[{lab}] 응답 앞부분 :', txt[:700].replace(key, '***'))
-        try:
-            d = json.loads(txt); b = d.get('response', {}).get('body', {}); it = (b.get('items') or {}).get('item') or []
-            if isinstance(it, dict): it = [it]
-            print(f'   전체 {b.get("totalCount")}건')
-            if it: print('   칸 :', ' / '.join(f'{k}={str(v)[:20]}' for k, v in it[0].items()))
-        except Exception as e: print('   JSON 아님 :', str(e)[:100])
+    if not key: print('DATA_GO_KR_KEY 가 없어 건축HUB는 건너뜀'); return
+    from concurrent.futures import ThreadPoolExecutor
+    codes = bjd_list(key)
+    jobs = [(s, b) for s in GB_SGG for b in codes.get(s, [])]
+    print(f'  건축HUB 주택인허가 : 법정동 {len(jobs):,}곳 묻기 시작', flush=True)
+    res, bad, t0 = {}, [], time.time()
+    def work(j):
+        try: return j, hub_one(key, *j)
+        except Exception as e: return j, e
+    with ThreadPoolExecutor(6) as ex:
+        for n, (j, r) in enumerate(ex.map(work, jobs), 1):
+            if isinstance(r, Exception): bad.append(j)
+            else: res.setdefault(j[0], []).extend(r)
+            if n % 500 == 0: print(f'    {n:,}/{len(jobs):,} · {int(time.time() - t0)}초 · 못 받음 {len(bad)}', flush=True)
+    for j in list(bad):   # 못 받은 곳은 한 번 더 천천히
+        try: res.setdefault(j[0], []).extend(hub_one(key, *j)); bad.remove(j)
+        except Exception: pass
+    if len(bad) > len(jobs) * .05: print(f'  못 받은 곳이 너무 많아({len(bad)}) 저장하지 않음'); return
+    os.makedirs(HUB_DIR, exist_ok=True); tot = 0
+    for s in GB_SGG:
+        seen, rows = set(), []
+        for r in res.get(s, []):
+            pk = r.get('mgmHsrgstPk')
+            if pk in seen: continue
+            seen.add(pk)
+            g = lambda k: (str(r.get(k) or '').strip())
+            rows.append({'pk': pk, 'b': g('bjdongCd'), 'adr': g('platPlc'), 'nm': g('bldNm'), 'u': g('purpsCdNm'), 'dong': r.get('mainBldCnt'),
+                         'hh': r.get('totHhldCnt'), 'area': r.get('totArea'), 'ok': g('apprvDay'), 'st': g('stcnsDay'), 'st_p': g('stcnsSchedDay'),
+                         'done': g('useInsptDay'), 'del': g('demolExtngGbCdNm'), 'mk': g('crtnDay')})
+        json.dump({'src': '국토교통부 건축HUB 주택인허가정보', 'sgg': s, 'made': datetime.date.today().isoformat(), 'rows': rows},
+                  open(os.path.join(HUB_DIR, f'{s}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        tot += len(rows)
+    print(f'  건축HUB 저장 : {tot:,}건 · 못 받은 법정동 {len(bad)} · {int(time.time() - t0)}초', flush=True)
+    chosen['hub'] = {'src': '건축HUB', 'id': 'HsPmsHubService', 'name': '주택인허가 기본개요', 'rows': tot}
 
 # ───────── 표 찾기 (only=find) : 새로 넣을 자료가 시군 단위로 나오는지 확인만 (저장 안 함) ─────────
 FIND = [('buyer_home', ['거주지']), ('land_jimok', ['지목']), ('buyer_age', ['연령']), ('land_use', ['용도지역'])]
@@ -241,10 +304,9 @@ def main():
     chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
     only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만 · 'extra' 면 나눠 본 토지거래(거주지·지목·연령)만
     if only == 'find': find_part(yms, {}); return
-    if only == 'hub': hub_probe(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
-    # 주택 공급(미분양·인허가 등 KOSIS)은 보고서에 넣지 않기로 함 (2026-12-11) → only=kosis 로 직접 부를 때만 받음
-    for part in [x for x in (reb_part, extra_part, kosis_part) if (only and only in x.__name__.replace('reb', 'rone')) or (not only and x is not kosis_part)]:
+    # 주택 공급(KOSIS 미분양·인허가·착공·준공)과 건축HUB 주택인허가도 매달 같이 받음 (2026-12-15)
+    for part in [x for x in (reb_part, extra_part, kosis_part, hub_part) if (only and only in x.__name__.replace('reb', 'rone')) or not only]:
         try: part(yms, chosen)
         except Exception as e: print('  실패 :', part.__name__, e, flush=True)
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'tables': chosen}, open(os.path.join(OUT, '_tables.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
