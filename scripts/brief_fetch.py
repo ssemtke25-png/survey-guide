@@ -33,7 +33,7 @@ def get(url, tries=5):
             except Exception as e: last = e
         time.sleep(2 + 4 * t)
     safe = re.sub(r'(serviceKey|apiKey|KEY|key)=[^&]+', r'\1=***', url)   # 로그에 인증키가 남지 않게
-    raise RuntimeError(f'받기 실패 {safe[:120]} : {last}')
+    raise RuntimeError(f'받기 실패 {safe[:120]} : {str(last)[:120]}')
 
 # ───────── R-ONE ─────────
 REB = 'https://www.reb.or.kr/r-one/openapi/'
@@ -250,7 +250,7 @@ def hub_part(yms, chosen):
     def work(j):
         try: return j, hub_one(key, *j)
         except Exception as e: return j, e
-    with ThreadPoolExecutor(6) as ex:
+    with ThreadPoolExecutor(12) as ex:
         for n, (j, r) in enumerate(ex.map(work, jobs), 1):
             if isinstance(r, Exception): bad.append(j)
             else: res.setdefault(j[0], []).extend(r)
@@ -275,6 +275,68 @@ def hub_part(yms, chosen):
         tot += len(rows)
     print(f'  건축HUB 저장 : {tot:,}건 · 못 받은 법정동 {len(bad)} · {int(time.time() - t0)}초', flush=True)
     chosen['hub'] = {'src': '건축HUB', 'id': 'HsPmsHubService', 'name': '주택인허가 기본개요', 'rows': tot}
+
+# ───────── 건축HUB 건축인허가 (건축허가 전체 · 주택만 골라 저장) → data/brief/arch/{시군구코드}.json ─────────
+#   · 2026-12-15 시험 : 시군구+법정동 필수 · 한 번에 100줄까지 · startDate·endDate 로 기간 거르기 됨 (원평동 전체 2,171건 → 39건)
+#   · 매달 최근 25개월만 받아 다시 씀 · 주택(단독·공동) 허가만 남김 · 개인정보 없음 (허가 단위 정보)
+ARCH = 'https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo'
+ARCH_DIR = os.path.join(OUT, 'arch')
+KEEP = re.compile(r'(Day|Cnt|Purps|platPlc|bldNm|Pk$|GbCdNm|totArea|archArea)')
+
+def arch_one(key, sgg, bjd, d0, d1):
+    out, page = [], 1
+    while True:
+        q = urllib.parse.urlencode({'serviceKey': key, 'sigunguCd': sgg, 'bjdongCd': bjd, 'startDate': d0, 'endDate': d1, 'numOfRows': 100, 'pageNo': page, '_type': 'json'}, safe='%')
+        d = json.loads(get(ARCH + '?' + q))
+        b = (d.get('response') or d).get('body') or {}
+        it = ((b.get('items') or {}).get('item') or []) if isinstance(b.get('items'), dict) else []
+        if isinstance(it, dict): it = [it]
+        out += it
+        if len(it) < 100 or page * 100 >= int(b.get('totalCount') or 0): return out
+        page += 1
+
+def arch_part(yms, chosen):
+    key = os.environ.get('DATA_GO_KR_KEY', '').strip()
+    if not key: print('DATA_GO_KR_KEY 가 없어 건축인허가는 건너뜀'); return
+    from concurrent.futures import ThreadPoolExecutor
+    codes = bjd_list(key)
+    d0, d1 = yms[0] + '01', datetime.date.today().strftime('%Y%m%d')
+    jobs = [(s, b) for s in GB_SGG for b in codes.get(s, [])]
+    print(f'  건축HUB 건축인허가 : 법정동 {len(jobs):,}곳 · 기간 {d0}~{d1}', flush=True)
+    res, bad, t0 = {}, [], time.time()
+    def work(j):
+        try: return j, arch_one(key, j[0], j[1], d0, d1)
+        except Exception as e: return j, e
+    with ThreadPoolExecutor(12) as ex:
+        for n, (j, r) in enumerate(ex.map(work, jobs), 1):
+            if isinstance(r, Exception): bad.append(j)
+            else: res.setdefault(j[0], []).extend(r)
+            if n % 500 == 0: print(f'    {n:,}/{len(jobs):,} · {int(time.time() - t0)}초 · 못 받음 {len(bad)}', flush=True)
+    for j in list(bad):
+        try: res.setdefault(j[0], []).extend(arch_one(key, j[0], j[1], d0, d1)); bad.remove(j)
+        except Exception: pass
+    if len(bad) > len(jobs) * .05: print(f'  못 받은 곳이 너무 많아({len(bad)}) 저장하지 않음'); return
+    allk = {}
+    for rs in res.values():
+        for r in rs[:50]:
+            for k, v in r.items(): allk.setdefault(k, str(v)[:16])
+    print('  칸 :', ' / '.join(f'{k}={v}' for k, v in allk.items()), flush=True)
+    os.makedirs(ARCH_DIR, exist_ok=True); tot = house = 0
+    for s in GB_SGG:
+        seen, rows = set(), []
+        for r in res.get(s, []):
+            pk = r.get('mgmPmsrgstPk') or json.dumps(r, sort_keys=True)[:200]
+            if pk in seen: continue
+            seen.add(pk); tot += 1
+            u = ' '.join(str(r.get(k) or '') for k in r if 'Purps' in k)
+            if '주택' not in u: continue   # 단독주택·공동주택만
+            house += 1
+            rows.append({k: (v.strip() if isinstance(v, str) else v) for k, v in r.items() if KEEP.search(k) and v not in (None, '', ' ')})
+        json.dump({'src': '국토교통부 건축HUB 건축인허가정보', 'sgg': s, 'from': d0, 'made': datetime.date.today().isoformat(), 'rows': rows},
+                  open(os.path.join(ARCH_DIR, f'{s}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    print(f'  건축인허가 : 전체 {tot:,}건 중 주택 {house:,}건 저장 · 못 받은 법정동 {len(bad)} · {int(time.time() - t0)}초', flush=True)
+    chosen['arch'] = {'src': '건축HUB', 'id': 'ArchPmsHubService', 'name': '건축인허가 기본개요(주택)', 'rows': house}
+
 
 # ───────── 건축HUB 건축인허가 시험 (only=arch) : 주소·칸 이름 확인만 (저장 안 함) ─────────
 def arch_probe(yms, chosen):
@@ -323,10 +385,10 @@ def main():
     chosen = json.load(open(tf, encoding='utf-8')).get('tables', {}) if os.path.exists(tf) else {}   # 일부만 다시 받을 때 앞의 기록은 그대로
     only = os.environ.get('BRIEF_ONLY', '').strip()   # 'kosis' 나 'rone' 이면 그쪽만 (R-ONE은 10분 넘게 걸림) · 'find' 면 표 찾기만 · 'extra' 면 나눠 본 토지거래(거주지·지목·연령)만
     if only == 'find': find_part(yms, {}); return
-    if only == 'arch': arch_probe(yms, {}); return
+    if only == 'archtest': arch_probe(yms, {}); return
     print(f'기간 {yms[0]}~{yms[-1]}' + (f' · {only}만' if only else ''), flush=True)
     # 주택 공급(KOSIS 미분양·인허가·착공·준공)과 건축HUB 주택인허가도 매달 같이 받음 (2026-12-15)
-    for part in [x for x in (reb_part, extra_part, kosis_part, hub_part) if (only and only in x.__name__.replace('reb', 'rone')) or not only]:
+    for part in [x for x in (reb_part, extra_part, kosis_part, hub_part, arch_part) if (only and only in x.__name__.replace('reb', 'rone')) or not only]:
         try: part(yms, chosen)
         except Exception as e: print('  실패 :', part.__name__, e, flush=True)
     json.dump({'updated': datetime.date.today().isoformat(), 'months': yms, 'tables': chosen}, open(os.path.join(OUT, '_tables.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
