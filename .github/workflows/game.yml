@@ -1,0 +1,23 @@
+name: 내 땅 키우기 지형 받기
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            data/game
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pillow
+      - name: 지형·하천 받기
+        run: python scripts/game_dem.py
+      - name: 저장
+        run: python scripts/git_save.py game
