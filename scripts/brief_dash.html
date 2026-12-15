@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>경북 부동산 통계</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#e9ecf2;overflow:hidden}
 body{font-family:"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#141c2e}
-#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:#fbfcfe;transform-origin:50% 50%}
+#stage{position:fixed;left:0;top:0;width:1600px;height:900px;background:#fbfcfe;transform-origin:0 0}
 header{position:absolute;left:0;top:0;width:1600px;height:74px;background:#fff;color:#141c2e;border-bottom:1px solid #dfe3ec;box-shadow:0 2px 0 #d6202b;display:flex;align-items:center;padding:0 28px;gap:30px}
 header h1{cursor:pointer;font-size:25px;letter-spacing:-.01em;white-space:nowrap}header h1 small{font-size:15px;font-weight:400;color:#5b6478;margin-left:10px}
 nav{display:flex;height:74px;margin-left:10px}
@@ -98,7 +98,9 @@ footer{position:absolute;left:28px;bottom:10px;font-size:12.5px;color:#7a8296}
 var D=%DATA%,M=%MAP%;
 (function(){
 var $=function(i){return document.getElementById(i)},st=$('stage'),SN='http://www.w3.org/2000/svg';
-function fit(){var k=Math.min(innerWidth/1600,innerHeight/900);st.style.transform='translate(-50%,-50%) scale('+k+')'}addEventListener('resize',fit);fit();
+function fit(){var v=window.visualViewport,W=document.documentElement.clientWidth||innerWidth,H=document.documentElement.clientHeight||innerHeight;if(v){W=Math.min(W,v.width);H=Math.min(H,v.height)}
+  var k=Math.min(W/1600,H/900);st.style.left=Math.max(0,(W-1600*k)/2)+'px';st.style.top=Math.max(0,(H-900*k)/2)+'px';st.style.transform='scale('+k+')'}
+addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,300)});if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();setTimeout(fit,500);
 function ymk(m){return m.slice(0,4)+'년 '+(+m.slice(4))+'월'}
 function sl(m){return m.slice(2,4)+'.'+m.slice(4)}
 function f0(v){return v==null?'-':Math.round(v).toLocaleString('ko-KR')}
