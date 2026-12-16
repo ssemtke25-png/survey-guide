@@ -133,6 +133,8 @@ KOSIS_WANT = [   # (이름표, 통계표 ID, 설명)
     ('permit',      'DT_MLTM_1946', '부문별 주택건설 인허가실적(월별 누계)'),
     ('start',       'DT_MLTM_5386', '주택건설 착공실적(월계)'),
     ('done',        'DT_MLTM_5372', '주택건설 준공실적(월계)'),
+    # 국내인구이동통계 (국가데이터처, orgId 101) : 시군구별 전입·전출·순이동 · 성별·연령은 '계'만 받아 칸 수를 줄임
+    ('move',        'DT_1B26001',   '시군구/성/연령(5세)별 이동자수', {'org': '101', 'total': True, 'keep_all': True}),
 ]
 
 def kos(path, **p):
@@ -140,9 +142,9 @@ def kos(path, **p):
     try: return json.loads(txt)
     except ValueError: print('  KOSIS 응답이 JSON이 아님 :', txt[:300]); return []
 
-def kos_meta(tbl):
+def kos_meta(tbl, org='116'):
     # 표의 나눔(분류) 짜임을 먼저 받음 : 분류가 몇 단계인지, 지역 분류에서 전국·경북·경북 시군 코드가 무엇인지
-    m = kos('statisticsData.do', method='getMeta', type='ITM', orgId='116', tblId=tbl)
+    m = kos('statisticsData.do', method='getMeta', type='ITM', orgId=org, tblId=tbl)
     if not isinstance(m, list) or not m: print('    짜임(메타) 못 받음 :', json.dumps(m, ensure_ascii=False)[:200]); return None
     lv = {}
     for r in m:
@@ -152,8 +154,8 @@ def kos_meta(tbl):
     for k in sorted(lv): print(f"    분류{k} {lv[k]['nm']} {len(lv[k]['it'])}가지 :", ' / '.join(n for _, n, _ in lv[k]['it'][:12]))
     return [lv[k] for k in sorted(lv)]
 
-def kos_data(tbl, yms):
-    L = kos_meta(tbl)
+def kos_data(tbl, yms, org='116', total=False):
+    L = kos_meta(tbl, org)
     obj = {}
     if L:
         for i, o in enumerate(L[:8], 1):
@@ -163,14 +165,17 @@ def kos_data(tbl, yms):
                 top = [c for c, n, _ in o['it'] if re.search(r'^(전국|계|합계|총계)$', n.strip())]
                 obj[f'objL{i}'] = '+'.join(dict.fromkeys(top + ids + sub)) + '+'
                 print(f'    지역 분류{i} : 전국 {len(top)} · 경북 {len(ids)} · 경북 시군 {len(sub)}')
-            else: obj[f'objL{i}'] = 'ALL'
+            else:
+                tot = [c for c, n, _ in o['it'] if re.search(r'^(계|전체|합계|총계|성별\s*계|연령\s*계)$', n.strip())] if total else []
+                obj[f'objL{i}'] = (tot[0] + '+') if tot else 'ALL'
+                if tot: print(f"    분류{i} {o['nm']} : 계만")
     else: obj = {'objL1': 'ALL'}
     # 한 번에 4만 칸까지라 많으면 기간을 나눠 받음 (25개월 → 12·6·3·1개월씩)
     for step in (len(yms), 12, 6, 3, 1):
         out, bad = [], False
         for i in range(0, len(yms), step):
             part = yms[i:i + step]
-            d = kos('Param/statisticsParameterData.do', method='getList', orgId='116', tblId=tbl, itmId='ALL', prdSe='M', startPrdDe=part[0], endPrdDe=part[-1], **obj)
+            d = kos('Param/statisticsParameterData.do', method='getList', orgId=org, tblId=tbl, itmId='ALL', prdSe='M', startPrdDe=part[0], endPrdDe=part[-1], **obj)
             if isinstance(d, dict):
                 print(f'    {tbl} {part[0]}~{part[-1]} 오류 :', json.dumps(d, ensure_ascii=False)[:200]); bad = True; break
             out += d
@@ -179,8 +184,9 @@ def kos_data(tbl, yms):
 
 def kosis_part(yms, chosen):
     if not KOSIS_KEY: print('KOSIS_KEY 가 없어 KOSIS는 건너뜀'); return
-    for key, tbl, desc in KOSIS_WANT:
-        d = kos_data(tbl, yms)
+    for key, tbl, desc, *opt in KOSIS_WANT:
+        opt = opt[0] if opt else {}
+        d = kos_data(tbl, yms, opt.get('org', '116'), opt.get('total', False))
         print(f'  [{key}] {tbl} {desc} : {len(d):,}줄', flush=True)
         if not d: continue
         print(f'  [{key}] 응답 예시 :', json.dumps(d[0], ensure_ascii=False)[:400])
@@ -190,9 +196,9 @@ def kosis_part(yms, chosen):
         keep = []
         for r in d:
             reg = ' '.join(str(r.get(k, '')) for k in ('C1_NM', 'C2_NM', 'C3_NM'))
-            if GB.search(reg) or re.search(r'전국|^계$|합계|총계', str(r.get('C1_NM', ''))):
+            if opt.get('keep_all') or GB.search(reg) or re.search(r'전국|^계$|합계|총계', str(r.get('C1_NM', ''))):
                 keep.append({'c1': r.get('C1_NM'), 'c2': r.get('C2_NM'), 'c3': r.get('C3_NM'), 'i': r.get('ITM_NM'), 'u': r.get('UNIT_NM'), 'm': str(r.get('PRD_DE', ''))[:6], 'v': r.get('DT')})
-        json.dump({'src': '국토교통부(KOSIS)', 'id': tbl, 'name': desc, 'rows': keep}, open(os.path.join(OUT, f'{key}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'src': '국가데이터처(KOSIS)' if opt.get('org') == '101' else '국토교통부(KOSIS)', 'id': tbl, 'name': desc, 'rows': keep}, open(os.path.join(OUT, f'{key}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         chosen[key] = {'src': 'KOSIS', 'id': tbl, 'name': desc, 'rows': len(keep)}
         print(f'  [{key}] 경북·전국 {len(keep):,}줄 저장', flush=True)
 

@@ -225,7 +225,7 @@ def charts(ym, L, R, od):
         save(fig, '그림_2_시군별_지가변동률.png')
     ms = R['yms']
     if 'land_tx' in R:
-        fig, ax = ax0(); x = range(len(ms)); a = R['land_tx']['경북']['s']; b = R.get('pure_tx', {}).get('경북', {}) or {}
+        fig, ax = ax0(7.2, 1.15); x = range(len(ms)); a = R['land_tx']['경북']['s']; b = R.get('pure_tx', {}).get('경북', {}) or {}   # 조금 낮게 : 아래 시군 표까지 한 쪽에
         ax.bar(x, [v or 0 for v in a], color=[BLUE if i == len(ms) - 1 else LB for i in x], label='전체 토지')
         if b: ax.plot(x, b['s'], color=INK, lw=2, marker='o', ms=3, label='순수 토지')
         xl(ax, ms); unit(ax, '필지'); ax.legend(frameon=False, fontsize=9.5, loc='lower right', bbox_to_anchor=(1, 1.0), ncol=2, borderaxespad=0)
@@ -487,7 +487,9 @@ def hl(x, sub=False, mark=False):
     return f'<span class="mk">{x}</span>' if mark else x
 
 # ───────── 보고서 (PDF) : 경북 꼴 · 지도로 시작 · 땅 → 집 → 시군 순 ─────────
-CSS = """table.tight{line-height:1.18;margin-bottom:0}table.tight td{padding:.9px 5px}@page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}
+CSS = """table.tight{line-height:1.18;margin-bottom:0}
+table.tx1{font-size:10.4pt;line-height:1.12;margin-bottom:0}
+table.tx1 td{padding:.5px 5px}table.tight td{padding:.9px 5px}@page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}
 body{font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;color:#1d2a26;font-size:13pt;line-height:1.6;margin:0}
 .blk{break-inside:avoid;page-break-inside:avoid}
 table.wide{font-size:11pt;line-height:1.2}table.wide td{padding:1px 6px}
@@ -611,7 +613,7 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
 {strip(ym, L, R, A, W, ['land_tx', 'pure_tx', 'house_tx', 'rent'])}{'<div class="toc">' + ' '.join(f'<span><i>{n}</i>{t}<b>{{{{P{n}}}}}쪽</b></span>' for n, t in (('Ⅰ', '땅'), ('Ⅱ', '집'), ('Ⅲ', '우리 시군'), ('Ⅳ', '알림'))) + '</div>' if TOC == 'a' else ''}<div class="org"><span>경상북도 건설도시국 토지정보과</span><span>매월 발행</span></div></div>"""
         def blk(*x): return '<div class="blk">' + ''.join(x) + '</div>'
         body += '<div class="pb"></div>' + part('Ⅰ', '땅', '토지 거래 · 나눠 보기')
-        if 'tx' in T: body += blk('<h3>토지 거래</h3>', ps('land_tx', 'pure_tx'), img('그림_3_토지거래량.png')) + html_table(T['tx'])
+        if 'tx' in T: body += blk('<h3>토지 거래</h3>', ps('land_tx', 'pure_tx'), img('그림_3_토지거래량.png')) + html_table(T['tx'], True, 'tx1')   # 글·그림·표를 한 쪽에
         if 'split' in T: body += '<div class="pb"></div>' + blk(f'<h3>토지 거래 나눠 보기 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· {ymk(ym)} · 필지 기준</span></h3>', ps('split'), img('그림_7_토지거래_나눠보기.png')) + fold_split(T['split'])
         if OUT or 'age' in T:
             body += '<div class="pb"></div>'
