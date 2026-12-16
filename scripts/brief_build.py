@@ -285,6 +285,19 @@ def out_chart(O, ym, od, imgs):
 def n0(v): return '-' if v is None else f'{rnd(v, 0):,.0f}'
 def g(R, k, w='경북'): return (R.get(k) or {}).get(w) if w in ('경북', '전국') else ((R.get(k) or {}).get('sg') or {}).get(w)
 
+def move_chart(od, imgs):   # 경북 월별 순이동 (24개월 · 명)
+    if not MV.get('경북'): return
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    ms, v = MV['yms'], MV['경북']['s']
+    fig, ax = plt.subplots(figsize=(4.6 * GK, 2.1 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
+    x = list(range(len(ms))); y = [z or 0 for z in v]
+    ax.bar(x, y, color=['#c8102e' if z > 0 else '#1b64be' for z in y])
+    for i, b in enumerate(ax.patches): b.set_alpha(1 if i == len(ms) - 1 else .5)
+    ax.axhline(0, color='#888', lw=.8)
+    t = [i for i in x if (len(ms) - 1 - i) % 6 == 0]; ax.set_xticks(t); ax.set_xticklabels([f'{ms[i][2:4]}.{ms[i][4:]}' for i in t], fontsize=10)
+    ax.annotate('경북 순이동(명)', xy=(0, 1.02), xycoords='axes fraction', fontsize=9.5, color='#5d6a66', ha='left', va='bottom')
+    p = os.path.join(od, '그림_9_경북_순이동.png'); fig.savefig(p, dpi=200, bbox_inches='tight'); plt.close(fig); imgs['그림_9_경북_순이동.png'] = p
+
 def rent_chart(W, od, imgs):
     if not W or not W['yms']: return
     import matplotlib.pyplot as plt
@@ -293,6 +306,30 @@ def rent_chart(W, od, imgs):
     ax.bar(x, j, color='#1b64be', label='전세'); ax.bar(x, w, bottom=j, color='#b7c7e3', label='월세')
     ax.set_xticks(list(x)); ax.set_xticklabels([f'{m[2:4]}.{m[4:]}' for m in W['yms']], fontsize=10); unit(ax, '건')
     ax.legend(frameon=False, fontsize=9.5, loc='lower right', bbox_to_anchor=(1, 1.0), ncol=2, borderaxespad=0); p = os.path.join(od, '그림_6_아파트_전월세.png'); fig.savefig(p, dpi=200, bbox_inches='tight'); plt.close(fig); imgs['그림_6_아파트_전월세.png'] = p
+
+# ───────── 인구 이동 (국가데이터처 국내인구이동통계, data/brief/move.json · KOSIS DT_1B26001) ─────────
+#   주민등록 전입신고 기준 · 경북 = '경상북도' · 도 밖과 순이동 = 시도간전입 − 시도간전출
+MV = {}
+def move(ym):
+    f = D('brief', 'move.json')
+    if not os.path.exists(f): return {}
+    V = {}
+    for r in json.load(open(f, encoding='utf-8'))['rows']:
+        if r['v'] in (None, ''): continue
+        V.setdefault(r['c1'], {}).setdefault(r['i'], {})[r['m']] = float(r['v'])
+    if ym not in V.get('경상북도', {}).get('총전입', {}): return {}
+    yms = [prev(ym, k) for k in range(23, -1, -1)]
+    def one(nm):
+        x = V.get(nm) or {}
+        g = lambda k, m=ym: (x.get(k) or {}).get(m)
+        if g('총전입') is None: return None
+        return {'in': g('총전입'), 'out': g('총전출'), 'net': g('순이동'), 'ext': (g('시도간전입') or 0) - (g('시도간전출') or 0),
+                'pnet': g('순이동', prev(ym)), 's': [(x.get('순이동') or {}).get(m) for m in yms]}
+    out = {'yms': yms, '경북': one('경상북도'), 'sg': {}}
+    for n, _, _ in SG:
+        o = one(n)
+        if o: out['sg'][n] = o
+    return out
 
 # ───────── 문장 (사실만) ─────────
 def sentences(ym, L, R, A, W, short=False):
@@ -336,11 +373,18 @@ def sentences(ym, L, R, A, W, short=False):
         t.append(('rent', f"{ymk(ym)} 경북 아파트 전월세 계약은 {a['n']:,}건(전세 {a['j']:,}건, 월세 {a['w']:,}건)으로 전월({b['n']:,}건) 대비 {chg(pct(a['n'], b['n']))}하였다. 전세 비중은 {a['jr']:.1f}%이다." if a['n'] else f"{ymk(ym)} 경북 아파트 전월세 계약 자료가 없다.", 0))
         if a['jp']: t.append(('rent', f"전세 계약의 3.3㎡당 보증금 중위값은 {rnd(a['jp'], 0):,.0f}만 원이다" + (f" (전월 {rnd(b['jp'], 0):,.0f}만 원)." if b['jp'] else '.'), 1))
         if a['rn'] is not None: t.append(('rent', f"갱신 계약은 전체의 {rnd(a['rn'], 1):.1f}%이며" + (f", 전세 갱신 때 보증금 변동률 중위값은 {ts(a['up'])}이다." if a['up'] is not None else '이다.'), 1))
+    if MV.get('경북'):
+        e = MV['경북']; sg = MV['sg']
+        t.append(('move', f"{ymk(ym)} 경북 인구 이동은 전입 {n0(e['in'])}명, 전출 {n0(e['out'])}명으로 순이동 {sgn(e['net'], 0, '명')}" + (f"(전월 {sgn(e['pnet'], 0, '명')})이다." if e['pnet'] is not None else '이다.'), 0))
+        pos = [n for n, _, _ in SG if n in sg and sg[n]['net'] > 0]; neg = sorted([n for n in sg if sg[n]['net'] < 0], key=lambda n: sg[n]['net'])
+        nm_ = lambda n: sgn(sg[n]['net'], 0, '명')
+        t.append(('move', (f"순유입 시군은 {len(pos)}곳({', '.join(n + ' ' + nm_(n) for n in pos)})이고, " if pos else '순유입 시군은 없고, ') +
+                  (f"순유출이 많은 시군은 {', '.join(n + '(' + nm_(n) + ')' for n in neg[:3])} 순이다." if neg else '순유출 시군은 없다.'), 1))
     return t if not short else [x for x in t if not x[2]]
 
-SRC = '자료 : 한국부동산원(부동산거래현황(행정구역·매입자 거주지·지목·매입자 연령대별), 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료)'
+SRC = '자료 : 한국부동산원(부동산거래현황(행정구역·매입자 거주지·지목·매입자 연령대별), 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료), 국가데이터처(국내인구이동통계)'
 NOTE = ['가격지수 변동률은 지수에서 계산하며 부동산원 공표 지역(경북 11개 시군)만 있음',
-        '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준', '+는 상승·증가, -는 하락·감소']
+        '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준', '인구 이동은 주민등록 전입신고 기준으로 실제 이동과 다를 수 있음', '+는 상승·증가, -는 하락·감소']
 # 실거래(매매·전월세)는 계약 후 30일 안에 신고 → 만든 날까지 신고된 자료임을 적음
 TXD = ''
 def txd(ym):   # 실거래 기준일 = 그 호를 내는 날 (다음 달 22일) · 그보다 일찍 만들면 만든 날
@@ -399,6 +443,10 @@ def tables(ym, L, R, A, W):
             v = SPD['buyer_age']['v'].get(n) or {}
             return [n, n0(v.get('합계'))] + [('-' if sh(SPD, 'buyer_age', n, c) is None else f"{rnd(sh(SPD, 'buyer_age', n, c), 1):.1f}") for c, _ in ac]
         T['age'] = (f'시군별 토지 매매 매입자 연령대 ({ymk(ym)} · 비중 %)', ['구분', '토지 매매(필지)'] + [l for _, l in ac], [ar('전국'), ar('경북')] + [ar(n) for n, _, _ in SG])
+    if MV.get('경북'):
+        def mr(n, o): return [n, n0(o['in']), n0(o['out']), sgn(o['net'], 0, ''), sgn(o['ext'], 0, '')]
+        T['move'] = ('시군별 인구 이동 (명)', ['구분', '총전입', '총전출', '순이동', '도 밖과 순이동'],
+                     [mr('경북', MV['경북'])] + [mr(n, MV['sg'][n]) for n, _, _ in SG if n in MV['sg']])
     def wr(n, s): return [n, n0(s['now']['n']), n0(s['now']['j']), n0(s['now']['w']), f"{rnd(s['now']['jr'], 1):.1f}" if s['now']['jr'] is not None else '-', n0(s['now']['jp']), sgn(pct(s['now']['n'], s['prev']['n']))]
     T['rent'] = ('시군별 아파트 전월세 계약', ['구분', '계약(건)', '전세', '월세', '전세 비중(%)', '3.3㎡당 전세(만원)', '전월比'],
                  ([wr('경북', W['all'])] + [wr(n, W['sg'][n]) for n, _, _ in SG]) if W else [['경북'] + ['수집 중'] + ['-'] * 5] + [[n] + ['-'] * 6 for n, _, _ in SG])
@@ -488,6 +536,7 @@ def hl(x, sub=False, mark=False):
 
 # ───────── 보고서 (PDF) : 경북 꼴 · 지도로 시작 · 땅 → 집 → 시군 순 ─────────
 CSS = """table.tight{line-height:1.18;margin-bottom:0}
+div.mv>div:first-child{flex:0 0 48%}div.mv>div:last-child{flex:1}div.mv img{width:100%}
 table.tx1{font-size:10.4pt;line-height:1.12;margin-bottom:0}
 table.tx1 td{padding:.5px 5px}table.tight td{padding:.9px 5px}@page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}
 body{font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;color:#1d2a26;font-size:13pt;line-height:1.6;margin:0}
@@ -626,6 +675,10 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
         body += blk(f'<div style="height:9mm"></div><h3>아파트 전월세 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· {TXD} 신고분까지</span></h3>', (ps('rent') + img('그림_6_아파트_전월세.png')) if W else '<div class="wait">국토교통부 아파트 전월세 실거래를 받는 중입니다.</div>') + '<div class="pb"></div>' + html_table(T['rent'])
         if 'med' in T: body += html_table(T['busy']) + '<div class="pb"></div>' + html_table(T['high']) + html_table(T['top_sg'])
         body += '<div class="pb"></div>' + part('Ⅲ', '우리 시군', '22개 시군 · 직제순') + '<div class="two mp">' + (f'<div><p class="mt">토지 거래량 전월 대비 ({ymk(ym)}, %)</p>' + img('지도_토지거래.png') + '</div>' if imgs.get('지도_토지거래.png') else '') + (f'<div><p class="mt">아파트 전월세 계약 전월 대비 ({ymk(ym)}, %)</p>' + img('지도_전월세.png') + '</div>' if imgs.get('지도_전월세.png') else '') + '</div><p class="mc2">빨강 증가 · 파랑 감소</p>' + html_table(sg_lines(ym, L, R, W), False, 'sgl')
+        if 'move' in T:
+            body += '<div class="pb"></div>' + blk(f'<h3>인구 이동 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· 전입·전출 · {ymk(ym)}</span></h3>', ps('move'))
+            # 왼쪽 표 · 오른쪽 지도+그래프 (두 쪽 높이를 맞춤)
+            body += '<div class="two mv"><div>' + html_table(T['move'], True, 'sgl tight') + '</div><div>' + (img('지도_순이동.png') + '<p class="mc">시군별 순이동(명) · 빨강 순유입 · 파랑 순유출</p>' if imgs.get('지도_순이동.png') else '') + img('그림_9_경북_순이동.png') + '</div></div>'
         body += '<div class="pb"></div>' + part('Ⅳ', '알림')
         body += '<div class="memo">이달의 정책·제도 소식과 도·시군 알림을 담당자가 적는 칸입니다.</div>'
     body += f'<p class="note">{SRC}<br>유의 : {" · ".join(NOTE)}</p>'
@@ -862,6 +915,14 @@ def verify(ym, L, R, A, W, path):
                 if row[0] in ('경북', '전국'):
                     for c in ws3[r]: c.font = B
             for j in range(len(ha) + 1): ok(ws3, CL(k0 + len(ha) + 2 + j))
+    if MV.get('경북'):   # 인구 이동 : 원자료 그대로 + 순이동 = 총전입 − 총전출 을 엑셀로 다시 셈
+        ws = sheet('14 인구이동', f'인구 이동 {ymk(ym)} (명)', '자료 : 국가데이터처 국내인구이동통계 「시군구/성/연령(5세)별 이동자수」(KOSIS DT_1B26001) · 성별·연령 계',
+                   ['지역', '총전입', '총전출', '순이동(원자료)', '순이동(엑셀 계산)', '보고서 순이동', '원자료=계산', '원자료=보고서'])
+        for nm, o in [('경북', MV['경북'])] + [(n, MV['sg'][n]) for n, _, _ in SG if n in MV['sg']]:
+            r = ws.max_row + 1; ws.append([nm, o['in'], o['out'], o['net'], f'=B{r}-C{r}', o['net'], f'=IF(D{r}=E{r},"일치","확인")', same(f'D{r}', f'F{r}', 0)])
+            if nm == '경북':
+                for c in ws[r]: c.font = B
+        ok(ws, 'G'); ok(ws, 'H')
     wb.save(path)
 
 # ───────── Ⅳ 알림 한글 양식 : 매달 알림_{ym}.hwpx 를 같이 만들어 담당자가 한글에서 고친 뒤 PDF 알림 쪽(지금 11쪽)과 바꿔 끼움 ─────────
@@ -931,10 +992,12 @@ def main():
     global TXD; TXD = txd(ym)
     NOTE.append(f'실거래(아파트 매매·전월세)는 {TXD}까지 신고된 자료 (신고 기한 30일, 늦게 신고된 건은 다음 호의 전월 수치에 반영)')
     L, A, R, W = None, apt(ym), rone(ym), rent(ym)   # L(지가변동률)은 뺌
-    SPD.clear(); SPD.update(split(ym)); OUT.clear(); OUT.update(out_series() or {})
+    SPD.clear(); SPD.update(split(ym)); OUT.clear(); OUT.update(out_series() or {}); MV.clear(); MV.update(move(ym))
     od = D('brief', 'out', ym); os.makedirs(od, exist_ok=True)
     for f in glob.glob(os.path.join(od, '*')): os.remove(f)
-    imgs = charts(ym, L, R, od); rent_chart(W, od, imgs); split_chart(SPD, od, imgs); out_chart(OUT, ym, od, imgs)
+    imgs = charts(ym, L, R, od); move_chart(od, imgs)
+    if MV.get('sg'): imgs['지도_순이동.png'] = sg_map({n: v['net'] for n, v in MV['sg'].items()}, od, '지도_순이동.png', '명', 0, small=True)
+    rent_chart(W, od, imgs); split_chart(SPD, od, imgs); out_chart(OUT, ym, od, imgs)
     if 'land_tx' in R: imgs['지도_표지.png'] = sg_map({n: v['m'] for n, v in R['land_tx']['sg'].items()}, od, '지도_표지.png', '%', 1)
     if W: imgs['지도_전월세.png'] = sg_map({n: pct(v['now']['n'], v['prev']['n']) for n, v in W['sg'].items()}, od, '지도_전월세.png', '%', 1, small=True)
     if 'land_tx' in R: imgs['지도_토지거래.png'] = sg_map({n: v['m'] for n, v in R['land_tx']['sg'].items()}, od, '지도_토지거래.png', '%', 1, small=True)
