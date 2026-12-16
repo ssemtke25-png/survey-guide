@@ -19,9 +19,9 @@ function dayLight(){const h=(gameMin/60)%24;const t=h<5||h>=20?0:h<7?(h-5)/2:h<1
   clockEl.textContent=`📅 ${date.getFullYear()}.${date.getMonth()+1}.${date.getDate()} ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}
 
 // ── 20. 저장 ──
-function save(){try{localStorage.setItem('grow_v3',JSON.stringify({v:GAME_V,b:built.map(o=>[o.k,o.i0,o.j0,o.rot]),
+function save(){if(DEMO)return;try{localStorage.setItem('grow_v3',JSON.stringify({v:GAME_V,b:built.map(o=>[o.k,o.i0,o.j0,o.rot]),
   r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R)})),t:Math.round(gameMin),lv:TOWN_LV}));}catch(e){}}
-function load(){LOADING=true;try{const s=JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;
+function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;
   // s.v : 저장한 판 번호 (0.3.1 부터). 저장 방식이 바뀌는 판에서는 여기서 예전 판 자료를 새 방식으로 옮김. 0.3.1 이전 저장은 v 없음 → 지금 방식 그대로 읽힘
   for(const R of s.R){if(R.curve){R.curves=[R.curve];delete R.curve;}if(R.curves&&!R.curves.length)delete R.curves;RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
   for(const[k,id,idx,dir,cw,br,tn,cv]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;if(cv)r.cv=1;roads.set(k,r);}
@@ -33,12 +33,20 @@ addEventListener('resize',resize);resize();
 load();refreshAll();
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
-if(savedHero&&CH[savedHero])choose(savedHero);else document.getElementById('pick').style.display='flex';
+if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
 document.getElementById('toast').style.display='none';
 {const h=hero?hero.position:new THREE.Vector3(dX+12,groundAt(dX+12,dZ+64),dZ+64);controls.target.set(h.x,h.y+3,h.z);camera.position.set(h.x+4,h.y+18,h.z+30);}
+// 본보기 마을 : 저장해 둔 자리에서 마을 전체가 보이게 · 「본보기 마을」 표시 · 둘러보기 단추
+let tour=false;const bTour=document.getElementById('bTour');
+bTour.onclick=()=>{tour=!tour;bTour.classList.toggle('on',tour);if(tour){follow=false;bFollow.classList.remove('on');watch=null;closeInfo();}};
+canvas.addEventListener('pointerdown',()=>{if(tour){tour=false;bTour.classList.remove('on');}});
+if(DEMO){const s=window.DEMO_DATA;bTour.style.display='';document.body.classList.add('demo');follow=false;bFollow.classList.remove('on');
+  if(s.cam){controls.target.set(...s.cam.t);camera.position.set(...s.cam.p);}if(s.hero&&hero)hero.position.set(s.hero[0],groundAt(s.hero[0],s.hero[1]),s.hero[1]);
+  document.querySelector('#top h1').textContent='도청신도시 꾸미기 · 본보기 마을';toast('본보기 마을이에요 · 둘러보기를 누르면 카메라가 마을을 돌아요 (바꾼 것은 저장 안 됨)');}
 const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0,infoT=0;
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
-  gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();saveT+=dt;if(saveT>10){saveT=0;save();}
+  gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();
+  if(tour){const a=dt*.12,ox=camera.position.x-controls.target.x,oz=camera.position.z-controls.target.z;camera.position.x=controls.target.x+ox*Math.cos(a)-oz*Math.sin(a);camera.position.z=controls.target.z+ox*Math.sin(a)+oz*Math.cos(a);}   // 둘러보기 : 천천히 한 바퀴saveT+=dt;if(saveT>10){saveT=0;save();}
   if(hero){let f=0,s=0;
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;f-=jy;s+=jx;
     const mv=Math.min(1,Math.hypot(f,s));

@@ -1,5 +1,7 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
-const GAME_V='0.4.1';   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
+const GAME_V='0.4.2';
+// 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
+const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
 const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','60_tools','70_ui','80_main'];   // 불러오는 순서
 const PLACE='docheong',msg=document.getElementById('msg');
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});

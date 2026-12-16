@@ -71,6 +71,8 @@
   #joy{position:fixed;left:18px;bottom:110px;width:120px;height:120px;border-radius:50%;background:rgba(26,43,76,.15);border:2px solid rgba(26,43,76,.35);z-index:3;touch-action:none}
   #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(26,43,76,.6)}
   @media (max-width:1500px){#sVac{display:none}#sLv small{font-size:11.5px}}
+  @media (max-width:1500px){body.demo #top .lt{display:none}}
+  @media (max-width:1150px){body.demo #bWho{display:none}}
   @media (max-width:1150px){#sBus{display:none}#top .lt{display:none}#top{gap:8px}}
   @media (max-width:1500px){#top h1{display:none}#top{gap:9px}#top button{padding:6px 9px;font-size:14px}}
   @media (max-width:760px){#top{flex-wrap:wrap}#top h1{display:none}.stat,#clock{font-size:13px}.stat b{font-size:14px}#bar button{font-size:13px;padding:8px 8px}.cd{width:96px}.cd i{font-size:24px}
@@ -94,6 +96,7 @@
   <button id="bWant">📢<span class="lt"> 주민 바람</span></button>
   <button id="bFollow" class="on"><span class="lt">캐릭터 </span>따라가기</button>
   <button id="bWho"><span class="lt">캐릭터 </span>바꾸기</button>
+  <button id="bTour" style="display:none">🎥 둘러보기</button>
 </div>
 <div class="lab" id="labD">경상북도청</div>
 <div id="toast"></div>
@@ -111,12 +114,13 @@
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=0.4.1"></script>
+<script src="data/game/js/00_data.js?v=0.4.2"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
   const showErr=t=>{msg.style.display='block';msg.innerHTML=t;};
   addEventListener('error',e=>{if(!window.__ready)showErr('화면을 여는 중 문제가 생겼어요<br><small>'+(e.message||'')+' · '+String(e.filename||'').split('/').pop().split('?')[0]+' '+(e.lineno||'')+'줄</small>');});
+  if(DEMO){try{window.DEMO_DATA=await (await fetch(`data/game/sample_${PLACE}.json?v=${GAME_V}`,{cache:'no-cache'})).json();}catch(e){showErr('본보기 마을 파일을 못 불러왔어요');return;}}
   try{window.META=await (await fetch(`data/game/${PLACE}.json`,{cache:'no-cache'})).json();}
   catch(e){showErr('지형 자료가 아직 없습니다.<br><small>「내 땅 키우기 지형 받기」를 한 번 돌려 주세요</small>');return;}
   try{window.DEM_IMG=await loadImg(`data/game/${PLACE}_dem.png`);}catch(e){showErr('지형 자료를 열지 못했습니다.');return;}

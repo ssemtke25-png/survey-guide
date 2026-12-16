@@ -25,7 +25,7 @@ function check(k,i0,j0,rot,skip){const hs=[];let bad='';
   const[w,d]=dims(k,rot),lo=hs.length?Math.min(...hs):0,hi=hs.length?Math.max(...hs):0;
   if(!bad&&(hi-lo)/(Math.max(w,d)*CS)>.32)bad='너무 비탈이에요';
   return{bad,lo,hi,x:(i0+w/2)*CS,z:(j0+d/2)*CS};}
-function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);
+function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);mergeModel(m);
   if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M('#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
@@ -61,7 +61,7 @@ function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&o.road){ad=a
   const f=frontInfo(o.k),g=new THREE.Group(),pm=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no),roughness:.5}));
   if(f.wall)pm.position.set(f.x,1.15,f.z);else{cyl(g,.04,.04,1.3,'#8a96a6',f.x,.65,f.z,5);pm.position.set(f.x,1.3,f.z+.05);}
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
-function refreshAll(){
+function refreshAll(){if(LOADING)return;   // 불러오는 동안은 건물마다 다시 세지 않고 끝나고 한 번만
   POP=0;JOB=0;let hs=0,hw=0;const svc=built.filter(o=>B[o.k].svc&&touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot)));
   for(const o of built){const b=B[o.k],ok=b.deco||touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot));o.road=ok;
     if(!b.deco){if(!ok&&!o.flag){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:noRoadTex,depthTest:false}));s.scale.set(4,1,1);s.renderOrder=9;o.flag=s;scene.add(s);}
@@ -77,3 +77,18 @@ function refreshAll(){
   document.getElementById('sPop').textContent=POP.toLocaleString();document.getElementById('sJob').textContent=JOB.toLocaleString();
   document.getElementById('sHap').textContent=HAP==null?'-':HAP+'점';
   townDirty=true;if(sel&&!sel.res)showInfo(sel);save();}
+
+// 그리기 가볍게 : 한 건물 안의 같은 재질 조각을 하나로 합침 (색은 꼭짓점 색으로) · 창문(밤에 불)·전구·글씨판·그림 있는 모형은 그대로
+const VCM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
+function mergeModel(m){m.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),groups={vc:[],win:[]},drop=[];
+  m.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o===m.userData.bulb)return;const mt=o.material;if(Array.isArray(mt)||!mt.isMeshStandardMaterial||mt.map||mt.transparent)return;
+    const win=mt===winM,geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
+    for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal')geo.deleteAttribute(a);
+    if(!win){const c=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3);for(let q=0;q<n;q++){ca[q*3]=c.r;ca[q*3+1]=c.g;ca[q*3+2]=c.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}
+    groups[win?'win':'vc'].push(geo);drop.push(o);});
+  if(drop.length<3)return;for(const o of drop)o.parent.remove(o);
+  for(const gk of['vc','win']){const L=groups[gk];if(!L.length)continue;let n=0;for(const g of L)n+=g.attributes.position.count;
+    const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=gk==='vc'?new Float32Array(n*3):null;let at=0;
+    for(const g of L){P.set(g.attributes.position.array,at*3);N.set(g.attributes.normal.array,at*3);if(Cc)Cc.set(g.attributes.color.array,at*3);at+=g.attributes.position.count;g.dispose();}
+    const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));out.computeBoundingSphere();
+    const mesh=new THREE.Mesh(out,gk==='win'?winM:VCM);mesh.castShadow=mesh.receiveShadow=true;m.add(mesh);}}
