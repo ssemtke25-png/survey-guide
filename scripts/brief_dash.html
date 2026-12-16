@@ -91,7 +91,7 @@ footer{position:absolute;left:28px;bottom:10px;font-size:12.5px;color:#7a8296}
 <div id="kpi"></div>
 <div id="mapw"><div class="mt" id="mt"></div><div id="subnav"></div><svg id="map" viewBox="185 25 1010 850"></svg><div id="leg"></div></div>
 <div id="side"></div>
-<footer>자료 : 한국부동산원(전국지가변동률조사·부동산거래현황·전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료) · 공개 자료를 가공한 것으로 공식 통계와 다를 수 있음 · 실거래는 신고 기한(30일) 때문에 최근 달이 늘어날 수 있음</footer>
+<footer>자료 : 한국부동산원(부동산거래현황·전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료) · 공개 자료를 가공한 것으로 공식 통계와 다를 수 있음 · 실거래는 신고 기한(30일) 때문에 최근 달이 늘어날 수 있음</footer>
 </div>
 <div id="tip"></div>
 <script>
@@ -144,9 +144,8 @@ function amt(v){return v==null?0:v>=MD?(RG[1]>MD?(v-MD)/(RG[1]-MD):0):(MD>RG[0]?
 function seq(v){if(v==null)return '#e6e9f0';var a=Math.min(1,amt(v));return v>=MD?mix('#f6f6f8','#d6202b',.1+.9*a):mix('#f6f6f8','#1f5fbf',.1+.9*a)}
 // ── 지도 보기 종류 ──
 var VIEWS={
- all:[{n:'지가변동률',f:function(n){var x=X('land',n);return x?x.m:null},c:function(v){return div(v,.08)},lab:function(n){return sg(this.f(n),3)},leg:'div'}],
- land:[{n:'지가변동률',f:function(n){var x=X('land',n);return x?x.m:null},c:function(v){return div(v,.08)},lab:function(n){return sg(this.f(n),3)},leg:'div'},
-       {n:'토지 거래량',f:function(n){var x=X('tx',n);return x?x.v:null},c:function(v){return seq(v,1000)},lab:function(n){return f0(this.f(n))+'필지'},leg:'seq'},
+ all:[{n:'토지 거래 전월 대비',f:function(n){var x=X('tx',n);return x?x.m:null},c:function(v){return div(v,50)},lab:function(n){return sg(this.f(n),1)},leg:'div'}],
+ land:[{n:'토지 거래량',f:function(n){var x=X('tx',n);return x?x.v:null},c:function(v){return seq(v,1000)},lab:function(n){return f0(this.f(n))+'필지'},leg:'seq'},
        {n:'토지 거래 전월 대비',f:function(n){var x=X('tx',n);return x?x.m:null},c:function(v){return div(v,50)},lab:function(n){return sg(this.f(n),1)},leg:'div'}],
  house:[{n:'주택 매매 거래량',f:function(n){var x=X('house',n);return x?x.v:null},c:function(v){return seq(v,550)},lab:function(n){return f0(this.f(n))+'호'},leg:'seq'},
         {n:'아파트 매매 실거래',f:function(n){var x=D.apt.sg[n];return x?x.n:null},c:function(v){return seq(v,450)},lab:function(n){return f0(this.f(n))+'건'},leg:'seq'},
@@ -161,26 +160,21 @@ function drawMap(){var V=VIEWS[tab];cur=V[sub]||V[0];var vs=D.sg.map(function(n)
   $('leg').innerHTML='경북 중간보다 낮음 <i style="width:90px;background:linear-gradient(90deg,#1f5fbf,#f6f6f8,#d6202b)"></i> 경북 중간보다 높음 <span style="margin-left:10px">색은 22개 시군 안에서의 위치 · 값은 지도 위 숫자</span>'}
 // ── 화면 ──
 function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체';drawMap();var K=$('kpi'),S=$('side');S.innerHTML='';var h='';
-  var ld=X('land',N),tx=X('tx',N),pu=X('pure',N),ho=X('house',N),ap=N?D.apt.sg[N]:{n:D.apt.now.n,p:D.apt.prev.n,med:D.apt.now.med},rt=N?D.rent.sg[N]:{n:D.rent.now.n,p:D.rent.prev.n,jr:D.rent.now.jr};
+  var tx=X('tx',N),pu=X('pure',N),ho=X('house',N),ap=N?D.apt.sg[N]:{n:D.apt.now.n,p:D.apt.prev.n,med:D.apt.now.med},rt=N?D.rent.sg[N]:{n:D.rent.now.n,p:D.rent.prev.n,jr:D.rent.now.jr};
   function mm(a,b){return b?((a-b)/b*100):null}
   if(tab==='all'){
-    h+=k('지가변동률',sg(ld.m,3,''),'%','올해 누계 '+chg(ld.c,'%',3));
     h+=k('토지 거래',f0(tx.v),'필지','전월 대비 '+chg(tx.m));
     h+=k('주택 매매',f0(ho.v),'호','전월 대비 '+chg(ho.m));
     h+=k('아파트 매매 실거래',f0(ap.n),'건','전월 대비 '+chg(mm(ap.n,ap.p)));
     h+=k('아파트 전월세',f0(rt.n),'건','전월 대비 '+chg(mm(rt.n,rt.p)));
-    var s1=[{n:nm,v:ld.s,c:'#c8102e'}];if(N)s1.push({n:'경북',v:D.land['경북'].s,c:'#8b93a7',w:2});s1.push({n:'전국',v:D.land['전국'].s,c:'#c3c9d6',w:2});
-    S.appendChild(blk('지가변동률 추이','24개월 · %',chart(D.land.ms,s1,{d:2})));
     S.appendChild(blk('토지 거래량 추이','24개월 · 필지',chart(D.yms,[{n:nm,v:tx.s,c:'#b7c3da',hot:'#1a2b4c',bar:1}],{bar:1,zero:1,fmt:f0})));
-    S.appendChild(blk('지가 상승률 높은 시군','전월 대비 · %',top5(function(n){return D.land.sg[n].m},function(v){return sg(v,3)},'변동률')))}
+    S.appendChild(blk('주택 매매 거래량 추이','24개월 · 호',chart(D.yms,[{n:nm,v:ho.s,c:'#b7c3da',hot:'#1a2b4c',bar:1}],{bar:1,zero:1,fmt:f0})));
+    S.appendChild(blk('토지 거래가 많은 시군',ymk(D.ym)+' · 필지',top5(function(n){return D.tx.sg[n].v},function(v){return f0(v)+'필지'},'거래')))}
   else if(tab==='land'){
-    h+=k('지가변동률',sg(ld.m,3,''),'%','올해 누계 '+chg(ld.c,'%',3));
     h+=k('토지 거래',f0(tx.v),'필지','전월 대비 '+chg(tx.m)+' · 전년 동월 대비 '+chg(tx.y));
     h+=k('순수 토지 거래',f0(pu.v),'필지','전월 대비 '+chg(pu.m)+' · 전년 동월 대비 '+chg(pu.y));
     h+=k('순수 토지 비중',(pu.v/tx.v*100).toFixed(1),'%','토지 거래 중 건축물 없는 토지');
     S.appendChild(blk('토지 거래량 · 순수 토지','24개월 · 필지',chart(D.yms,[{n:'토지 거래',v:tx.s,c:'#b7c3da',hot:'#1a2b4c',bar:1},{n:'순수 토지',v:pu.s,c:'#c8102e',w:2}],{bar:1,zero:1,fmt:f0})));
-    var s1=[{n:nm,v:ld.s,c:'#c8102e'}];if(N)s1.push({n:'경북',v:D.land['경북'].s,c:'#8b93a7',w:2});
-    S.appendChild(blk('지가변동률 추이','24개월 · %',chart(D.land.ms,s1,{d:2})));
     S.appendChild(blk('토지 거래가 많이 늘어난 시군','전월 대비',top5(function(n){return D.tx.sg[n].v>=30?D.tx.sg[n].m:null},function(v){return sg(v,1)},'증감률')))}
   else if(tab==='house'){
     h+=k('주택 매매 (모든 주택)',f0(ho.v),'호','전월 대비 '+chg(ho.m)+' · 전년 동월 대비 '+chg(ho.y));
@@ -210,7 +204,7 @@ $('reset').onclick=function(){sel=null;draw()};document.querySelector('header h1
   $('iho').textContent=ho(D.ym);$('ino').textContent=ymk(D.ym)+' 통계';
   var svg=$('isvg'),PS=[];M.sgg.forEach(function(o){var p=document.createElementNS(SN,'path');p.setAttribute('d',o.d);svg.appendChild(p);PS.push(p)});
   M.sgg.forEach(function(o){var t=document.createElementNS(SN,'text');t.setAttribute('x',o.lx);t.setAttribute('y',o.ly+5);t.textContent=o.n.replace(/(시|군)$/,'');if(o.n==='울릉군')t.setAttribute('class','ul');svg.appendChild(t)});
-  var g=D.land['경북'],t=D.tx['경북'],h=D.house['경북'],F=[['지가변동률',(g.m>0?'+':'')+g.m.toFixed(3),'%'],['토지 거래',f0(t.v),'필지'],['주택 매매',f0(h.v),'호']];
+  var t=D.tx['경북'],pu=D.pure['경북'],h=D.house['경북'],F=[['토지 거래',f0(t.v),'필지'],['순수 토지',f0(pu.v),'필지'],['주택 매매',f0(h.v),'호']];
   if(D.rent)F.push(['아파트 전월세',f0(D.rent.now.n),'건']);
   $('ikp').innerHTML=F.map(function(x,i){return '<div style="--i:'+i+'"><small>'+x[0]+'</small><span class="odo">'+x[1].split('').map(function(c){return /\d/.test(c)?'<i><em data-d="'+c+'">'+'0123456789'.split('').concat('0123456789'.split('')).join('<br>')+'</em></i>':'<i>'+c+'</i>'}).join('')+'<u>'+x[2]+'</u></span></div>'}).join('');
   var tk=F.map(function(x){return x[0]+' '+x[1]+x[2]}).concat(['22개 시·군 지도와 그래프로 보기','자료 : 한국부동산원 · 국토교통부','공개 자료를 가공한 것으로 공식 통계와 다를 수 있음']).map(function(x){return '<span>'+x+'</span>'}).join('');

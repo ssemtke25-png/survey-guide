@@ -1,5 +1,6 @@
 # 「경북 부동산 동향」(월간) 만들기 : 저장소에 모아 둔 자료 → data/brief/out/{기준월}/
-#   python scripts/brief_build.py            ← 지가변동률이 나온 가장 최근 달 기준
+#   python scripts/brief_build.py            ← 부동산원 토지 거래가 나온 가장 최근 달 기준
+#   (2026-12-16 지가변동률은 뺌 : 보고서·통계 화면·검증표 모두. land() 는 남겨 두지만 쓰지 않음)
 #   python scripts/brief_build.py 202610     ← 기준월 지정
 # 결과
 #   경북부동산동향_{기준월}.pdf   ← 미리보기 (게시판용 한글 양식이 정해지면 그 양식에 채움)
@@ -337,8 +338,8 @@ def sentences(ym, L, R, A, W, short=False):
         if a['rn'] is not None: t.append(('rent', f"갱신 계약은 전체의 {rnd(a['rn'], 1):.1f}%이며" + (f", 전세 갱신 때 보증금 변동률 중위값은 {ts(a['up'])}이다." if a['up'] is not None else '이다.'), 1))
     return t if not short else [x for x in t if not x[2]]
 
-SRC = '자료 : 한국부동산원(전국지가변동률조사, 부동산거래현황(행정구역·매입자 거주지·지목·매입자 연령대별), 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료)'
-NOTE = ['지가 누계는 월 변동률을 이어 계산한 값', '가격지수 변동률은 지수에서 계산하며 부동산원 공표 지역(경북 11개 시군)만 있음',
+SRC = '자료 : 한국부동산원(부동산거래현황(행정구역·매입자 거주지·지목·매입자 연령대별), 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료)'
+NOTE = ['가격지수 변동률은 지수에서 계산하며 부동산원 공표 지역(경북 11개 시군)만 있음',
         '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준', '+는 상승·증가, -는 하락·감소']
 # 실거래(매매·전월세)는 계약 후 30일 안에 신고 → 만든 날까지 신고된 자료임을 적음
 TXD = ''
@@ -405,11 +406,10 @@ def tables(ym, L, R, A, W):
 
 def summary_table(ym, L, R, W):
     def r(n):
-        l = L['경북'] if n == '경북' else L['전국'] if n == '전국' else L['sg'].get(n, {})
         a, b, h = (g(R, 'land_tx', n) or {}), (g(R, 'pure_tx', n) or {}), (g(R, 'house_tx', n) or {})
         w = (W['all'] if n == '경북' else W['sg'].get(n)) if W and n != '전국' else None
-        return [n, sgn(l.get('m'), 3), n0(a.get('v')), sgn(a.get('m')), n0(b.get('v')), n0(h.get('v')), sgn(h.get('m')), n0(w['now']['n']) if w else '-']
-    return ('경북 시군 한눈에 보기', ['구분', '지가변동률(%)', '토지 거래(필지)', '전월比', '순수토지(필지)', '주택 매매(호)', '전월比', '아파트 전월세(건)'],
+        return [n, n0(a.get('v')), sgn(a.get('m')), n0(b.get('v')), n0(h.get('v')), sgn(h.get('m')), n0(w['now']['n']) if w else '-']
+    return ('경북 시군 한눈에 보기', ['구분', '토지 거래(필지)', '전월比', '순수토지(필지)', '주택 매매(호)', '전월比', '아파트 전월세(건)'],
             [r('전국'), r('경북')] + [r(n) for n, _, _ in SG])
 
 def excel(path, T):
@@ -575,10 +575,10 @@ def strip(ym, L, R, A, W, which):
 def sg_lines(ym, L, R, W):
     rows = []
     for n, _, _ in SG:
-        l = L['sg'].get(n, {}); a, b, h = (g(R, 'land_tx', n) or {}), (g(R, 'pure_tx', n) or {}), (g(R, 'house_tx', n) or {})
+        a, b, h = (g(R, 'land_tx', n) or {}), (g(R, 'pure_tx', n) or {}), (g(R, 'house_tx', n) or {})
         w = W['sg'].get(n) if W else None
-        rows.append([n, sgn(l.get('m'), 3), f"{n0(a.get('v'))} ({sgn(a.get('m'))})", f"{n0(b.get('v'))} ({sgn(b.get('m'))})", f"{n0(h.get('v'))} ({sgn(h.get('m'))})", n0(w['now']['n']) if w else '-'])
-    return ('', ['시군', '지가변동률(%)', '토지 거래 필지 (전월 대비)', '순수토지 필지 (전월 대비)', '주택 매매 호 (전월 대비)', '아파트 전월세(건)'], rows)
+        rows.append([n, f"{n0(a.get('v'))} ({sgn(a.get('m'))})", f"{n0(b.get('v'))} ({sgn(b.get('m'))})", f"{n0(h.get('v'))} ({sgn(h.get('m'))})", n0(w['now']['n']) if w else '-'])
+    return ('', ['시군', '토지 거래 필지 (전월 대비)', '순수토지 필지 (전월 대비)', '주택 매매 호 (전월 대비)', '아파트 전월세(건)'], rows)
 
 # 양옆에 표와 그림을 둘 때 : 그림 높이 = 표 높이 (제목 줄 포함), 너비는 칸에 맞춤
 EQJS = """document.querySelectorAll('.eq').forEach(e=>{const t=e.querySelector('table'),h3=e.querySelector('h3'),im=e.querySelector('img');if(!t||!im)return;
@@ -587,7 +587,7 @@ im.style.height=H+'px';im.style.width='100%';im.style.objectFit='contain';im.sty
 
 PAGES = {}   # 실제 쪽 번호 (알림 한글 파일에 「○쪽(알림)」으로 씀)
 TOC = os.environ.get('BRIEF_TOC', 'a')   # 표지 목차 : a = 숫자 띠 아래 한 줄(쪽 번호) · b = 부제 줄 · 그 밖 = 없음
-TOCKEY = {'Ⅰ': '지가 · 토지 거래', 'Ⅱ': '주택 매매 · 아파트 가격 · 전월세', 'Ⅲ': '22개 시군 · 직제순', 'Ⅳ': '담당자가 적는 칸'}
+TOCKEY = {'Ⅰ': '토지 거래 · 나눠 보기', 'Ⅱ': '주택 매매 · 아파트 가격 · 전월세', 'Ⅲ': '22개 시군 · 직제순', 'Ⅳ': '담당자가 적는 칸'}
 def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
     def img(n): return f'<img src="data:image/png;base64,{base64.b64encode(open(imgs[n], "rb").read()).decode()}">' if n in imgs and imgs[n] else ''
     S = sentences(ym, L, R, A, W, short)
@@ -599,19 +599,18 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
         return '<ul class="t">' + ''.join(out) + '</ul>'
     def part(n, t, src=''): return f'<div class="part"><i>{n}</i><h2>{t}</h2><span>{src}</span></div>'
     T = tables(ym, L, R, A, W)
-    ALL = ['land', 'land_tx', 'pure_tx', 'house_tx', 'apt_idx', 'apt_jidx', 'rent']
+    ALL = ['land_tx', 'pure_tx', 'house_tx', 'apt_idx', 'apt_jidx', 'rent']
     if short:
         body = f"""<div class="part" style="border-bottom-width:3px"><h2 style="font-size:21pt">이달의 경북 부동산</h2><span>{ymk(ym)} · {no} · 한 장 보기</span></div>
-<div class="two"><div>{img('지도_지가.png')}</div><div>{ps('지가', 'land_tx', 'pure_tx', 'house_tx', 'price', 'rent', only_main=True)}</div></div>
-{strip(ym, L, R, A, W, ALL[:4])}{strip(ym, L, R, A, W, ALL[4:])}<div class="pb"></div>{html_table(sg_lines(ym, L, R, W), False, 'sgl sbig')}"""
+<div class="two"><div>{img('지도_표지.png')}<p class="mc" style="margin-top:1mm">토지 거래량 전월 대비({ymk(ym)}, %) · 빨강 증가 · 파랑 감소</p></div><div>{ps('land_tx', 'pure_tx', 'house_tx', 'price', 'rent', only_main=True)}</div></div>
+{strip(ym, L, R, A, W, ALL[:3])}{strip(ym, L, R, A, W, ALL[3:])}<div class="pb"></div>{html_table(sg_lines(ym, L, R, W), False, 'sgl sbig')}"""
     else:
         body = f"""<div class="cv{' toca' if TOC == 'a' else ''}"><div class="t1">경상북도 월간 부동산 통계</div><h1>이달의 <em>경북</em> 부동산</h1>
-<div class="t2">{ymk(ym)} · {no} · {'Ⅰ 땅 · Ⅱ 집 · Ⅲ 우리 시군 · Ⅳ 알림' if TOC == 'b' else '땅값 · 거래 · 아파트 가격 · 전월세'}</div>
-<div class="map">{img('지도_지가.png')}</div><div class="mc">시군별 지가변동률({ymk(ym)}, %) · 빨강 상승 · 파랑 하락 · 자료 한국부동산원</div>
-{strip(ym, L, R, A, W, ['land', 'land_tx', 'house_tx', 'rent'])}{'<div class="toc">' + ' '.join(f'<span><i>{n}</i>{t}<b>{{{{P{n}}}}}쪽</b></span>' for n, t in (('Ⅰ', '땅'), ('Ⅱ', '집'), ('Ⅲ', '우리 시군'), ('Ⅳ', '알림'))) + '</div>' if TOC == 'a' else ''}<div class="org"><span>경상북도 건설도시국 토지정보과</span><span>매월 발행</span></div></div>"""
+<div class="t2">{ymk(ym)} · {no} · {'Ⅰ 땅 · Ⅱ 집 · Ⅲ 우리 시군 · Ⅳ 알림' if TOC == 'b' else '토지 거래 · 주택 매매 · 아파트 가격 · 전월세'}</div>
+<div class="map">{img('지도_표지.png')}</div><div class="mc">시군별 토지 거래량 전월 대비({ymk(ym)}, %) · 빨강 증가 · 파랑 감소 · 자료 한국부동산원</div>
+{strip(ym, L, R, A, W, ['land_tx', 'pure_tx', 'house_tx', 'rent'])}{'<div class="toc">' + ' '.join(f'<span><i>{n}</i>{t}<b>{{{{P{n}}}}}쪽</b></span>' for n, t in (('Ⅰ', '땅'), ('Ⅱ', '집'), ('Ⅲ', '우리 시군'), ('Ⅳ', '알림'))) + '</div>' if TOC == 'a' else ''}<div class="org"><span>경상북도 건설도시국 토지정보과</span><span>매월 발행</span></div></div>"""
         def blk(*x): return '<div class="blk">' + ''.join(x) + '</div>'
-        body += '<div class="pb"></div>' + part('Ⅰ', '땅', '지가 · 토지 거래') + blk('<h3>지가</h3>', ps('지가'), img('그림_1_지가변동률_추이.png'))
-        body += html_table(T['land'], True, 'wide', [L['전국']['m'], L['경북']['m']] + [L['sg'][n]['m'] for n, _, _ in SG if n in L['sg']])
+        body += '<div class="pb"></div>' + part('Ⅰ', '땅', '토지 거래 · 나눠 보기')
         if 'tx' in T: body += blk('<h3>토지 거래</h3>', ps('land_tx', 'pure_tx'), img('그림_3_토지거래량.png')) + html_table(T['tx'])
         if 'split' in T: body += '<div class="pb"></div>' + blk(f'<h3>토지 거래 나눠 보기 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· {ymk(ym)} · 필지 기준</span></h3>', ps('split'), img('그림_7_토지거래_나눠보기.png')) + fold_split(T['split'])
         if OUT or 'age' in T:
@@ -688,7 +687,6 @@ def verify(ym, L, R, A, W, path):
               '· 「보고서」 열은 PDF에 실린 값이고, 마지막 열이 「일치」(초록) 또는 「확인」(빨강)입니다.', '',
               '■ 부동산원 사이트와 비교하는 법',
               '  한국부동산원 부동산통계정보시스템 R-ONE (www.reb.or.kr/r-one) → 통계표 검색에 아래 통계표 이름을 넣고 → 지역 경북·시군, 기간 선택 → 값 비교',
-              '  · 지가변동률 : 전국지가변동률조사 「지역별 지가변동률」(월)',
               f"  · 토지 거래 : 「{(R.get('_names') or {}).get('land_tx', '(월) 행정구역별 토지거래현황')}」 · 순수토지 : 「(월) 행정구역별 순수토지거래현황」",
               '  · 주택 매매 거래 : 「(월) 행정구역별 주택매매거래현황」 (항목 동(호)수)',
               '  · 아파트 가격지수 : 「(월) 매매가격지수_아파트」 「(월) 전세가격지수_아파트」',
@@ -698,7 +696,7 @@ def verify(ym, L, R, A, W, path):
               '  · 「매매_원자료」 「전월세_원자료」 시트와 줄 단위로 비교할 수 있습니다.',
               f'  · 실거래는 신고 기한(계약 후 30일) 때문에 내려받는 날에 따라 건수가 조금 다를 수 있습니다 (보고서 기준 {TXD} 신고분).',
               '  · 매매는 해제된 거래를 뺐습니다. 3.3㎡당 가격 = 금액 ÷ 전용면적 × 3.3058', '',
-              '■ 계산식', '  · 전월 대비 증감률 = (이번 달 − 전월) ÷ 전월 × 100', '  · 지가 누계 = (1+1월/100) × (1+2월/100) × … × (1+이번 달/100) − 1  (× 100)',
+              '■ 계산식', '  · 전월 대비 증감률 = (이번 달 − 전월) ÷ 전월 × 100',
               '  · 가격지수 변동률 = (이번 달 지수 − 비교 시점 지수) ÷ 비교 시점 지수 × 100 · 누계는 지난해 12월 지수와 비교']:
         ws.append([t])
     ws['A1'].font = Font(bold=True, size=14)
@@ -906,7 +904,7 @@ def alarm_hwpx(ym, path):
 # ───────── 통계 화면 (html 한 파일) : 보고서와 같은 숫자 꾸러미(L·A·R·W)를 그대로 넣음 ─────────
 def dash(ym, L, A, R, W, path):
     tp, mp = os.path.join(os.path.dirname(__file__), 'brief_dash.html'), D('brief', 'sgg_map.json')
-    if not (os.path.exists(tp) and os.path.exists(mp) and L and R): return
+    if not (os.path.exists(tp) and os.path.exists(mp) and R): return
     r_ = lambda v, d=1: None if v is None else rnd(v, d)
     def rs(k):
         x = R.get(k) or {}
@@ -914,8 +912,6 @@ def dash(ym, L, A, R, W, path):
         o['sg'] = {n: {'v': v['v'], 'm': r_(v['m']), 'y': r_(v.get('y')), 's': v['s']} for n, v in (x.get('sg') or {}).items()}
         return o
     X = {'ym': ym, 'yms': R['yms'], 'sg': [n for n, _, _ in SG],
-         'land': {'ms': L['ms'], **{w: {'m': L[w]['m'], 'c': r_(L[w]['c'], 3), 's': L[w]['s']} for w in ('경북', '전국')},
-                  'sg': {n: {'m': v['m'], 'c': r_(v['c'], 3), 's': v['s']} for n, v in L['sg'].items()}},
          'tx': rs('land_tx'), 'pure': rs('pure_tx'), 'house': rs('house_tx'),
          'idx': {w: {'v': r_(R['apt_idx'][w]['v'], 2), 'm': r_(R['apt_idx'][w]['m'], 2), 'c': r_(R['apt_idx'][w]['c'], 2)} for w in ('경북', '전국') if w in (R.get('apt_idx') or {})}}
     if A: X['apt'] = {'yms': A['yms'], 'n': A['all']['series'], 'med': [r_(v, 0) for v in A['all']['medser']], 'now': A['all']['now'], 'prev': A['all']['prev'],
@@ -928,16 +924,16 @@ def dash(ym, L, A, R, W, path):
     open(path, 'w', encoding='utf-8').write(h)
 
 def main():
-    gb = json.load(open(D('reb', 'land', '경북.json'), encoding='utf-8'))
-    ym = sys.argv[1] if len(sys.argv) > 1 else gb['months'][-1]
+    lt = json.load(open(D('brief', 'land_tx.json'), encoding='utf-8'))['rows']
+    ym = sys.argv[1] if len(sys.argv) > 1 else max(r['m'] for r in lt if r['r'].split('>')[-1] == '경북' and r['v'] not in (None, ''))
     global TXD; TXD = txd(ym)
     NOTE.append(f'실거래(아파트 매매·전월세)는 {TXD}까지 신고된 자료 (신고 기한 30일, 늦게 신고된 건은 다음 호의 전월 수치에 반영)')
-    L, A, R, W = land(ym), apt(ym), rone(ym), rent(ym)
+    L, A, R, W = None, apt(ym), rone(ym), rent(ym)   # L(지가변동률)은 뺌
     SPD.clear(); SPD.update(split(ym)); OUT.clear(); OUT.update(out_series() or {})
     od = D('brief', 'out', ym); os.makedirs(od, exist_ok=True)
     for f in glob.glob(os.path.join(od, '*')): os.remove(f)
     imgs = charts(ym, L, R, od); rent_chart(W, od, imgs); split_chart(SPD, od, imgs); out_chart(OUT, ym, od, imgs)
-    if L: imgs['지도_지가.png'] = sg_map({n: L['sg'][n]['m'] for n in L['sg']}, od, '지도_지가.png')
+    if 'land_tx' in R: imgs['지도_표지.png'] = sg_map({n: v['m'] for n, v in R['land_tx']['sg'].items()}, od, '지도_표지.png', '%', 1)
     if W: imgs['지도_전월세.png'] = sg_map({n: pct(v['now']['n'], v['prev']['n']) for n, v in W['sg'].items()}, od, '지도_전월세.png', '%', 1, small=True)
     if 'land_tx' in R: imgs['지도_토지거래.png'] = sg_map({n: v['m'] for n, v in R['land_tx']['sg'].items()}, od, '지도_토지거래.png', '%', 1, small=True)
     for short, tag in ((False, '자세히'), (True, '요약')):
