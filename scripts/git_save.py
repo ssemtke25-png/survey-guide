@@ -19,6 +19,7 @@ JOBS = {
     'briefpub': ('이달의 경북 부동산 올림', ['data/brief/pub']),
     'fest':   ('축제 갱신',             ['data/tour/fest.json', 'data/tour/fest_detail.json']),
     'game':   ('내 땅 키우기 지형',      ['data/game']),
+    'wx':     ('실시간 눈·비',           ['data/wx']),
     'toilet': ('공중화장실 갱신',       ['data/life/w', 'data/life/w_index.json', 'data/life/src/toilet_geo.json']),
 }
 
@@ -36,7 +37,7 @@ git('add', '-A', *paths)
 if git('diff', '--cached', '--quiet', ok=True) == 0:
     print('바뀐 게 없어요'); sys.exit(0)
 kst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
-git('commit', '-q', '-m', f'{msg} {kst:%Y-%m-%d}')
+git('commit', '-q', '-m', f'{msg} {kst:%Y-%m-%d %H:%M}' if sys.argv[1] == 'wx' else f'{msg} {kst:%Y-%m-%d}')
 git('pull', '--rebase', '-q')
 git('push', '-q')
 print('올렸어요')
