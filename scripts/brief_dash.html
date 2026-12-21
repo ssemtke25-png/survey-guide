@@ -86,12 +86,12 @@ footer{position:absolute;left:28px;bottom:10px;font-size:12.5px;color:#7a8296}
 <div class="kp" id="ikp"></div><svg id="isvg" viewBox="185 25 1010 850"></svg>
 <div class="go">아무 곳이나 클릭하세요 ▶</div><div class="tick"><b>경북 부동산</b><div id="itk"></div></div></div>
 <header><h1>경북 부동산 통계<small id="ymk"></small></h1>
-  <nav id="tabs"><button data-t="all" class="on">한눈에</button><button data-t="land">땅</button><button data-t="house">집</button><button data-t="rent">전월세</button></nav>
+  <nav id="tabs"><button data-t="all" class="on">한눈에</button><button data-t="land">땅</button><button data-t="house">집</button><button data-t="rent">전월세</button><button data-t="move">인구 이동</button></nav>
   <div class="sel"><span>보는 곳</span><b id="selN">경북 전체</b><button id="reset">경북 전체로</button><button id="replay">▶ 첫 화면</button></div></header>
 <div id="kpi"></div>
 <div id="mapw"><div class="mt" id="mt"></div><div id="subnav"></div><svg id="map" viewBox="185 25 1010 850"></svg><div id="leg"></div></div>
 <div id="side"></div>
-<footer>자료 : 한국부동산원(부동산거래현황·전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료) · 공개 자료를 가공한 것으로 공식 통계와 다를 수 있음 · 실거래는 신고 기한(30일) 때문에 최근 달이 늘어날 수 있음</footer>
+<footer>자료 : 한국부동산원(부동산거래현황·전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료), 국가데이터처(국내인구이동통계) · 공개 자료를 가공한 것으로 공식 통계와 다를 수 있음 · 실거래는 신고 기한(30일) 때문에 최근 달이 늘어날 수 있음</footer>
 </div>
 <div id="tip"></div>
 <script>
@@ -126,11 +126,11 @@ function mix(a,b,t){var A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),r=fu
 // ── 그래프 (꺾은선 · 막대) ──
 function chart(lab,ser,opt){opt=opt||{};var W=502,H=190,l=48,r=14,t=26,b=26,s=document.createElementNS(SN,'svg');s.setAttribute('class','ch');s.setAttribute('viewBox','0 0 '+W+' '+H);
   var all=[].concat.apply([],ser.map(function(x){return x.base?x.v.map(function(v,i){return v+x.base[i]}):x.v})).filter(function(v){return v!=null}),mn=opt.zero?0:Math.min.apply(null,all),mx=Math.max.apply(null,all);if(mn===mx){mn-=1;mx+=1}
-  var pad=(mx-mn)*.12;if(!opt.zero)mn-=pad;mx+=pad;var n=lab.length,X=function(i){return l+(W-l-r)*(opt.bar?(i+.5)/n:i/(n-1))},Y=function(v){return t+(H-t-b)*(1-(v-mn)/(mx-mn))};
+  if(opt.sign){mn=Math.min(mn,0);mx=Math.max(mx,0)}var pad=(mx-mn)*.12;if(!opt.zero)mn-=pad;mx+=pad;var n=lab.length,X=function(i){return l+(W-l-r)*(opt.bar?(i+.5)/n:i/(n-1))},Y=function(v){return t+(H-t-b)*(1-(v-mn)/(mx-mn))};
   var h='';for(var g=0;g<=3;g++){var v=mn+(mx-mn)*g/3;h+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e3e7ef"/><text x="'+(l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(opt.fmt?opt.fmt(v):v.toFixed(opt.d||0))+'</text>'}
   for(var i=0;i<n;i+=Math.ceil(n/8))h+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+sl(lab[i])+'</text>';
   h+='<text x="'+X(n-1)+'" y="'+(H-6)+'" text-anchor="middle" font-weight="700" fill="#141c2e">'+sl(lab[n-1])+'</text>';
-  ser.forEach(function(x,k){if(x.bar){var bw=(W-l-r)/n*.62,acc=x.base||null;x.v.forEach(function(v,i){if(v==null)return;var y0=acc?Y(acc[i]):Y(0),y1=acc?Y(acc[i]+v):Y(v);h+='<rect x="'+(X(i)-bw/2)+'" y="'+y1+'" width="'+bw+'" height="'+Math.max(0,y0-y1)+'" fill="'+(i===n-1&&!x.flat?x.hot||x.c:x.c)+'"><title>'+sl(lab[i])+' '+(opt.fmt?opt.fmt(v):v)+'</title></rect>'})}
+  ser.forEach(function(x,k){if(x.bar){var bw=(W-l-r)/n*.62,acc=x.base||null;x.v.forEach(function(v,i){if(v==null)return;var y0=acc?Y(acc[i]):Y(0),y1=acc?Y(acc[i]+v):Y(v),fc=x.cf?x.cf(v,i===n-1):(i===n-1&&!x.flat?x.hot||x.c:x.c);h+='<rect x="'+(X(i)-bw/2)+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.abs(y0-y1)+'" fill="'+fc+'"><title>'+sl(lab[i])+' '+(opt.fmt?opt.fmt(v):v)+'</title></rect>'})}
     else{var d=x.v.map(function(v,i){return v==null?'':(i&&x.v[i-1]!=null?'L':'M')+X(i)+','+Y(v)}).join('');h+='<path d="'+d+'" fill="none" stroke="'+x.c+'" stroke-width="'+(x.w||2.5)+'"/>';
       var li=x.v.length-1;h+='<circle cx="'+X(li)+'" cy="'+Y(x.v[li])+'" r="4" fill="'+x.c+'"/>'}});
   var lx=l;ser.forEach(function(x){h+='<rect x="'+lx+'" y="6" width="14" height="'+(x.bar?12:4)+'" y2="0" fill="'+x.c+'" transform="translate(0,'+(x.bar?0:4)+')"/><text x="'+(lx+19)+'" y="17">'+x.n+'</text>';lx+=34+x.n.length*14});
@@ -152,11 +152,18 @@ var VIEWS={
         {n:'아파트 3.3㎡당 중위가',f:function(n){var x=D.apt.sg[n];return x&&x.n>=5?x.med:null},c:function(v){return seq(v,1100)},lab:function(n){var v=this.f(n);return v==null?'5건 미만':f0(v)+'만'},leg:'seq'}],
  rent:[{n:'아파트 전월세 계약',f:function(n){var x=D.rent.sg[n];return x?x.n:null},c:function(v){return seq(v,700)},lab:function(n){return f0(this.f(n))+'건'},leg:'seq'},
        {n:'전세 비중',f:function(n){var x=D.rent.sg[n];return x&&x.n>=5?x.jr:null},c:function(v){return seq(v)},lab:function(n){var v=this.f(n);return v==null?'-':v.toFixed(1)+'%'},leg:'jr'}]};
+VIEWS.move=[{n:'순이동 (전입 − 전출)',f:function(n){var x=D.move&&D.move.sg[n];return x?x.net:null},c:function(v){return net(v)},lab:function(n){var v=this.f(n);return v==null?'-':(v>0?'+':'')+f0(v)+'명'},leg:'net'},
+  {n:'전입',f:function(n){var x=D.move&&D.move.sg[n];return x?x.in:null},c:function(v){return seq(v)},lab:function(n){return f0(this.f(n))+'명'},leg:'seq'},
+  {n:'전출',f:function(n){var x=D.move&&D.move.sg[n];return x?x.out:null},c:function(v){return seq(v)},lab:function(n){return f0(this.f(n))+'명'},leg:'seq'}];
+if(!D.move){delete VIEWS.move;var mb=document.querySelector('#tabs [data-t=move]');if(mb)mb.remove()}
+// 순이동 색 : 0을 가운데로 (순유입 빨강 · 순유출 파랑)
+function net(v){if(v==null)return '#e6e9f0';var mx=Math.max(Math.abs(RG[0]),Math.abs(RG[1]))||1,a=Math.min(1,Math.abs(v)/mx);return v>=0?mix('#f6f6f8','#d6202b',.12+.88*a):mix('#f6f6f8','#1f5fbf',.12+.88*a)}
 var cur;
 function drawMap(){var V=VIEWS[tab];cur=V[sub]||V[0];var vs=D.sg.map(function(n){return cur.f(n)}).filter(function(v){return v!=null});RG=[Math.min.apply(null,vs),Math.max.apply(null,vs)];var so=vs.slice().sort(function(a,b){return a-b}),h=so.length>>1;MD=so.length%2?so[h]:(so[h-1]+so[h])/2;$('mt').textContent=cur.n+' · '+ymk(D.ym);
   $('subnav').innerHTML=V.length>1?V.map(function(v,i){return '<button class="'+(i===sub?'on':'')+'" data-i="'+i+'">'+v.n+'</button>'}).join(''):'';
   [].forEach.call($('subnav').children,function(b){b.onclick=function(){sub=+b.dataset.i;draw()}});
-  D.sg.forEach(function(n){var q=P[n];if(!q)return;var v=cur.f(n);q.p.style.fill=cur.c(v);var dk=v!=null&&n!=='울릉군'&&amt(v)>.6;q.t.style.fill=q.v.style.fill=dk?'#fff':'#141c2e';q.t.style.stroke=q.v.style.stroke=dk?'rgba(20,28,46,.6)':'rgba(255,255,255,.85)';q.p.classList.toggle('on',n===sel);q.v.textContent=v==null?'':cur.lab(n).replace(/필지|호|건|만$/,'')});
+  D.sg.forEach(function(n){var q=P[n];if(!q)return;var v=cur.f(n);q.p.style.fill=cur.c(v);var dk=v!=null&&n!=='울릉군'&&(cur.leg==='net'?Math.abs(v)/(Math.max(Math.abs(RG[0]),Math.abs(RG[1]))||1)>.6:amt(v)>.6);q.t.style.fill=q.v.style.fill=dk?'#fff':'#141c2e';q.t.style.stroke=q.v.style.stroke=dk?'rgba(20,28,46,.6)':'rgba(255,255,255,.85)';q.p.classList.toggle('on',n===sel);q.v.textContent=v==null?'':cur.lab(n).replace(/필지|호|건|만$/,'')});
+  if(cur.leg==='net'){$('leg').innerHTML='순유출 <i style="width:90px;background:linear-gradient(90deg,#1f5fbf,#f6f6f8,#d6202b)"></i> 순유입 <span style="margin-left:10px">주민등록 전입신고 기준 · 값은 지도 위 숫자(명)</span>';return}
   $('leg').innerHTML='경북 중간보다 낮음 <i style="width:90px;background:linear-gradient(90deg,#1f5fbf,#f6f6f8,#d6202b)"></i> 경북 중간보다 높음 <span style="margin-left:10px">색은 22개 시군 안에서의 위치 · 값은 지도 위 숫자</span>'}
 // ── 화면 ──
 function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체';drawMap();var K=$('kpi'),S=$('side');S.innerHTML='';var h='';
@@ -185,6 +192,14 @@ function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체
     S.appendChild(blk(N?'아파트 매매 실거래 건수':'아파트 3.3㎡당 중위가',N?'24개월 · 건':'24개월 · 만 원',N?chart(D.apt.yms,[{n:N,v:ap.s||[],c:'#b7c3da',hot:'#1a2b4c',bar:1}],{bar:1,zero:1,fmt:f0}):chart(D.apt.yms,[{n:'경북',v:D.apt.med,c:'#1a2b4c'}],{fmt:f0})));
     var hi=D.apt.high.filter(function(x){return !N||x[0]===N});
     S.appendChild(blk('금액이 높은 아파트 매매',ymk(D.ym),hi.length?tbl(['시군','단지','전용','금액'],hi.slice(0,5).map(function(x){return [x[0],x[2],x[3]+'㎡',(x[5]/10000).toFixed(1).replace('.0','')+'억']}),[2,3]):'<p style="color:#5b6478;padding:8px 0">이 시군은 상위 5건에 없어요</p>'))}
+  else if(tab==='move'){
+    var mv=N?D.move.sg[N]:D.move['경북'];
+    h+=k('순이동 (전입 − 전출)',(mv.net>0?'+':'')+f0(mv.net),'명','전월 '+(mv.pnet==null?'-':(mv.pnet>0?'+':'')+f0(mv.pnet)+'명'));
+    h+=k('전입',f0(mv.in),'명','');h+=k('전출',f0(mv.out),'명','');
+    h+=k('다른 시도와 순이동',(mv.ext>0?'+':'')+f0(mv.ext),'명','시도간 전입 − 시도간 전출');
+    S.appendChild(blk(nm+' 순이동','24개월 · 명',chart(D.move.yms,[{n:'순이동',v:mv.s,c:'#b7c3da',bar:1,cf:function(v,last){return v>=0?(last?'#d6202b':'#efb3b6'):(last?'#1f5fbf':'#aac2e8')}}],{bar:1,sign:1,fmt:f0})));
+    S.appendChild(blk('순유입이 많은 시군',ymk(D.ym)+' · 명',top5(function(n){var x=D.move.sg[n];return x&&x.net>0?x.net:null},function(v){return '+'+f0(v)+'명'},'순이동')));
+    S.appendChild(blk('순유출이 많은 시군',ymk(D.ym)+' · 명',top5(function(n){var x=D.move.sg[n];return x&&x.net<0?-x.net:null},function(v){return '-'+f0(v)+'명'},'순이동')))}
   else{
     h+=k('아파트 전월세 계약',f0(rt.n),'건','전월 대비 '+chg(mm(rt.n,rt.p)));
     if(!N){h+=k('전세',f0(D.rent.now.j),'건','');h+=k('월세',f0(D.rent.now.w),'건','')}

@@ -983,6 +983,9 @@ def dash(ym, L, A, R, W, path):
     if W: X['rent'] = {'yms': W['yms'], 's': [{k: r_(v, 1) for k, v in x.items() if k in ('n', 'j', 'w', 'jr')} for x in W['all']['series']],
                        'now': {k: r_(v, 1) for k, v in W['all']['now'].items()}, 'prev': {k: r_(v, 1) for k, v in W['all']['prev'].items()},
                        'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'jr': r_(v['now']['jr']), 's': [{k: r_(q, 1) for k, q in x.items() if k in ('j', 'w', 'jr')} for x in v.get('series', [])]} for n, v in W['sg'].items()}}
+    if MV.get('경북'):   # 인구 이동 (국가데이터처)
+        mv = lambda o: {'in': o['in'], 'out': o['out'], 'net': o['net'], 'ext': o['ext'], 'pnet': o['pnet'], 's': o['s']}
+        X['move'] = {'yms': MV['yms'], '경북': mv(MV['경북']), 'sg': {n: mv(o) for n, o in MV['sg'].items()}}
     h = open(tp, encoding='utf-8').read().replace('%DATA%', json.dumps(X, ensure_ascii=False, separators=(',', ':'))).replace('%MAP%', open(mp, encoding='utf-8').read())
     open(path, 'w', encoding='utf-8').write(h)
 
@@ -994,7 +997,8 @@ def main():
     L, A, R, W = None, apt(ym), rone(ym), rent(ym)   # L(지가변동률)은 뺌
     SPD.clear(); SPD.update(split(ym)); OUT.clear(); OUT.update(out_series() or {}); MV.clear(); MV.update(move(ym))
     od = D('brief', 'out', ym); os.makedirs(od, exist_ok=True)
-    for f in glob.glob(os.path.join(od, '*')): os.remove(f)
+    for f in glob.glob(os.path.join(od, '*')):
+        if os.path.isfile(f): os.remove(f)   # 카드뉴스 같은 하위 폴더는 둠
     imgs = charts(ym, L, R, od); move_chart(od, imgs)
     if MV.get('sg'): imgs['지도_순이동.png'] = sg_map({n: v['net'] for n, v in MV['sg'].items()}, od, '지도_순이동.png', '명', 0, small=True)
     rent_chart(W, od, imgs); split_chart(SPD, od, imgs); out_chart(OUT, ym, od, imgs)
