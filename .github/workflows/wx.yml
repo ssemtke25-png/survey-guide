@@ -1,0 +1,37 @@
+name: 실시간 눈·비
+# 기상청 API허브 적설 관측을 30분마다 받아 data/wx 에 저장 (화면은 github.io 의 json 만 읽어서 행정망에서도 보임)
+#   비밀값 : KMA_HUB_KEY (기상청 API허브 인증키) · 해외에서 막히면 RELAY_URL/RELAY_SECRET(서울 중계소)로
+#   손으로 돌릴 때 mode=probe 면 응답 앞부분을 data/wx/probe.txt 로 저장 (열 순서 확인용, 키는 지움)
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'snow (보통) / probe (응답 모양 확인)'
+        default: 'snow'
+permissions:
+  contents: write
+concurrency:
+  group: wx
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+      KMA_HUB_KEY: ${{ secrets.KMA_HUB_KEY }}
+      RELAY_URL: ${{ secrets.RELAY_URL }}
+      RELAY_SECRET: ${{ secrets.RELAY_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 받기
+        run: python scripts/wx_fetch.py ${{ github.event.inputs.mode == 'probe' && 'probe' || '' }}
+      - name: 저장
+        if: always()
+        run: python scripts/git_save.py wx
