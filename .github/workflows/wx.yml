@@ -3,6 +3,9 @@ name: 실시간 눈·비
 #   비밀값 : KMA_HUB_KEY (기상청 API허브 인증키) · 해외에서 막히면 RELAY_URL/RELAY_SECRET(서울 중계소)로
 #   손으로 돌릴 때 mode=probe 면 응답 앞부분을 data/wx/probe.txt 로 저장 (열 순서 확인용, 키는 지움)
 on:
+  push:   # 받는 코드나 이 파일을 새로 올리면 저절로 한 번 돎 (Run workflow 를 안 눌러도 됨)
+    branches: [main]
+    paths: ['scripts/wx_fetch.py', '.github/workflows/wx.yml']
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
