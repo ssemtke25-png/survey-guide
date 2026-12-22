@@ -72,20 +72,24 @@
     const FLK = z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.3l3.4-.9-.9-3.4M21 13.7l-3.4.9.9 3.4M21 10.3l-3.4-.9.9-3.4M3 13.7l3.4.9-.9 3.4"/></svg>`;
     const DRP = z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5S5 11 5 15.5a7 7 0 0 0 14 0C19 11 12 2.5 12 2.5z"/></svg>`;
     let sel = null, H = null, AH = null, reg = 'gb', geo = null;
-    const sfx = () => reg === 'all' ? '_all' : '', RNM = () => reg === 'all' ? '전국' : '경북';
+    let part = { S: false, R: false };   // 전국 자료가 아직 없으면 경북 것이라도 대신 보여 줌
+    const sfx = () => reg === 'all' && !part.S ? '_all' : '', RNM = () => reg === 'all' && !part[MODE[mode][2]] ? '전국' : '경북';
     function draw() {
       layer.clearLayers(); const X = cur(); if (sgg) sgg.addTo(layer); if (!X) { side(); return }
       const u = MODE[mode][1], K = MODE[mode][2], v = s => s[mode] || 0, far = map.getZoom() <= 8, put = [], dots = new Set();
       X.list.filter(s => s.lat != null && s.lon != null).sort((a, b) => (b.stn === sel) - (a.stn === sel) || v(b) - v(a)).forEach((s, k) => {
         const x = v(s), p = map.latLngToLayerPoint([s.lat, s.lon]); let ic;
-        const d = (far ? 46 : 58) + lv(x) * (far ? 4 : 6);
+        const nat = far && reg === 'all', d = nat ? 38 + lv(x) * 3 : (far ? 46 : 58) + lv(x) * (far ? 4 : 6);
         const hit = put.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (q.d + d) * .42);   // 겹치면 많은 곳만 크게, 나머지는 점 (확대하면 다 커짐)
         if (x > 0 && !hit) { put.push({ x: p.x, y: p.y, d });
-          ic = L.divIcon({ className: 'wxi ' + K + (s.stn === sel ? ' sel' : ''), iconSize: [d, d + 24], iconAnchor: [d / 2, d / 2], html: `<div class="c" style="width:${d}px;height:${d}px;background:${COL[K][lv(x)]};font-size:${far ? 14 : 17}px">${K === 'S' ? FLK(d * .34) : DRP(d * .32)}${f1(x)}</div><div class="n" style="top:${d + 3}px">${s.name}</div>` });
+          ic = L.divIcon({ className: 'wxi ' + K + (s.stn === sel ? ' sel' : ''), iconSize: [d, d + 24], iconAnchor: [d / 2, d / 2], html: `<div class="c" style="width:${d}px;height:${d}px;background:${COL[K][lv(x)]};font-size:${nat ? 12 : far ? 14 : 17}px">${K === 'S' ? FLK(d * .34) : DRP(d * .32)}${f1(x)}</div><div class="n" style="top:${d + 3}px">${s.name}</div>` });
+        } else if (x > 0 && !put.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (q.d + 24) * .4)) {   // 이름까지 넣을 자리는 없어도 작은 아이콘은 남김 (어디를 확대할지 보이게)
+          put.push({ x: p.x, y: p.y, d: 24 });
+          ic = L.divIcon({ className: 'wxi ' + K + (s.stn === sel ? ' sel' : ''), iconSize: [24, 24], iconAnchor: [12, 12], html: `<div class="c" style="width:24px;height:24px;border-width:2px;box-sizing:border-box;background:${COL[K][lv(x)]}">${K === 'S' ? FLK(13) : DRP(12)}</div>` });
         } else {
           if (reg === 'all' && s.stn !== sel) { const g = map.getZoom() <= 8 ? 20 : 12, q = Math.round(p.x / g) + '_' + Math.round(p.y / g); if (dots.has(q)) return; dots.add(q) }   // 전국은 점이 빽빽해서 겹치는 점은 빼고 확대하면 보임
           ic = L.divIcon({ className: 'wxi' + (s.stn === sel ? ' sel' : ''), iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="z${s[mode] == null ? ' no' : ''}"${x > 0 ? ` style="background:${COL[K][lv(x)]}"` : ''}></div>` }) }
-        L.marker([s.lat, s.lon], { icon: ic, title: `${s.name} ${s[mode] == null ? '관측값 없음' : f1(x) + u} · 누르면 자세히`, zIndexOffset: ic.options.iconSize[0] > 28 ? 6000 - k : 1000, bubblingMouseEvents: false })
+        L.marker([s.lat, s.lon], { icon: ic, title: `${s.name} ${s[mode] == null ? '관측값 없음' : f1(x) + u} · 누르면 자세히`, zIndexOffset: { 28: x > 0 ? 3000 : 1000, 24: 5000 }[ic.options.iconSize[0]] || 9000 - k, bubblingMouseEvents: false })
           .on('click', e => { L.DomEvent.stop(e.originalEvent || e); open(s.stn) }).addTo(layer);
       });
       falling();
@@ -114,7 +118,7 @@
       panel.classList.add('dt');
       panel.innerHTML = `<button type="button" class="bt">← 실시간 눈·비 (${RNM()} 전체)</button><h3>${s.name} <small>${sgOf(s)}${s.ht != null ? ' · 해발 ' + Math.round(s.ht) + 'm' : ''}</small><button type="button" aria-label="상세 닫기">✕</button></h3>`
         + `<div class="bg">${a && a.sd != null ? f1(a.sd) : '-'}<small>cm 쌓여 있음</small></div><div class="mt">${a ? ymd(D.tm) + ' 관측' : ''}${I.rank ? ` · ${RNM()} ${I.nob}곳 중 ${I.rank}번째로 많음` : ''}</div>`
-        + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html${reg === 'all' ? '?r=all' : ''}#${s.stn}">🖨 보고서 출력</a>${cct ? '<button type="button" class="cc cv">가까운 CCTV</button>' : ''}</div>`
+        + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html${reg === 'all' && !part.S ? '?r=all' : ''}#${s.stn}">🖨 보고서 출력</a>${cct ? '<button type="button" class="cc cv">가까운 CCTV</button>' : ''}</div>`
         + (a ? '<h4>눈</h4><dl>' + row('최근 3시간 새 눈', c(a.sd3, 'cm')) + row('24시간 새 눈', c(a.sd24, 'cm')) + row('오늘 새 눈', c(a.sdday, 'cm')) + row('쌓인 눈 변화 · 1시간 전보다', dl(I.d1)) + row('3시간 전보다', dl(I.d3)) + row('24시간 전보다', dl(I.d24)) + row(I.span > 1 ? `최근 ${I.span}시간 가장 많이 쌓인 때` : '가장 많이 쌓인 때', I.span > 1 ? (I.max ? `${I.max.t} · ${f1(I.max.v)}cm` : '쌓인 눈 없음') : dl(null)) + '</dl>' : '')
         + graph(sel)
         + (r ? '<h4>비</h4><dl>' + row('지금', r.re === 1 ? '내리는 중' : '안 내림') + row('15분', c(r.r15, 'mm')) + row('1시간', c(r.r60, 'mm')) + row('12시간', c(r.r12, 'mm')) + row('오늘', c(r.rday, 'mm')) + '</dl>'
@@ -149,6 +153,7 @@
       let h = `<h3>실시간 눈·비 <small>${X ? ymd(X.tm) + ' 관측' : tried ? '자료 없음' : '불러오는 중…'}</small><button type="button" aria-label="끄기">✕</button></h3>`
         + `<div class="sg rg"><span>지역</span><button type="button" data-r="gb" aria-pressed="${reg === 'gb'}">경북</button><button type="button" data-r="all" aria-pressed="${reg === 'all'}">전국</button></div>`
         + `<div class="sg"><span>눈</span>${b('sd')}${b('sd24')}<span>비</span>${b('r60')}${b('rday')}</div>`;
+      if (X && reg === 'all' && part[MODE[mode][2]]) h += '<div class="mt" style="color:#d7262b;font-weight:700">전국 자료가 아직 없어 경북만 보여 드려요. 들어오면 저절로 바뀌어요.</div>';
       if (X) {
         const old = (Date.now() - Date.UTC(+X.tm.slice(0, 4), X.tm.slice(4, 6) - 1, +X.tm.slice(6, 8), X.tm.slice(8, 10) - 9, +X.tm.slice(10, 12))) / 36e5;   // 몇 시간 전 값인지
         if (old > 2.5) h += `<div class="mt" style="color:#d7262b;font-weight:700">약 ${Math.round(old)}시간 전 값이에요 · 새 자료를 아직 못 받았어요</div>`;
@@ -159,7 +164,7 @@
         const K = MODE[mode][2]; h += '<div class="lg">' + ['1 미만', '1~5', '5~10', '10~20', '20 이상'].map((t, i) => `<i style="background:${COL[K][i]}">${t}</i>`).join('') + '</div>';
         if (RN) { const re = RN.list.filter(s => s.re === 1).length; h += `<div class="mt">지금 비·눈이 내리는 곳 ${re}곳 (최근 15분 강수 기준${re ? ' · 눈인지 비인지는 기온으로 짐작' : ''})</div>` }
       } else if (tried) h += `<div class="mt" style="color:#d7262b;font-weight:700">${RNM()} ${S ? '눈' : '비'} 자료를 아직 받지 못했어요. 조금 뒤에 다시 눌러 주세요.</div>`;
-      h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html' + (reg === 'all' ? '?r=all' : '') + '">🖨 ' + RNM() + ' 눈·비 보고서 출력</a>' + (reg === 'all' ? '' : '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a>') + '<div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
+      h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html' + (reg === 'all' && !part.S ? '?r=all' : '') + '">🖨 ' + RNM() + ' 눈·비 보고서 출력</a>' + (reg === 'all' ? '' : '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a>') + '<div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
       panel.innerHTML = h;
       panel.querySelector('h3 button').onclick = () => toggle(false);
       panel.querySelectorAll('.sg button[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw() });
@@ -171,16 +176,17 @@
       map.flyToBounds(reg === 'all' ? KR : GB, { duration: .8, paddingTopLeft: wide ? [300, 10] : [10, 10], paddingBottomRight: wide ? [10, 10] : [10, 370] });
     }
     function region(r) {   // 경북 ↔ 전국
-      if (r === reg) return; reg = r; tried = false; D = RN = H = AH = null; sel = null; window.__wxAt = null; sgg = null;
+      if (r === reg) return; reg = r; part = { S: false, R: false }; tried = false; D = RN = H = AH = null; sel = null; window.__wxAt = null; sgg = null;
       draw(); fly(); outline(); load(); window.__T && __T('눈·비 지역', { 지역: RNM() });
     }
     async function load() {
       const rq = reg;
       try {
         const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-        const [a, b] = await Promise.all([g('data/wx/snow' + sfx() + '.json'), g('data/wx/rain' + sfx() + '.json')]);
+        const one = async f => { if (rq !== 'all') return [await g(`data/wx/${f}.json`), false]; const z = await g(`data/wx/${f}_all.json`); return z ? [z, false] : [await g(`data/wx/${f}.json`), true] };
+        const [[a, pa], [b, pb]] = await Promise.all([one('snow'), one('rain')]);
         if (rq !== reg) return;   // 받는 사이 지역을 바꿨으면 버림
-        if (a) D = a; if (b) RN = b; H = null; tried = true;
+        if (a && !(pa && D && !part.S)) { D = a; part.S = pa } if (b && !(pb && RN && !part.R)) { RN = b; part.R = pb } H = null; tried = true;   // 전국을 보던 중에 한 번 끊겨도 보던 것을 그대로 둠
       } catch (e) { /* 아래에서 안내 */ }
       if (!D && !RN) opt.tip && opt.tip(RNM() + ' 눈·비 자료를 아직 받지 못했어요');
       if (on) sel ? open(sel) : draw();
@@ -198,7 +204,7 @@
       on = x == null ? !on : x; btn.setAttribute('aria-pressed', on);
       if (on) {
         back = { c: map.getCenter(), z: map.getZoom() }; dim(true); layer.addTo(map);
-        if (reg !== 'gb') { reg = 'gb'; D = RN = H = AH = null; sgg = null }   // 켤 때는 늘 경북부터
+        if (reg !== 'gb') { reg = 'gb'; part = { S: false, R: false }; D = RN = H = AH = null; sgg = null }   // 켤 때는 늘 경북부터
         fly(); side(); outline(); load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 5 * 60 * 1000);
         window.__T && __T('실시간 눈·비 켬', {});
       } else {
