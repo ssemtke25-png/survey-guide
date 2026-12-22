@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>실시간 눈 · 내땅 보이소</title>
+<meta name="description" content="기상청 적설 관측을 경북 지점별로 보여 줘요 (개인이 만든 비공식 사이트)">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#17203a;--mut:#5b6580;--line:#d9deea;--panel:#f4f6fb;--snow:#1f4fbf;--red:#d7262b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{color:var(--ink);font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;background:#fff}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:22px;font-weight:900;margin:0;letter-spacing:-.02em}
+header .tm{font-size:15px;color:var(--mut)}header .tm b{color:var(--ink)}
+header a{margin-left:auto;font-weight:700;color:var(--snow);text-decoration:none;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 16px;font:700 15px inherit;font-family:inherit;color:var(--mut);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);min-height:0}
+#mapw{position:relative;padding:8px 12px;min-height:0;display:flex;flex-direction:column}
+#map{flex:1;width:100%;min-height:360px;touch-action:manipulation}
+#map path{fill:#eef1f6;stroke:#fff;stroke-width:1.2}
+#map path.on{fill:#dfe6f3}
+#map .sg{font-size:13px;fill:#8b93a7;text-anchor:middle;pointer-events:none}
+#map circle{stroke:#fff;stroke-width:1.5;cursor:pointer}
+#map circle.zero{fill:#c4cbd9}
+#map circle.sel{stroke:var(--ink);stroke-width:3}
+#map .v{font-size:15px;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px;pointer-events:none}
+#leg{font-size:13px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:4px 4px 0}
+#leg i{display:inline-block;border-radius:50%;background:var(--snow);vertical-align:middle;margin-right:4px}
+aside{border-left:1px solid var(--line);overflow:auto;padding:12px 18px}
+aside h2{font-size:17px;margin:4px 0 8px}
+.big{font-size:44px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.big small{font-size:18px;font-weight:500;color:var(--mut);margin-left:4px}
+.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;color:var(--mut);font-weight:500;border-bottom:2px solid var(--ink);padding:5px 6px;font-size:13px}
+td{border-bottom:1px solid var(--line);padding:7px 6px}
+td.r,th.r{text-align:right}
+tr.pick{cursor:pointer}tr.pick:hover td,tr.pick.on td{background:#eef3fc}
+#hist{margin:6px 0 16px}
+#hist svg{width:100%;height:150px}
+#hist text{font-size:11px;fill:var(--mut)}
+.note{font-size:12.5px;color:var(--mut);margin-top:14px;line-height:1.6}
+#msg{padding:40px;color:var(--mut);text-align:center}
+@media (max-width:860px){main{display:block;overflow:auto}#map{flex:none;height:58vh}aside{border-left:0;border-top:1px solid var(--line);overflow:visible}}
+@media (max-width:860px){body{height:auto;min-height:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>실시간 눈</h1>
+  <span class="tm" id="tm">불러오는 중…</span>
+  <div class="seg" id="mode"><button data-m="sd" aria-pressed="true">지금 쌓인 눈</button><button data-m="sd24">24시간 새로 온 눈</button></div>
+  <a href="./">← 내땅 보이소</a>
+</header>
+<main>
+  <div id="mapw"><svg id="map" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="leg"></div></div>
+  <aside id="side"><div id="msg">불러오는 중…</div></aside>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},SN='http://www.w3.org/2000/svg';
+// 경북 시군 (직제순) · 법정동코드 앞 5자리
+var SG=[['포항시',['47111','47113']],['경주시',['47130']],['김천시',['47150']],['안동시',['47170']],['구미시',['47190']],['영주시',['47210']],['영천시',['47230']],['상주시',['47250']],['문경시',['47280']],['경산시',['47290']],['의성군',['47730']],['청송군',['47750']],['영양군',['47760']],['영덕군',['47770']],['청도군',['47820']],['고령군',['47830']],['성주군',['47840']],['칠곡군',['47850']],['예천군',['47900']],['봉화군',['47920']],['울진군',['47930']],['울릉군',['47940']]];
+var C2N={};SG.forEach(function(s){s[1].forEach(function(c){C2N[c]=s[0]})});
+var ORD=SG.map(function(s){return s[0]});
+var mode='sd',sel=null,G=null,D=null,H=null;
+// 투영 : 경도·위도 → 화면 (울릉은 오른쪽 위 작은 칸으로 옮김)
+var LON0=127.78,LAT1=37.18,K=560,CL=Math.cos(36.4*Math.PI/180);
+function P(lon,lat){var ul=lon>130.3;if(ul){lon-=1.0;lat-=0.42}return [(lon-LON0)*K*CL+20,(LAT1-lat)*K+20]}
+function f1(v){return v==null?'-':(Math.round(v*10)/10).toFixed(1)}
+function ymd(t){return t?t.slice(0,4)+'. '+(+t.slice(4,6))+'. '+(+t.slice(6,8))+'. '+t.slice(8,10)+':'+t.slice(10,12):''}
+function drawBase(){var m=$('map');m.innerHTML='';
+  G.features.forEach(function(f){var c=f.properties.c;if(!C2N[c])return;var gs=(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).filter(function(pg){return pg[0][0][0]<131.5});   // 독도는 빼고 (지도 폭)
+    var d=gs.map(function(pg){return pg.map(function(r){return r.map(function(q,i){var p=P(q[0],q[1]);return (i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)}).join('')+'Z'}).join('')}).join('');
+    var p=document.createElementNS(SN,'path');p.setAttribute('d',d);p.dataset.n=C2N[c];m.appendChild(p)});
+  // 울릉 칸
+  var b=document.createElementNS(SN,'rect'),a=P(130.78,37.57),z=P(130.96,37.44);b.setAttribute('x',a[0]-14);b.setAttribute('y',a[1]-14);b.setAttribute('width',z[0]-a[0]+28);b.setAttribute('height',z[1]-a[1]+28);b.setAttribute('fill','none');b.setAttribute('stroke','#c4cbd9');b.setAttribute('stroke-dasharray','4 3');m.appendChild(b);
+  // 시군 이름 (폴리곤 상자 가운데)
+  var bb={};[].forEach.call(m.querySelectorAll('path'),function(p){var r=p.getBBox(),n=p.dataset.n,o=bb[n];bb[n]=o?{x:Math.min(o.x,r.x),y:Math.min(o.y,r.y),X:Math.max(o.X,r.x+r.width),Y:Math.max(o.Y,r.y+r.height)}:{x:r.x,y:r.y,X:r.x+r.width,Y:r.y+r.height}});
+  Object.keys(bb).forEach(function(n){var o=bb[n],t=document.createElementNS(SN,'text');t.setAttribute('class','sg');t.setAttribute('x',(o.x+o.X)/2);t.setAttribute('y',(o.y+o.Y)/2);t.textContent=n.replace(/(시|군)$/,'');m.appendChild(t)});
+  var g=document.createElementNS(SN,'g');g.id='pts';m.appendChild(g);
+  var r=m.getBBox();m.setAttribute('viewBox',(r.x-20)+' '+(r.y-40)+' '+(r.width+40)+' '+(r.height+60))}   // 그린 만큼 딱 맞게
+function sgOf(s){return C2N[(s.law||'').slice(0,5)]||''}
+function draw(){
+  var L=D.list.slice(),g=$('pts');g.innerHTML='';var v=function(s){return s[mode]};
+  var mx=Math.max.apply(null,L.map(function(s){return v(s)||0}).concat([1]));
+  L.sort(function(a,b){return (v(a)||0)-(v(b)||0)}).forEach(function(s){if(s.lon==null||s.lat==null)return;var p=P(s.lon,s.lat),x=v(s)||0;
+    var c=document.createElementNS(SN,'circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',x>0?6+16*Math.sqrt(x/mx):5);
+    if(x>0)c.setAttribute('fill','rgba(31,79,191,'+(.45+.55*x/mx)+')');else c.setAttribute('class','zero');if(s.stn===sel)c.classList.add('sel');
+    c.addEventListener('click',function(){sel=sel===s.stn?null:s.stn;draw()});var t=document.createElementNS(SN,'title');t.textContent=s.name+' '+f1(v(s))+'cm';c.appendChild(t);g.appendChild(c);
+    if(x>0){var l=document.createElementNS(SN,'text');l.setAttribute('class','v');l.setAttribute('x',p[0]);l.setAttribute('y',p[1]-(10+16*Math.sqrt(x/mx)));l.textContent=s.name+' '+f1(x);g.appendChild(l)}});
+  [].forEach.call($('map').querySelectorAll('path'),function(p){var s=sel&&D.list.filter(function(x){return x.stn===sel})[0];p.classList.toggle('on',!!s&&sgOf(s)===p.dataset.n)});
+  $('leg').innerHTML='<span><i style="width:14px;height:14px"></i>동그라미가 클수록 많이 쌓임</span><span><i style="width:10px;height:10px;background:#c4cbd9"></i>0cm (관측했는데 눈 없음)</span><span>숫자 단위 cm · 지점을 누르면 오른쪽에 하루 흐름</span>';
+  side()}
+function side(){var S=$('side'),L=D.list,v=function(s){return s[mode]},lab=mode==='sd'?'지금 쌓인 눈':'24시간 새로 온 눈';
+  var have=L.filter(function(s){return v(s)>0}).sort(function(a,b){return v(b)-v(a)}),top=have[0],h='';
+  h+='<h2>'+lab+'</h2>';
+  h+=top?'<div class="big">'+f1(v(top))+'<small>cm</small></div><div class="sub">가장 많은 곳 · '+top.name+(sgOf(top)?' ('+sgOf(top)+')':'')+' · 눈 관측 지점 '+have.length+'곳 / 전체 '+L.length+'곳</div>':'<div class="big">0<small>cm</small></div><div class="sub">경북 적설 관측 지점 '+L.length+'곳 모두 눈 없음</div>';
+  if(sel){var s=L.filter(function(x){return x.stn===sel})[0];if(s)h+='<h2>'+s.name+(sgOf(s)?' · '+sgOf(s):'')+'</h2><div class="sub">지금 '+f1(s.sd)+'cm · 24시간 새로 온 눈 '+f1(s.sd24)+'cm</div><div id="hist"></div>'}
+  // 시군 직제순 표
+  var rows=L.slice().sort(function(a,b){var i=ORD.indexOf(sgOf(a)),j=ORD.indexOf(sgOf(b));return (i<0?99:i)-(j<0?99:j)||(v(b)||0)-(v(a)||0)});
+  h+='<h2>지점별 (시군 직제순)</h2><table><tr><th>시군</th><th>지점</th><th class="r">지금</th><th class="r">24시간</th></tr>'+rows.map(function(s){return '<tr class="pick'+(s.stn===sel?' on':'')+'" data-s="'+s.stn+'"><td>'+sgOf(s)+'</td><td>'+s.name+'</td><td class="r">'+f1(s.sd)+'</td><td class="r">'+f1(s.sd24)+'</td></tr>'}).join('')+'</table>';
+  h+='<p class="note">자료 : 기상청 API허브 적설관측 (레이저·초음파 적설계 등) · 30분마다 새로 받음 · 관측 지점이 없는 곳은 표시되지 않음 · 적설계 위치의 값이라 주변과 다를 수 있음 · 개인이 만든 비공식 화면</p>';
+  S.innerHTML=h;[].forEach.call(S.querySelectorAll('tr.pick'),function(tr){tr.onclick=function(){sel=sel===tr.dataset.s?null:tr.dataset.s;draw()}});
+  if(sel&&$('hist'))hist(sel)}
+function hist(stn){var e=$('hist');if(!H||!H.v[stn]){e.innerHTML='<div class="sub">하루 흐름은 자료가 쌓이면 보여요</div>';return}
+  var v=H.v[stn],tm=H.tm,n=v.length,W=400,Hh=150,l=34,b=22,mx=Math.max.apply(null,v.map(function(x){return x||0}).concat([1]));
+  var X=function(i){return l+(W-l-8)*(n>1?i/(n-1):.5)},Y=function(x){return 10+(Hh-b-10)*(1-x/mx)},d='';
+  v.forEach(function(x,i){if(x==null)return;d+=(d?'L':'M')+X(i)+','+Y(x)});
+  var s='<svg viewBox="0 0 '+W+' '+Hh+'"><line x1="'+l+'" x2="'+(W-8)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#d9deea"/><text x="'+(l-4)+'" y="'+(Y(mx)+4)+'" text-anchor="end">'+f1(mx)+'</text><text x="'+(l-4)+'" y="'+(Y(0)+4)+'" text-anchor="end">0</text>'+
+    '<path d="'+d+'" fill="none" stroke="#1f4fbf" stroke-width="2.5"/><text x="'+l+'" y="'+(Hh-4)+'">'+ymd(tm[0]).slice(6)+'</text><text x="'+(W-8)+'" y="'+(Hh-4)+'" text-anchor="end">'+ymd(tm[n-1]).slice(6)+'</text></svg>';
+  e.innerHTML=s}
+function j(u){return fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
+function load(){return Promise.all([j('data/wx/snow.json'),j('data/wx/snow_hist.json').catch(function(){return null})]).then(function(r){D=r[0];H=r[1];
+  $('tm').innerHTML='관측 <b>'+ymd(D.tm)+'</b> 기준';draw()}).catch(function(){$('side').innerHTML='<div id="msg">아직 받은 자료가 없어요. 조금 뒤에 다시 열어 주세요.</div>';$('tm').textContent=''})}
+[].forEach.call($('mode').children,function(b){b.onclick=function(){mode=b.dataset.m;[].forEach.call($('mode').children,function(x){x.setAttribute('aria-pressed',x===b)});if(D)draw()}});
+j('data/sgg.geojson').then(function(g){G=g;drawBase();return load()}).catch(function(){$('side').innerHTML='<div id="msg">지도를 불러오지 못했어요.</div>'});
+setInterval(function(){if(G&&!document.hidden)load()},5*60*1000);   // 5분마다 새 값 확인
+})();
+</script>
+</body>
+</html>
