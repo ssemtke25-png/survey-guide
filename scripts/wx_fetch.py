@@ -3,7 +3,7 @@
 #   행정망에서도 보이게 : 화면은 github.io 의 json 만 읽고, 기상청은 여기(Actions)서만 부름
 #   자료 : 기상청 API허브 (apihub.kma.go.kr) · 인증키는 GitHub 비밀값 KMA_HUB_KEY (로그·파일에 남기지 않음)
 #   python scripts/wx_fetch.py          → 적설 + 비(AWS 매분 : 강수감지·60분·12시간·오늘 강수량) 받기
-#     비 지점 위치는 적설 지점 목록(같은 번호의 AWS)을 씀 → 경북 69곳 남짓 (지점정보 stn_inf 신청되면 넓힐 수 있음)
+#     비 지점 위치는 적설 지점 목록(같은 번호의 AWS)을 씀 (지점정보 stn_inf 신청되면 넓힐 수 있음)
 #   python scripts/wx_fetch.py probe    → 각 주소의 응답 앞부분을 data/wx/probe.txt 로 (열 순서 확인용 · 키는 지움)
 import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -56,11 +56,6 @@ def rows(t):   # '#' 머리말을 뺀 값 줄 (쉼표 또는 빈칸, 끝의 '=' 
         out.append([x.strip() for x in (l.split(',') if ',' in l else l.split())])
     return out
 
-def cols(t):   # 머리말 중 열 이름 줄
-    hs = [re.sub(r'^#\s*', '', l).strip() for l in t.splitlines() if l.startswith('#')]
-    hs = [h for h in hs if re.search(r'STN', h, re.I) and not re.search(r'[가-힣]{3,}', h)]
-    return max(hs, key=lambda h: len(re.split(r'[\s,]+', h)), default='').upper().replace('STN ID', 'STN_ID').replace('STN KO', 'STN_KO').split()
-
 def num(v):
     try:
         n = float(v); return None if n <= -9 else n
@@ -75,120 +70,114 @@ def probe():
         print(k, '받음' if not t.startswith('(못') else t[:80])
     open(os.path.join(OUT, 'probe.txt'), 'w', encoding='utf-8').write('\n\n'.join(parts) + '\n')
 
-def stations():   # 경북 적설 지점 (거의 안 바뀌어서 하루 한 번만 새로 받음 · 못 받으면 저장해 둔 것)
-    p = os.path.join(OUT, 'stn.json'); day = datetime.datetime.now(KST).strftime('%Y%m%d')
-    try: old = json.load(open(p, encoding='utf-8'))
-    except Exception:   # 처음 : 앞서 받아 둔 snow.json 의 지점을 씀
-        try: old = {'day': '', 'S': {x['stn']: {k: x.get(k) for k in ('stn', 'lon', 'lat', 'name', 'addr', 'law', 'sp', 'ht')} for x in json.load(open(os.path.join(OUT, 'snow.json'), encoding='utf-8'))['list']}}
-        except Exception: old = None
-    if old and old.get('day') == day and all('ht' in x for x in old['S'].values()): return old['S']
+GB = lambda s: s['law'].startswith('47')   # 경상북도
+def save(name, d):
+    json.dump(d, open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+def load(name):
+    try: return json.load(open(os.path.join(OUT, name + '.json'), encoding='utf-8'))
+    except Exception: return None
+def real(v):   # 기온처럼 -9 아래도 있는 값 (-50 아래는 관측 없음)
+    try: n = float(v); return None if n < -50 else n
+    except (TypeError, ValueError): return None
+
+def stations():   # 전국 적설 지점 (거의 안 바뀌어서 하루 한 번만 새로 받음 · 못 받으면 저장해 둔 것)
+    day = datetime.datetime.now(KST).strftime('%Y%m%d'); old = load('stn')
+    if not old:   # 처음 : 앞서 받아 둔 snow.json 의 지점(경북)을 씀
+        q = load('snow'); old = q and {'day': '', 'S': {x['stn']: {k: x.get(k) for k in ('stn', 'lon', 'lat', 'name', 'law', 'sp', 'ht')} for x in q['list']}}
+    if old and old.get('day') == day and any(not GB(x) for x in old['S'].values()): return old['S']
     try: st = get(URLS['snowstn'], tries=1 if old else 3)
-    except Exception as e:
+    except Exception:
         if old: print('지점 목록은 저장해 둔 것을 씀'); return old['S']
         raise
     S = {}
-    for r in rows(st):   # STN_ID, LON, LAT, STN_SP, HT, STN_KO, STN_AD..., FCT_ID, LAW_ID
+    for r in rows(st):   # STN_ID, LON, LAT, STN_SP, HT, STN_AD, STN_KO, FCT_ID, LAW_ID
         law = next((x for x in r if re.fullmatch(r'\d{10}', x)), '')
-        if not law.startswith('47'): continue   # 경상북도
         han = [x for x in r if re.search(r'[가-힣]', x)]
-        S[r[0]] = {'stn': r[0], 'lon': num(r[1]), 'lat': num(r[2]), 'name': han[0] if han else r[0], 'addr': ' '.join(han[1:]), 'law': law, 'sp': r[3], 'ht': num(r[4])}
+        if law and num(r[1]) and num(r[2]): S[r[0]] = {'stn': r[0], 'lon': num(r[1]), 'lat': num(r[2]), 'name': han[0] if han else r[0], 'law': law, 'sp': r[3], 'ht': num(r[4])}
     if not S: return old['S'] if old else S
-    json.dump({'day': day, 'S': S}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    return S
+    save('stn', {'day': day, 'S': S}); return S
 
-def history(S, tm, A, ask):   # 지점별 최근 48시간 적설 (한 시간마다) · 빠진 시각은 기상청에 다시 물어 채움
-    hp = os.path.join(OUT, 'snow_hist.json'); V = {}
-    try:
-        H = json.load(open(hp, encoding='utf-8'))
-        for i, t in enumerate(H['tm']):
-            V[t] = {k: v[i] for k, v in H['v'].items() if i < len(v)}
-            if all(x is None for x in V[t].values()): del V[t]   # 값이 비어 들어간 시각은 버리고 다시 받음
-    except Exception: pass
-    V[tm] = {k: A.get(k) for k in S}
-    t0 = datetime.datetime.strptime(tm[:10], '%Y%m%d%H')
-    want = [(t0 - datetime.timedelta(hours=h)).strftime('%Y%m%d%H00') for h in range(48)]
-    n = 0
-    for t in want:
-        if t in V: continue
-        if time.time() - T0 > 100 or n >= 48: break
-        try: o, got = ask(t)
-        except Exception as e: print('지난 시각 채우기는 다음에 :', hide(str(e))[:80]); break
-        if o and got[:10] == t[:10]: V[t] = {k: o.get(k) for k in S}; n += 1
-    ts = sorted(t for t in V if t >= want[-1])
-    json.dump({'tm': ts, 'v': {k: [V[t].get(k) for t in ts] for k in S}}, open(hp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print(f'적설 흐름 {len(ts)}시각 (이번에 채운 지난 시각 {n})')
+def take(t):   # TM, STN_ID, STN_KO, LON, LAT, STN_SP, SD (2026-12-22 실제 응답으로 확인)
+    o, tm = {}, ''
+    for r in rows(t):
+        if len(r) > 6: o[r[1]] = num(r[6]); tm = max(tm, r[0])
+    return o, tm
 
+# 파일 : 이름.json = 경북 (처음 화면) · 이름_all.json = 전국 (「전국」을 눌렀을 때만 받음)
 def snow():
-    S = stations(); a, b = get(URLS['snow']), get(URLS['snow24'])
-    def take(t):
-        o, tm, i_id, i_sd = {}, '', 1, 6   # TM, STN_ID, STN_KO, LON, LAT, STN_SP, SD (2026-12-22 실제 응답으로 확인)
-        for r in rows(t):
-            if len(r) <= max(i_id, i_sd): continue
-            o[r[i_id]] = num(r[i_sd]); tm = max(tm, r[0])
-        return o, tm
-    A, ta = take(a); C, tc = take(b)
+    S = stations(); A, tm = take(get(URLS['snow']))
     if not S or all(v is None for v in A.values()): raise RuntimeError('적설 값이 비어 있어서 저장하지 않음 (앞 자료 그대로 둠)')
     def more(k):   # 덧붙이는 값 : 못 받아도 나머지는 저장
         try: return take(get(URLS[k], tries=1))[0]
         except Exception as e: print(k, '못 받음 :', hide(str(e))[:80]); return {}
-    E3, ED = more('snow3'), more('snowday')
-    lst = [dict(s, sd=A.get(k), sd24=C.get(k), sd3=E3.get(k), sdday=ED.get(k)) for k, s in S.items()]
-    tm = ta or tc
-    d = {'tm': tm, 'src': '기상청 API허브 적설관측(kma_snow1 · stn_snow)', 'list': sorted(lst, key=lambda x: -(x['sd'] or 0))}
-    json.dump(d, open(os.path.join(OUT, 'snow.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    history(S, tm, A, lambda t: take(get(f"{URLS['snow']}&tm={t}", tries=1)))
-    rain(S)
-    have = [s for s in lst if s['sd']]
-    print(f"적설 {tm} · 경북 지점 {len(lst)}곳 · 눈 쌓인 곳 {len(have)}곳" + (f" · 최고 {have[0]['name']} {have[0]['sd']}cm" if have else ''))
+    C, E3, ED = more('snow24'), more('snow3'), more('snowday')
+    lst = sorted([dict(s, sd=A.get(k), sd24=C.get(k), sd3=E3.get(k), sdday=ED.get(k)) for k, s in S.items() if k in A], key=lambda x: -(x['sd'] or 0))
+    src = '기상청 API허브 적설관측(kma_snow1 · stn_snow)'; gb = [x for x in lst if GB(x)]; nat = len(lst) > len(gb)
+    save('snow', {'tm': tm, 'src': src, 'list': gb})
+    if nat: save('snow_all', {'tm': tm, 'src': src, 'list': lst})
+    for nm, L in (('경북', gb),) + ((('전국', lst),) if nat else ()):
+        h = [x for x in L if x['sd']]
+        print(f"적설 {tm} · {nm} {len(L)}곳 · 눈 쌓인 곳 {len(h)}곳" + (f" · 최고 {h[0]['name']} {h[0]['sd']}cm" if h else ''))
+    rt = rain(S)
+    # 지금 값을 다 저장한 뒤에 지난 시각을 채움 (기상청이 느리면 다음 실행 때 이어서)
+    def past(t): o, got = take(get(f"{URLS['snow']}&tm={t}", tries=1)); return {k: [v] for k, v in o.items()}, got
+    fill('snow_hist', ['v'], S, tm, 48, {k: [v] for k, v in A.items()}, past, 110)
+    if rt: fill('aws_hist', ['ta', 'r1'], S, rt[:10] + '00', 25, None, awsh, 200)
 
-def aws_hist(S, tm):   # 지점별 최근 24시간 기온·1시간 강수량 (AWS 시간자료 : TM STN TA WD WS RN_DAY RN_HR1 HM PA PS)
-    p = os.path.join(OUT, 'aws_hist.json'); V = {}
-    try:
-        H = json.load(open(p, encoding='utf-8'))
-        for i, t in enumerate(H['tm']): V[t] = {k: (H['ta'][k][i], H['r1'][k][i]) for k in H['ta']}
-    except Exception: V = {}
-    t0 = datetime.datetime.strptime(tm[:10], '%Y%m%d%H'); n = 0
-    want = [(t0 - datetime.timedelta(hours=h)).strftime('%Y%m%d%H00') for h in range(25)]
-    f = lambda v: None if float(v) < -50 else float(v)
+def awsh(t):   # AWS 시간자료 : TM STN TA WD WS RN_DAY RN_HR1 HM PA PS
+    q = [r for r in rows(get(f"{URLS['awsh']}&tm={t}", tries=1)) if len(r) > 6]
+    return {r[1]: [real(r[2]), real(r[6])] for r in q}, q[0][0] if q else ''
+
+def fill(name, F, S, tm, H, now, ask, until):   # 지점별 지난 값 (한 시간마다 H시각) : 빠진 시각만 기상청에 다시 물어 채움
+    V = {}; nat = any(not GB(s) for s in S.values()); some = lambda o: any(x[0] is not None for x in o.values())
+    for nm in (name, name + '_all'):
+        d = load(nm)
+        if not d: continue
+        for i, t in enumerate(d['tm']):
+            o = V.setdefault(t, {})
+            for k in d.get('zero', []): o[k] = [0.0] * len(F)
+            for k in d[F[0]]: o[k] = [d[f][k][i] for f in F]
+    if now: V[tm] = now
+    full = lambda t: t in V and some(V[t]) and (not nat or some({k: x for k, x in V[t].items() if k in S and not GB(S[k])}))
+    t0 = datetime.datetime.strptime(tm[:10], '%Y%m%d%H'); want = [(t0 - datetime.timedelta(hours=h)).strftime('%Y%m%d%H00') for h in range(H)]; n = bad = 0
     for t in want:
-        if t in V: continue
-        if time.time() - T0 > 150: break
-        try: q = [r for r in rows(get(f"{URLS['awsh']}&tm={t}", tries=1)) if len(r) > 6]
-        except Exception as e: print('지난 기온·비는 다음에 :', hide(str(e))[:80]); break
-        if not q or q[0][0][:10] != t[:10]:
-            if t == want[0]: continue   # 이번 시각은 아직 안 나왔을 수 있음
-            break
-        V[t] = {r[1]: (f(r[2]), f(r[6])) for r in q if r[1] in S}; n += 1
-    ts = sorted(t for t in V if t >= want[-1])
+        if full(t): continue
+        if time.time() - T0 > until or bad > 1: break
+        try: o, got = ask(t)
+        except Exception as e: bad += 1; print(f'{t} 다음에 다시 :', hide(str(e))[:80]); continue
+        if o and got[:10] == t[:10]: V[t] = {**V.get(t, {}), **o}; n += 1
+        elif t != want[0]: bad += 1   # 지금 시각은 아직 안 나왔을 수 있음
+    ts = sorted(t for t in V if t >= want[-1] and some(V[t]))
     if not ts: return
-    json.dump({'tm': ts, 'ta': {k: [V[t].get(k, (None, None))[0] for t in ts] for k in S}, 'r1': {k: [V[t].get(k, (None, None))[1] for t in ts] for k in S}},
-              open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print(f'기온·비 흐름 {len(ts)}시각 (이번에 채운 {n})')
+    for nm, keep in ((name, GB),) + (((name + '_all', lambda s: True),) if nat else ()):
+        d = {'tm': ts, **{f: {} for f in F}}; zero = []
+        for k, s in S.items():
+            if not keep(s): continue
+            c = [V[t].get(k) or [None] * len(F) for t in ts]
+            if nm.endswith('_all') and len(F) == 1 and all(x[0] == 0 for x in c): zero.append(k); continue   # 내내 0 인 곳은 번호만 (파일 줄이기)
+            for j, f in enumerate(F): d[f][k] = [x[j] for x in c]
+        if zero: d['zero'] = zero
+        save(nm, d)
+    print(f'{name} : {H}시각 중 {len(ts)}시각 있음 (이번에 채운 {n})')
 
 # 강수감지(RE)는 비어 오는 지점이 많아서(-99.9) 최근 15분 강수량이 있으면 '지금 내림'으로 봄
-def rain(S):   # AWS 매분자료 : YYMMDDHHMI STN WD1 WS1 WDS WSS WD10 WS10 TA RE RN-15m RN-60m RN-12H RN-DAY HM PA PS TD
+def rain(S):   # AWS 매분자료 : 0 TM 1 STN 2 WD1 3 WS1 4 WDS 5 WSS 6 WD10 7 WS10 8 TA 9 RE 10 RN-15m 11 RN-60m 12 RN-12H 13 RN-DAY 14 HM 15 PA 16 PS 17 TD
     try: t = get(URLS['aws'])
-    except Exception as e: print('비 못 받음 :', hide(str(e))); return
-    c = cols(t); ix = lambda n, d: c.index(n) if n in c else d
-    iTA, iRE, i15, i60, i12, iD = ix('TA', 8), ix('RE', 9), ix('RN-15M', 10), ix('RN-60M', 11), ix('RN-12H', 12), ix('RN-DAY', 13)
-    def raw(v):   # 기온처럼 -9 아래도 있는 값
-        try: return float(v)
-        except (TypeError, ValueError): return None
+    except Exception as e: print('비 못 받음 :', hide(str(e))); return ''
     try: gt = {q[1]: q for q in rows(get(URLS['awslst'], tries=1)) if len(q) > 6}   # TM STN TA HM TD TG(초상온도) TS(지면온도)
     except Exception as e: gt = {}; print('지면온도 못 받음 :', hide(str(e))[:80])
     out, tm = [], ''
     for r in rows(t):
-        if len(r) <= iD or r[1] not in S: continue
-        g = lambda i, q=r: (lambda v: None if v is None or v < -50 else v)(raw(q[i]) if i < len(q) else None)
-        s = S[r[1]]; tm = max(tm, r[0])
-        out.append({'stn': s['stn'], 'name': s['name'], 'lon': s['lon'], 'lat': s['lat'], 'law': s['law'],
-                    're': 1 if g(iRE) == 1 or (g(i15) or 0) > 0 else 0, 'r15': g(i15), 'r60': g(i60), 'r12': g(i12), 'rday': g(iD), 'ta': g(iTA),
-                    'wd': g(6), 'ws': g(7), 'wss': g(5), 'hm': g(14), 'ps': g(16), 'td': g(17), 'tg': g(5, gt.get(r[1], [])), 'ts': g(6, gt.get(r[1], []))})
-    if not out: print('비 : 경북 지점과 맞는 AWS 번호가 없어요'); return
-    json.dump({'tm': tm, 'src': '기상청 API허브 AWS 매분자료(nph-aws2_min)', 'list': out}, open(os.path.join(OUT, 'rain.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    aws_hist(S, tm)
-    wet = [x for x in out if (x['r60'] or 0) > 0]
-    print(f"비 {tm} · 경북 {len(out)}곳 · 1시간 비 온 곳 {len(wet)}곳 · 강수 감지 {sum(1 for x in out if x['re'] == 1)}곳")
+        if len(r) < 18 or r[1] not in S: continue
+        g = [real(x) for x in r]; e = gt.get(r[1], []); s = S[r[1]]; tm = max(tm, r[0])
+        out.append({**{k: s[k] for k in ('stn', 'name', 'lon', 'lat', 'law')}, 're': 1 if g[9] == 1 or (g[10] or 0) > 0 else 0, 'r15': g[10], 'r60': g[11], 'r12': g[12], 'rday': g[13], 'ta': g[8],
+                    'wd': g[6], 'ws': g[7], 'wss': g[5], 'hm': g[14], 'ps': g[16], 'td': g[17], 'tg': real(e[5]) if e else None, 'ts': real(e[6]) if e else None})
+    if not out: print('비 : 지점과 맞는 AWS 번호가 없어요'); return ''
+    src = '기상청 API허브 AWS 매분자료(nph-aws2_min)'; gb = [x for x in out if GB(x)]
+    save('rain', {'tm': tm, 'src': src, 'list': gb})
+    if len(out) > len(gb): save('rain_all', {'tm': tm, 'src': src, 'list': out})
+    for nm, L in (('경북', gb), ('전국', out)): print(f"비 {tm} · {nm} {len(L)}곳 · 1시간 비 온 곳 {sum((x['r60'] or 0) > 0 for x in L)}곳 · 지금 내리는 곳 {sum(x['re'] for x in L)}곳")
+    return tm
 
 if __name__ == '__main__':
     if not KEY: sys.exit('KMA_HUB_KEY 비밀값이 없어요')

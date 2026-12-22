@@ -1,14 +1,18 @@
 // 실시간 눈·비 (지도 단추 「눈·비」) : 누르면 지도가 회색으로 가라앉고 경북 관측 지점이 동그라미로 떠요 (눈 파랑 · 비 초록)
 //   자료 : data/wx/snow.json (적설관측) · data/wx/rain.json (AWS 매분 강수) — GitHub Actions 「실시간 눈·비」가 30분마다 받아 둠
+//   처음은 경북 · 「전국」을 누르면 data/wx/*_all.json 을 그때 받아 전국으로 바뀜
 //   github.io 의 파일만 읽어서 행정망에서도 보임 · 켜 둔 동안 5분마다 새 값 확인 · 자세한 표·하루 흐름은 wx.html
 //   아이콘을 누르면 왼쪽 칸이 그 지점 상세로 바뀜 (눈·비·기온·적설 흐름·가까운 CCTV) · 아이콘을 눌러도 밑의 땅은 안 잡힘
 //   쓰는 법 : SNOWMAP.attach(map, 버튼, {tip})
 (function () {
-  const GB = [[35.55, 127.78], [37.2, 129.62]];   // 경북 본토 (울릉은 오른쪽에)
+  const KR = [[33.1, 125.2], [38.6, 130.9]], GB = [[35.55, 127.78], [37.2, 129.62]];   // 경북 본토 (울릉은 오른쪽에)
   const f1 = v => v == null ? '-' : (Math.round(v * 10) / 10).toFixed(1);
   const ymd = t => t ? `${+t.slice(4, 6)}. ${+t.slice(6, 8)}. ${t.slice(8, 10)}:${t.slice(10, 12)}` : '';
   const C2N = { '47111': '포항시', '47113': '포항시', '47130': '경주시', '47150': '김천시', '47170': '안동시', '47190': '구미시', '47210': '영주시', '47230': '영천시', '47250': '상주시', '47280': '문경시', '47290': '경산시', '47730': '의성군', '47750': '청송군', '47760': '영양군', '47770': '영덕군', '47820': '청도군', '47830': '고령군', '47840': '성주군', '47850': '칠곡군', '47900': '예천군', '47920': '봉화군', '47930': '울진군', '47940': '울릉군' };
-  const sgOf = s => C2N[(s.law || '').slice(0, 5)] || '';
+  const NAT = {};   // 전국 시군구 이름 (data/sgg.geojson 에서) : 코드 → '강원 춘천시'
+  const names = g => g.features.forEach(f => { const p = f.properties; NAT[p.c] = p.n === p.s || p.s === '세종' ? p.s : p.s + ' ' + p.n });
+  const sgOf = s => { const c = (s.law || '').slice(0, 5); return C2N[c] || NAT[c] || NAT[c.slice(0, 4) + '0'] || '' };
+  const hx = H => { if (H && H.zero) { H.zero.forEach(k => H.v[k] = H.tm.map(() => 0)); delete H.zero } return H };   // 내내 0 인 곳은 번호만 옴
   const dir = d => d == null ? '' : ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'][Math.round(d / 22.5) % 16] + '풍';
   const dl = v => v == null ? '<span style="font-weight:400;color:#8b93a7">자료 없음</span>' : Math.abs(v) < .05 ? '변화 없음' : (v > 0 ? '+' : '-') + f1(Math.abs(v)) + 'cm';
   // 한 지점의 순위·변화·시간별·가까운 관측소 (지도 상세 칸과 보고서가 같이 씀)
@@ -45,7 +49,7 @@
       + '.wxi:hover .c{transform:translateX(-50%) scale(1.1)}.wxi.sel .c{box-shadow:0 0 0 5px #ffd54a,0 3px 12px rgba(0,0,0,.5)}.wxi .c svg{display:block;margin-bottom:1px}.wxi.S .c svg{animation:wxr 14s linear infinite}@keyframes wxr{to{transform:rotate(360deg)}}'
       + '.wxi .n{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;color:#17203a;border-radius:7px;padding:2px 7px;font:700 13px/1.35 "Malgun Gothic",sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}'
       + '.wxi .z{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-7px 0 0 -7px;border-radius:50%;background:#8f99ad;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}.wxi:hover .z{background:#17203a}.wxi.sel .z{box-shadow:0 0 0 4px #ffd54a}.wxi .z.no{background:transparent}'
-      + '.snowp{max-height:calc(100% - 190px);overflow:auto}.snowp .bk{border:0;background:none;color:#1f4fbf;font:700 13.5px inherit;font-family:inherit;padding:2px 0 8px;cursor:pointer}'
+      + '.snowp{max-height:calc(100% - 190px);overflow:auto}.snowp .bt{position:sticky;top:-12px;z-index:2;display:block;width:calc(100% + 28px);margin:-12px -14px 10px;border:0;border-bottom:1px solid #d9deea;background:#eef3fc;color:#1f4fbf;font:700 14.5px inherit;font-family:inherit;padding:11px 14px;text-align:left;cursor:pointer}'
       + '.snowp.dt{width:370px}.snowp h4{margin:14px 0 2px;font-size:14px;border-left:4px solid #1f4fbf;padding-left:7px}.snowp .bs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.snowp .bs .cc{margin:0;padding:9px 4px;text-align:center}.snowp a.cc{color:#fff;box-sizing:border-box}.snowp a.cc.rp{background:#1f4fbf}.snowp table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.snowp th{font-weight:500;color:#5b6580;text-align:right;padding:4px 3px;border-bottom:1.5px solid #17203a}.snowp td{text-align:right;padding:4px 3px;border-bottom:1px solid #eef0f4}.snowp th:first-child,.snowp td:first-child{text-align:left}.snowp tr[data-s]{cursor:pointer}'
       + '.snowp dl{display:grid;grid-template-columns:1fr auto;margin:6px 0 10px}.snowp dt,.snowp dd{margin:0;padding:6px 0;border-top:1px solid #eef0f4}.snowp dt{color:#5b6580}.snowp dd{font-weight:700;text-align:right}'
       + '.snowp .cc{width:100%;border:0;border-radius:8px;background:#17203a;color:#fff;font:700 14px inherit;font-family:inherit;padding:10px;cursor:pointer;margin-top:8px}.snowp svg.h{width:100%;display:block}.snowp svg.h text{font-size:11px;fill:#5b6580}'
@@ -67,18 +71,21 @@
     const lv = x => STEP.filter(t => x >= t).length;
     const FLK = z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.3l3.4-.9-.9-3.4M21 13.7l-3.4.9.9 3.4M21 10.3l-3.4-.9.9-3.4M3 13.7l3.4.9-.9 3.4"/></svg>`;
     const DRP = z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5S5 11 5 15.5a7 7 0 0 0 14 0C19 11 12 2.5 12 2.5z"/></svg>`;
-    let sel = null, H = null, AH = null;
+    let sel = null, H = null, AH = null, reg = 'gb', geo = null;
+    const sfx = () => reg === 'all' ? '_all' : '', RNM = () => reg === 'all' ? '전국' : '경북';
     function draw() {
       layer.clearLayers(); const X = cur(); if (!X) { side(); return }
       if (sgg) sgg.addTo(layer);
-      const u = MODE[mode][1], K = MODE[mode][2], v = s => s[mode] || 0, far = map.getZoom() <= 8, put = [];
+      const u = MODE[mode][1], K = MODE[mode][2], v = s => s[mode] || 0, far = map.getZoom() <= 8, put = [], dots = new Set();
       X.list.filter(s => s.lat != null && s.lon != null).sort((a, b) => (b.stn === sel) - (a.stn === sel) || v(b) - v(a)).forEach((s, k) => {
         const x = v(s), p = map.latLngToLayerPoint([s.lat, s.lon]); let ic;
         const d = (far ? 46 : 58) + lv(x) * (far ? 4 : 6);
         const hit = put.some(q => Math.hypot(q.x - p.x, q.y - p.y) < (q.d + d) * .42);   // 겹치면 많은 곳만 크게, 나머지는 점 (확대하면 다 커짐)
         if (x > 0 && !hit) { put.push({ x: p.x, y: p.y, d });
           ic = L.divIcon({ className: 'wxi ' + K + (s.stn === sel ? ' sel' : ''), iconSize: [d, d + 24], iconAnchor: [d / 2, d / 2], html: `<div class="c" style="width:${d}px;height:${d}px;background:${COL[K][lv(x)]};font-size:${far ? 14 : 17}px">${K === 'S' ? FLK(d * .34) : DRP(d * .32)}${f1(x)}</div><div class="n" style="top:${d + 3}px">${s.name}</div>` });
-        } else ic = L.divIcon({ className: 'wxi' + (s.stn === sel ? ' sel' : ''), iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="z${s[mode] == null ? ' no' : ''}"${x > 0 ? ` style="background:${COL[K][lv(x)]}"` : ''}></div>` });
+        } else {
+          if (reg === 'all' && s.stn !== sel) { const g = map.getZoom() <= 8 ? 20 : 12, q = Math.round(p.x / g) + '_' + Math.round(p.y / g); if (dots.has(q)) return; dots.add(q) }   // 전국은 점이 빽빽해서 겹치는 점은 빼고 확대하면 보임
+          ic = L.divIcon({ className: 'wxi' + (s.stn === sel ? ' sel' : ''), iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="z${s[mode] == null ? ' no' : ''}"${x > 0 ? ` style="background:${COL[K][lv(x)]}"` : ''}></div>` }) }
         L.marker([s.lat, s.lon], { icon: ic, title: `${s.name} ${s[mode] == null ? '관측값 없음' : f1(x) + u} · 누르면 자세히`, zIndexOffset: ic.options.iconSize[0] > 28 ? 6000 - k : 1000, bubblingMouseEvents: false })
           .on('click', e => { L.DomEvent.stop(e.originalEvent || e); open(s.stn) }).addTo(layer);
       });
@@ -91,7 +98,7 @@
       window.__wxAt = [s.lat, s.lon]; draw(); if (panel) panel.scrollTop = 0;
       window.__T && __T('눈·비 지점', { 지점: s.name });
       const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-      if (!H) Promise.all([g('data/wx/snow_hist.json'), g('data/wx/aws_hist.json')]).then(([a, b]) => { H = a; AH = b; if (on && sel) side() });
+      const rq = reg; if (!H) Promise.all([g('data/wx/snow_hist' + sfx() + '.json'), g('data/wx/aws_hist' + sfx() + '.json')]).then(([a, b]) => { if (rq !== reg) return; H = hx(a); AH = b; if (on && sel) side() });
     }
     function shut() { sel = null; window.__wxAt = null; if (on) draw() }
     function graph(stn) {   // 적설 흐름 (한 시간마다)
@@ -106,9 +113,9 @@
       const a = D && D.list.find(q => q.stn === sel), r = RN && RN.list.find(q => q.stn === sel), s = a || r, I = info(sel, D, RN, H, AH), no = '<span style="font-weight:400;color:#8b93a7">관측 없음</span>';
       const c = (v, u) => v == null ? no : f1(v) + u, row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`, cb = document.getElementById('bCctv'), cct = cb && window.ITS_KEY;
       panel.classList.add('dt');
-      panel.innerHTML = `<h3>${s.name} <small>${sgOf(s)}${s.ht != null ? ' · 해발 ' + Math.round(s.ht) + 'm' : ''}</small><button type="button" aria-label="상세 닫기">✕</button></h3>`
-        + `<div class="bg">${a && a.sd != null ? f1(a.sd) : '-'}<small>cm 쌓여 있음</small></div><div class="mt">${a ? ymd(D.tm) + ' 관측' : ''}${I.rank ? ` · 경북 ${I.nob}곳 중 ${I.rank}번째로 많음` : ''}</div>`
-        + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html#${s.stn}">🖨 보고서 출력</a>${cct ? '<button type="button" class="cc cv">가까운 CCTV</button>' : ''}</div>`
+      panel.innerHTML = `<button type="button" class="bt">← 실시간 눈·비 (${RNM()} 전체)</button><h3>${s.name} <small>${sgOf(s)}${s.ht != null ? ' · 해발 ' + Math.round(s.ht) + 'm' : ''}</small><button type="button" aria-label="상세 닫기">✕</button></h3>`
+        + `<div class="bg">${a && a.sd != null ? f1(a.sd) : '-'}<small>cm 쌓여 있음</small></div><div class="mt">${a ? ymd(D.tm) + ' 관측' : ''}${I.rank ? ` · ${RNM()} ${I.nob}곳 중 ${I.rank}번째로 많음` : ''}</div>`
+        + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html${reg === 'all' ? '?r=all' : ''}#${s.stn}">🖨 보고서 출력</a>${cct ? '<button type="button" class="cc cv">가까운 CCTV</button>' : ''}</div>`
         + (a ? '<h4>눈</h4><dl>' + row('최근 3시간 새 눈', c(a.sd3, 'cm')) + row('24시간 새 눈', c(a.sd24, 'cm')) + row('오늘 새 눈', c(a.sdday, 'cm')) + row('쌓인 눈 변화 · 1시간 전보다', dl(I.d1)) + row('3시간 전보다', dl(I.d3)) + row('24시간 전보다', dl(I.d24)) + row(I.span > 1 ? `최근 ${I.span}시간 가장 많이 쌓인 때` : '가장 많이 쌓인 때', I.span > 1 ? (I.max ? `${I.max.t} · ${f1(I.max.v)}cm` : '쌓인 눈 없음') : dl(null)) + '</dl>' : '')
         + graph(sel)
         + (r ? '<h4>비</h4><dl>' + row('지금', r.re === 1 ? '내리는 중' : '안 내림') + row('15분', c(r.r15, 'mm')) + row('1시간', c(r.r60, 'mm')) + row('12시간', c(r.r12, 'mm')) + row('오늘', c(r.rday, 'mm')) + '</dl>'
@@ -116,16 +123,17 @@
         + (I.hours.length ? '<h4>시간별</h4><table><tr><th>시각</th><th>쌓인 눈</th><th>1시간 비</th><th>기온</th></tr>' + I.hours.slice(0, 12).map(q => `<tr><td>${q.t}</td><td>${q.sd == null ? '-' : f1(q.sd) + 'cm'}</td><td>${q.r1 == null ? '-' : f1(q.r1) + 'mm'}</td><td>${q.ta == null ? '-' : f1(q.ta) + '℃'}</td></tr>`).join('') + '</table><div class="nt">24시간 전체는 보고서에 있어요</div>' : '')
         + '<h4>가까운 관측소</h4><table><tr><th>지점</th><th>거리</th><th>쌓인 눈</th><th>1시간 비</th></tr>' + I.near.slice(0, 5).map(q => `<tr data-s="${q.s.stn}"><td>${q.s.name} <span style="color:#5b6580">${sgOf(q.s)}</span></td><td>${q.km.toFixed(0)}km</td><td>${f1(q.s.sd)}cm</td><td>${q.r ? f1(q.r.r60) + 'mm' : '-'}</td></tr>`).join('') + '</table>'
         + `<h4>관측소</h4><dl>${row('지점번호', s.stn)}${row('위치', s.lat.toFixed(4) + ', ' + s.lon.toFixed(4))}${s.ht != null ? row('해발고도', f1(s.ht) + 'm') : ''}</dl>`
-        + '<button type="button" class="bk">← 전체 목록으로</button>'
         + `<div class="nt">기상청 API허브 적설관측 ${a ? ymd(D.tm) : ''}${r ? ' · AWS ' + ymd(RN.tm) : ''} · 관측소 자리의 값이라 주변 도로·마을과 다를 수 있어요</div>`;
-      panel.querySelector('h3 button').onclick = shut; panel.querySelector('.bk').onclick = shut;
+      panel.querySelector('h3 button').onclick = shut; panel.querySelector('.bt').onclick = () => { shut(); fly() };
       panel.querySelectorAll('tr[data-s]').forEach(t => t.onclick = () => { const q = D.list.find(x => x.stn === t.dataset.s); if (q) { map.panTo([q.lat, q.lon]); open(q.stn) } });
       const cc = panel.querySelector('.cv'); if (cc) cc.onclick = () => { if (cb.getAttribute('aria-pressed') === 'true') cb.click(); cb.click() };
     }
     // 지금 비·눈이 감지된 지점(AWS 강수감지 RE=1) 위에 내리는 모양 : 24시간 새 눈이 있거나 기온 1℃ 이하면 눈, 아니면 비 (모양은 짐작)
     function falling() {
       if (!RN) return; const sn = {}; if (D) D.list.forEach(s => sn[s.stn] = s);
-      RN.list.filter(s => s.re === 1 && s.lat != null).forEach(s => {
+      const near = [];   // 많이 오는 곳부터 · 가까이 붙은 곳은 하나만 · 40곳까지 (느려지지 않게)
+      RN.list.filter(s => s.re === 1 && s.lat != null).sort((a, b) => (b.r15 || 0) - (a.r15 || 0)).forEach(s => {
+        const p = map.latLngToLayerPoint([s.lat, s.lon]); if (near.length >= 40 || near.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 42)) return; near.push(p);
         const snow = (sn[s.stn] && sn[s.stn].sd24 > 0) || (s.ta != null && s.ta <= 1), n = snow ? 10 : 13;
         let h = ''; for (let i = 0; i < n; i++) h += `<i style="left:${4 + (i * 37) % 66}px;animation-delay:${(-(i * 0.47) % (snow ? 2.6 : 1.4)).toFixed(2)}s"></i>`;
         L.marker([s.lat, s.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'wxfall ' + (snow ? 's' : 'r'), html: h, iconSize: [74, 64], iconAnchor: [37, 62] }) }).addTo(layer);
@@ -133,44 +141,57 @@
     }
     function cur() { return MODE[mode][2] === 'S' ? D : RN }
     function side() {
-      if (!panel) { panel = document.createElement('div'); panel.className = 'snowp'; map.getContainer().appendChild(panel); L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel) }
+      if (!panel) { panel = document.createElement('div'); panel.className = 'snowp'; map.getContainer().appendChild(panel); L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
+        panel.addEventListener('click', e => e.stopPropagation()) }   // 누르면 칸 내용이 새로 그려져서, 이게 없으면 클릭이 밑의 지도로 새어 땅이 잡힘
       if (sel) return detail();
       panel.classList.remove('dt');
       const X = cur(), u = MODE[mode][1], S = MODE[mode][2] === 'S', v = s => s[mode] || 0, have = X ? X.list.filter(s => v(s) > 0).sort((a, b) => v(b) - v(a)) : [];
       const LB = { sd: '지금 쌓인 눈', sd24: '24시간 새 눈', r60: '1시간', rday: '오늘' }, b = m => `<button type="button" data-m="${m}" aria-pressed="${mode === m}">${LB[m]}</button>`;
       let h = `<h3>실시간 눈·비 <small>${X ? ymd(X.tm) + ' 관측' : '불러오는 중…'}</small><button type="button" aria-label="끄기">✕</button></h3>`
+        + `<div class="sg rg"><span>지역</span><button type="button" data-r="gb" aria-pressed="${reg === 'gb'}">경북</button><button type="button" data-r="all" aria-pressed="${reg === 'all'}">전국</button></div>`
         + `<div class="sg"><span>눈</span>${b('sd')}${b('sd24')}<span>비</span>${b('r60')}${b('rday')}</div>`;
       if (X) {
         const old = (Date.now() - Date.UTC(+X.tm.slice(0, 4), X.tm.slice(4, 6) - 1, +X.tm.slice(6, 8), X.tm.slice(8, 10) - 9, +X.tm.slice(10, 12))) / 36e5;   // 몇 시간 전 값인지
         if (old > 2.5) h += `<div class="mt" style="color:#d7262b;font-weight:700">약 ${Math.round(old)}시간 전 값이에요 · 새 자료를 아직 못 받았어요</div>`;
-        h += have.length ? `<div class="bg">${f1(v(have[0]))}<small>${u}</small></div><div class="mt">${MODE[mode][0]} · 가장 많은 곳 ${have[0].name} · ${have.length}곳 / 경북 ${X.list.length}곳</div>`
-          + '<ol>' + have.slice(0, 5).map(s => `<li data-s="${s.stn}">${s.name}<span>${sgOf(s)}</span><b>${f1(v(s))}${u}</b></li>`).join('') + '</ol>'
-          : X.list.some(s => s[mode] != null) ? `<div class="bg">0<small>${u}</small></div><div class="mt">${MODE[mode][0]} · 경북 관측 ${X.list.filter(s => s[mode] != null).length}곳 모두 0${u}</div>`
+        h += have.length ? `<div class="bg">${f1(v(have[0]))}<small>${u}</small></div><div class="mt">${MODE[mode][0]} · 가장 많은 곳 ${have[0].name} · ${have.length}곳 / ${RNM()} ${X.list.length}곳</div>`
+          + '<ol>' + have.slice(0, reg === 'all' ? 10 : 5).map(s => `<li data-s="${s.stn}">${s.name}<span>${sgOf(s)}</span><b>${f1(v(s))}${u}</b></li>`).join('') + '</ol>'
+          : X.list.some(s => s[mode] != null) ? `<div class="bg">0<small>${u}</small></div><div class="mt">${MODE[mode][0]} · ${RNM()} 관측 ${X.list.filter(s => s[mode] != null).length}곳 모두 0${u}</div>`
           : '<div class="mt" style="color:#d7262b;font-weight:700">관측값이 비어 있어요 (0이라는 뜻이 아니에요)</div>';
         const K = MODE[mode][2]; h += '<div class="lg">' + ['1 미만', '1~5', '5~10', '10~20', '20 이상'].map((t, i) => `<i style="background:${COL[K][i]}">${t}</i>`).join('') + '</div>';
         if (RN) { const re = RN.list.filter(s => s.re === 1).length; h += `<div class="mt">지금 비·눈이 내리는 곳 ${re}곳 (최근 15분 강수 기준${re ? ' · 눈인지 비인지는 기온으로 짐작' : ''})</div>` }
       } else if (D || RN) h += `<div class="mt">${S ? '눈' : '비'} 자료를 아직 받지 못했어요</div>`;
-      h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html">🖨 경북 눈·비 보고서 출력</a><a href="wx.html">지점별 표 · 하루 흐름 보기 →</a><div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
+      h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html' + (reg === 'all' ? '?r=all' : '') + '">🖨 ' + RNM() + ' 눈·비 보고서 출력</a>' + (reg === 'all' ? '' : '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a>') + '<div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
       panel.innerHTML = h;
       panel.querySelector('h3 button').onclick = () => toggle(false);
-      panel.querySelectorAll('.sg button').forEach(b => b.onclick = () => { mode = b.dataset.m; draw() });
+      panel.querySelectorAll('.sg button[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw() });
+      panel.querySelectorAll('.rg button').forEach(b => b.onclick = () => region(b.dataset.r));
       panel.querySelectorAll('li').forEach(li => li.onclick = () => { const s = cur().list.find(x => x.stn === li.dataset.s); if (s) { map.setView([s.lat, s.lon], Math.max(map.getZoom(), 11)); open(s.stn) } });
     }
+    function fly() {
+      const wide = map.getContainer().clientWidth > 700;   // 넓은 화면은 왼쪽 아래 안내 칸만큼 비켜서
+      map.flyToBounds(reg === 'all' ? KR : GB, { duration: .8, paddingTopLeft: wide ? [300, 10] : [10, 10], paddingBottomRight: wide ? [10, 10] : [10, 370] });
+    }
+    function region(r) {   // 경북 ↔ 전국
+      if (r === reg) return; reg = r; D = RN = H = AH = null; sel = null; window.__wxAt = null; sgg = null;
+      draw(); fly(); outline(); load(); window.__T && __T('눈·비 지역', { 지역: RNM() });
+    }
     async function load() {
+      const rq = reg;
       try {
         const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-        const [a, b] = await Promise.all([g('data/wx/snow.json'), g('data/wx/rain.json')]);
+        const [a, b] = await Promise.all([g('data/wx/snow' + sfx() + '.json'), g('data/wx/rain' + sfx() + '.json')]);
+        if (rq !== reg) return;   // 받는 사이 지역을 바꿨으면 버림
         if (a) D = a; if (b) RN = b; H = null;
       } catch (e) { /* 아래에서 안내 */ }
-      if (!D && !RN) opt.tip && opt.tip('실시간 눈·비 자료를 아직 받지 못했어요');
+      if (!D && !RN) opt.tip && opt.tip(RNM() + ' 눈·비 자료를 아직 받지 못했어요');
       if (on) sel ? open(sel) : draw();
     }
     async function outline() {   // 경북 시군 경계를 하얀 선으로
       if (sgg) return;
       try {
-        const g = await (await fetch('data/sgg.geojson')).json();
-        g.features = g.features.filter(f => C2N[f.properties.c]);
-        sgg = L.geoJSON(g, { interactive: false, style: { color: '#fff', weight: 1.6, fillColor: '#c9d6ee', fillOpacity: .35 } });
+        if (!geo) { geo = await (await fetch('data/sgg.geojson')).json(); names(geo) }
+        const all = reg === 'all', g = { type: 'FeatureCollection', features: all ? geo.features : geo.features.filter(f => C2N[f.properties.c]) };
+        sgg = L.geoJSON(g, { interactive: false, renderer: L.canvas({ padding: .3 }), style: { color: '#fff', weight: all ? .7 : 1.6, fillColor: '#c9d6ee', fillOpacity: .35 } });
         if (on) draw();
       } catch (e) { /* 경계 없이도 됨 */ }
     }
@@ -178,9 +199,8 @@
       on = x == null ? !on : x; btn.setAttribute('aria-pressed', on);
       if (on) {
         back = { c: map.getCenter(), z: map.getZoom() }; dim(true); layer.addTo(map);
-        const wide = map.getContainer().clientWidth > 700;   // 넓은 화면은 왼쪽 아래 안내 칸만큼 비켜서
-        map.flyToBounds(GB, { duration: .8, paddingTopLeft: wide ? [300, 10] : [10, 10], paddingBottomRight: wide ? [10, 10] : [10, 370] });
-        side(); outline(); load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 5 * 60 * 1000);
+        if (reg !== 'gb') { reg = 'gb'; D = RN = H = AH = null; sgg = null }   // 켤 때는 늘 경북부터
+        fly(); side(); outline(); load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 5 * 60 * 1000);
         window.__T && __T('실시간 눈·비 켬', {});
       } else {
         sel = null; window.__wxAt = null; clearInterval(timer); layer.clearLayers(); map.removeLayer(layer); dim(false);
@@ -191,5 +211,5 @@
     btn.addEventListener('click', () => toggle());
     return { toggle };
   }
-  window.SNOWMAP = { attach, info, sgOf, f1, ymd, dir, dl };
+  window.SNOWMAP = { names, hx, attach, info, sgOf, f1, ymd, dir, dl };
 })();
