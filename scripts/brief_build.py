@@ -231,7 +231,7 @@ def charts(ym, L, R, od):
         xl(ax, ms); unit(ax, '필지'); ax.legend(frameon=False, fontsize=9.5, loc='lower right', bbox_to_anchor=(1, 1.0), ncol=2, borderaxespad=0)
         save(fig, '그림_3_토지거래량.png')
     if 'house_tx' in R:
-        fig, ax = ax0(); x = range(len(ms)); a = R['house_tx']['경북']['s']
+        fig, ax = ax0(7.2, 1.6); x = range(len(ms)); a = R['house_tx']['경북']['s']
         ax.bar(x, [v or 0 for v in a], color=[BLUE if i == len(ms) - 1 else LB for i in x]); xl(ax, ms); unit(ax, '호')
         save(fig, '그림_4_주택매매거래량.png')
     if 'apt_idx' in R:
@@ -241,7 +241,7 @@ def charts(ym, L, R, od):
         for key, lab, c in (('apt_idx', '전국 매매', GREY), ('apt_jidx', '전국 전세', '#e6a3a5')):
             if key in R and R[key]['전국']: ax.plot(x, R[key]['전국']['s'], color=c, lw=1.4, ls='--', label=lab)
         ax.axhline(0, color='#ccc', lw=.8); ax.set_xticks(list(x)); ax.set_xticklabels([f'{m[2:4]}.{m[4:]}' for m in m12], fontsize=10)
-        unit(ax, '전월 대비 %'); ax.legend(frameon=False, fontsize=9.5, loc='lower right', bbox_to_anchor=(1, 1.0), ncol=4, borderaxespad=0)
+        unit(ax, '%'); ax.legend(frameon=False, fontsize=9.5, loc='lower right', bbox_to_anchor=(1, 1.0), ncol=4, borderaxespad=0, handlelength=1.5, columnspacing=1.1, handletextpad=.5)
         save(fig, '그림_5_아파트가격지수_변동률.png')
     return out
 
@@ -249,7 +249,7 @@ def split_chart(S, od, imgs):
     if not S: return
     import matplotlib.pyplot as plt
     ks = [k for k, *_ in SPL if k in S]
-    fig, axs = plt.subplots(len(ks), 1, figsize=(7.2 * GK, (1.1 * len(ks) + .15) * GK))
+    fig, axs = plt.subplots(len(ks), 1, figsize=(7.2 * GK, (1.3 * len(ks) + .15) * GK))
     axs = axs if len(ks) > 1 else [axs]
     PAL = ['#0f3d7a', '#1b64be', '#5b8fd6', '#9dbbe6', '#cfdcf0', '#e8eef7', '#b9bfc8']
     for ax, k in zip(axs, ks):
@@ -273,7 +273,7 @@ def out_chart(O, ym, od, imgs):
     if not O or ym not in O['ms']: return
     import matplotlib.pyplot as plt
     i = O['ms'].index(ym); ms = O['ms'][:i + 1]; x = range(len(ms))
-    fig, ax = plt.subplots(figsize=(7.2 * GK, 1.55 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
+    fig, ax = plt.subplots(figsize=(7.2 * GK, 1.75 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
     ax.bar(x, O['seoul'][:i + 1], color='#1b64be', width=.62, label='서울')
     ax.bar(x, O['etc'][:i + 1], bottom=O['seoul'][:i + 1], color='#b7c7e3', width=.62, label='그 밖의 시도')
     for j in x: ax.text(j, O['out'][j] + .6, f"{rnd(O['out'][j], 1):.1f}", ha='center', va='bottom', fontsize=9, color='#1b2340', fontweight='bold' if j == len(ms) - 1 else 'normal')
@@ -289,7 +289,7 @@ def move_chart(od, imgs):   # 경북 월별 순이동 (24개월 · 명)
     if not MV.get('경북'): return
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     ms, v = MV['yms'], MV['경북']['s']
-    fig, ax = plt.subplots(figsize=(4.6 * GK, 2.1 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
+    fig, ax = plt.subplots(figsize=(4.6 * GK, 4.3 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
     x = list(range(len(ms))); y = [z or 0 for z in v]
     ax.bar(x, y, color=['#c8102e' if z > 0 else '#1b64be' for z in y])
     for i, b in enumerate(ax.patches): b.set_alpha(1 if i == len(ms) - 1 else .5)
@@ -301,7 +301,7 @@ def move_chart(od, imgs):   # 경북 월별 순이동 (24개월 · 명)
 def rent_chart(W, od, imgs):
     if not W or not W['yms']: return
     import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(7.2 * GK, 1.9 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
+    fig, ax = plt.subplots(figsize=(7.2 * GK, 2.7 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
     x = range(len(W['yms'])); j = [s['j'] for s in W['all']['series']]; w = [s['w'] for s in W['all']['series']]
     ax.bar(x, j, color='#1b64be', label='전세'); ax.bar(x, w, bottom=j, color='#b7c7e3', label='월세')
     ax.set_xticks(list(x)); ax.set_xticklabels([f'{m[2:4]}.{m[4:]}' for m in W['yms']], fontsize=10); unit(ax, '건')
@@ -543,6 +543,7 @@ div.mv>div:first-child{flex:0 0 48%}div.mv>div:last-child{flex:1}div.mv img{widt
 table.tx1{font-size:10.4pt;line-height:1.12;margin-bottom:0}
 table.tx1 td{padding:.5px 5px}table.tight td{padding:.9px 5px}@page{size:A4;margin:16mm 15mm 18mm}*{box-sizing:border-box}
 body{font-family:"Malgun Gothic","Noto Sans CJK KR",sans-serif;color:#1d2a26;font-size:13pt;line-height:1.6;margin:0}
+.pg{display:flex;flex-direction:column;justify-content:space-between}.un{display:flow-root}
 .blk{break-inside:avoid;page-break-inside:avoid}
 table.wide{font-size:11pt;line-height:1.2}table.wide td{padding:1px 6px}
 td.bc{position:relative;width:30%;padding:0;border-left:1px solid #e1e7e5}.bz{position:absolute;left:50%;top:0;bottom:0;border-left:1px solid #9aa6a2}
@@ -577,7 +578,7 @@ td.l{text-align:left}tr.hl td{font-weight:700;background:#f7faf9}
 .two{display:flex;gap:10px;align-items:flex-start}.mp{justify-content:center}.mp>div{flex:0 0 auto!important}.mp img{height:74mm;width:auto}.mt{font-size:12.5pt;font-weight:700;color:#0d5c4a;margin:0 0 2px}.mc2{font-size:11pt;color:#5d6a66;text-align:center;margin:0 0 4px}.two>div{flex:1;min-width:0}
 ul.t b{font-weight:700;color:#14201c}ul.t .up{color:#c8102e;font-weight:700}ul.t .dn{color:#1b64be;font-weight:700}
 ul.t .mk{background:#fff1b0;padding:1px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.fold{display:flex;gap:8px;align-items:flex-start}.fold table{flex:1}table.fd{font-size:10pt}table.fd th{font-size:9.4pt;white-space:nowrap;line-height:1.15;padding:2px 3px;text-align:center;vertical-align:bottom}table.fd th.gp{border-bottom:1px solid #9aa6a2;padding-bottom:1px;color:#0d5c4a}table.fd thead tr+tr th{border-top:0}table.fd td{padding:1.4px 3px}table.fd td:first-child{width:auto}
+.fold{display:flex;gap:8px;align-items:flex-start}.fold table{flex:1}table.fd{font-size:10pt}table.fd th{font-size:9.4pt;white-space:nowrap;line-height:1.15;padding:2px 1.5px;text-align:center;vertical-align:bottom}table.fd th.gp{border-bottom:1px solid #9aa6a2;padding-bottom:1px;color:#0d5c4a}table.fd thead tr+tr th{border-top:0}table.fd td{padding:1.4px 2px}table.fd td:first-child{width:auto}
 .note{font-size:9.5pt;line-height:1.45;color:#5d6a66;border-top:1px solid #e1e7e5;padding-top:4px;margin-top:8px}"""
 
 def html_table(t, h3=True, cls='', bars=None):
@@ -639,10 +640,36 @@ EQJS = """document.querySelectorAll('.eq').forEach(e=>{const t=e.querySelector('
 const H=t.offsetHeight+(h3?h3.offsetHeight+parseFloat(getComputedStyle(h3).marginTop)+parseFloat(getComputedStyle(h3).marginBottom):0);
 im.style.height=H+'px';im.style.width='100%';im.style.objectFit='contain';im.style.objectPosition='center top'})"""
 
+# 쪽 채우기 : 쪽마다 남는 자리를 표 글자·줄 간격 → 그림 → 사이 간격 순서로 나눠 아래까지 꽉 차게 (달마다 줄 수가 달라도 알아서 맞춤)
+#   표지(.cv)와 알림(.memo)은 그대로 둠 · 한 쪽에 조금 넘치면 그래프를 먼저 줄이고, 그래도 넘치면 다음 쪽으로 넘김
+FILLJS = """()=>{const H=Math.floor(263*96/25.4)-3,B=document.body,$=(e,q)=>[...e.querySelectorAll(q)],px=(e,k)=>parseFloat(getComputedStyle(e)[k])||0;B.style.width='180mm';
+const G=[[]];[...B.children].forEach(e=>{if(e.tagName==='SCRIPT')return;if(e.classList.contains('pb')){G.push([]);e.remove()}else G[G.length-1].push(e)});
+const S=[];G.filter(g=>g.length).forEach(g=>{if(g.some(e=>e.matches('.cv,.memo'))){const d=document.createElement('div');B.appendChild(d);g.forEach(e=>d.appendChild(e));S.push(d);return}
+  const U=[];let glue=false;g.forEach(e=>{if(glue||e.matches('.mc2'))U[U.length-1].push(e);else U.push([e]);glue=e.matches('h3,.part')});
+  let d;const page=()=>{d=document.createElement('div');d.className='pg';B.appendChild(d);S.push(d)};page();
+  U.forEach(u=>{const w=document.createElement('div');w.className='un';u.forEach(e=>w.appendChild(e));d.appendChild(w);if(d.offsetHeight<=H||d.children.length<2)return;
+    const im=$(d,'.blk>img');for(let k=.97;k>.7;k-=.03){im.forEach(i=>{i.style.width=k*100+'%';i.style.display='block';i.style.margin='0 auto 2px'});if(d.offsetHeight<=H)return}
+    im.forEach(i=>{i.style.width=''});page();d.appendChild(w)})});
+S.filter(d=>d.className==='pg').forEach(d=>{const T=$(d,'table'),ok=()=>d.offsetHeight<=H,one=T.map(t=>{const r=t.tBodies[0].rows;return Math.min(...[...r].map(x=>x.offsetHeight))}),f0=T.map(t=>px(t,'fontSize')),hd=T.map(t=>t.tHead.offsetHeight);
+  // 1) 표 글자를 조금 크게 (칸이 두 줄로 꺾이거나 넘치면 그만)
+  const fs=k=>T.forEach((t,i)=>t.style.fontSize=f0[i]*k+'px'),flat=k=>d.scrollWidth<=d.clientWidth&&T.every((t,i)=>t.scrollWidth<=t.offsetWidth+1&&t.offsetWidth<=t.parentNode.clientWidth+1&&t.tHead.offsetHeight<=hd[i]*k+5&&[...t.tBodies[0].rows].every(r=>r.offsetHeight<=one[i]*k+4));
+  let k=1;const base=flat(1);while(base&&k<1.12){fs(k+.02);if(!ok()||!flat(k+.02)){fs(k);break}k+=.02}
+  // 2) 시군 지도 두 장은 너비가 되는 데까지
+  $(d,'.mp').forEach(m=>{const I=$(m,'img');let h=I[0]?I[0].offsetHeight:0;for(;h&&h<330;h+=4){I.forEach(i=>i.style.height=h+4+'px');if(!ok()||I.reduce((a,i)=>a+i.offsetWidth,0)>m.clientWidth-14){I.forEach(i=>i.style.height=h+'px');break}}});
+  // 3) 글 줄 간격, 표 줄 간격
+  $(d,'ul.t').forEach(u=>{u.style.lineHeight=1.68;if(!ok())u.style.lineHeight=''});
+  const C=$(d,'td').map(c=>[c,px(c,'paddingTop')]),pad=p=>C.forEach(([c,b])=>{if(!c.classList.contains('bc')){c.style.paddingTop=c.style.paddingBottom=b+p+'px'}}),room=8*(d.children.length-1);
+  let p=0;while(T.length&&p<8){pad(p+.25);if(d.offsetHeight>H-room){pad(p);break}p+=.25}
+  // 4) 표 옆 그림 칸은 표 높이에 맞춤, 남은 것은 덩어리 사이에
+  $(d,'.mv').forEach(m=>{const a=m.children[0],b=m.children[1];b.style.cssText+='display:flex;flex-direction:column;justify-content:space-between;height:'+a.offsetHeight+'px'});
+  d.style.height=H+'px';d.dataset.p=p});
+S.slice(0,-1).forEach(d=>d.style.breakAfter='page');return S.map(d=>[d.className,d.dataset.p||'',d.offsetHeight])}"""
+
 PAGES = {}   # 실제 쪽 번호 (알림 한글 파일에 「○쪽(알림)」으로 씀)
 TOC = os.environ.get('BRIEF_TOC', 'a')   # 표지 목차 : a = 숫자 띠 아래 한 줄(쪽 번호) · b = 부제 줄 · 그 밖 = 없음
 TOCKEY = {'Ⅰ': '토지 거래 · 나눠 보기', 'Ⅱ': '주택 매매 · 아파트 가격 · 전월세', 'Ⅲ': '22개 시군 · 직제순', 'Ⅳ': '담당자가 적는 칸'}
-def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
+def pdf(ym, L, R, A, W, imgs, path, short, no=None):
+    pb = pubday(ym); no = no or ('시험판' if ym < '202611' else f'{pb.year}년 {pb.month}월 발행')   # 정식 발행은 2026년 11월 통계부터
     def img(n): return f'<img src="data:image/png;base64,{base64.b64encode(open(imgs[n], "rb").read()).decode()}">' if n in imgs and imgs[n] else ''
     S = sentences(ym, L, R, A, W, short)
     def ps(*keys, only_main=False):
@@ -655,12 +682,12 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
     T = tables(ym, L, R, A, W)
     ALL = ['land_tx', 'pure_tx', 'house_tx', 'apt_idx', 'apt_jidx', 'rent']
     if short:
-        body = f"""<div class="part" style="border-bottom-width:3px"><h2 style="font-size:21pt">이달의 경북 부동산</h2><span>{ymk(ym)} · {no} · 한 장 보기</span></div>
-<div class="two"><div>{img('지도_표지.png')}<p class="mc" style="margin-top:1mm">토지 거래량 전월 대비({ymk(ym)}, %) · 빨강 증가 · 파랑 감소</p></div><div>{ps('land_tx', 'pure_tx', 'house_tx', 'price', 'rent', only_main=True)}</div></div>
+        body = f"""<div class="part" style="border-bottom-width:3px"><h2 style="font-size:21pt">이달의 경북 부동산</h2><span>{ymk(ym)} 통계 · {no}</span></div>
+<div class="two" style="align-items:center"><div>{img('지도_표지.png')}<p class="mc" style="margin-top:1mm;text-align:center">토지 거래량 전월 대비({ymk(ym)}, %)<br>빨강 증가 · 파랑 감소</p></div><div>{ps('land_tx', 'pure_tx', 'house_tx', 'price', 'rent', only_main=True)}</div></div>
 {strip(ym, L, R, A, W, ALL[:3])}{strip(ym, L, R, A, W, ALL[3:])}<div class="pb"></div>{html_table(sg_lines(ym, L, R, W), False, 'sgl sbig')}"""
     else:
         body = f"""<div class="cv{' toca' if TOC == 'a' else ''}"><div class="t1">경상북도 월간 부동산 통계</div><h1>이달의 <em>경북</em> 부동산</h1>
-<div class="t2">{ymk(ym)} · {no} · {'Ⅰ 땅 · Ⅱ 집 · Ⅲ 우리 시군 · Ⅳ 알림' if TOC == 'b' else '토지 거래 · 주택 매매 · 아파트 가격 · 전월세'}</div>
+<div class="t2">{ymk(ym)} 통계 · {no} · {'Ⅰ 땅 · Ⅱ 집 · Ⅲ 우리 시군 · Ⅳ 알림' if TOC == 'b' else '토지 거래 · 주택 매매 · 아파트 가격 · 전월세'}</div>
 <div class="map">{img('지도_표지.png')}</div><div class="mc">시군별 토지 거래량 전월 대비({ymk(ym)}, %) · 빨강 증가 · 파랑 감소 · 자료 한국부동산원</div>
 {strip(ym, L, R, A, W, ['land_tx', 'pure_tx', 'house_tx', 'rent'])}{'<div class="toc">' + ' '.join(f'<span><i>{n}</i>{t}<b>{{{{P{n}}}}}쪽</b></span>' for n, t in (('Ⅰ', '땅'), ('Ⅱ', '집'), ('Ⅲ', '우리 시군'), ('Ⅳ', '알림'))) + '</div>' if TOC == 'a' else ''}<div class="org"><span>경상북도 건설도시국 토지정보과</span><span>매월 발행</span></div></div>"""
         def blk(*x): return '<div class="blk">' + ''.join(x) + '</div>'
@@ -673,9 +700,9 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
             if 'age' in T: body += html_table(T['age'], True, 'sgl')
         body += '<div class="pb"></div>' + part('Ⅱ', '집', '주택 매매 · 아파트 가격 · 전월세')
         if 'house' in T: body += blk('<h3>주택 매매</h3>', ps('house_tx'), img('그림_4_주택매매거래량.png')) + html_table(T['house'])
-        if 'idx' in T: body += blk('<h3>아파트 가격</h3>', ps('price'), img('그림_5_아파트가격지수_변동률.png')) + html_table(T['idx'], True, 'big')
+        if 'idx' in T: body += blk('<h3>아파트 가격 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· 그래프는 가격지수 전월 대비 변동률</span></h3>', ps('price'), img('그림_5_아파트가격지수_변동률.png')) + html_table(T['idx'], True, 'big')
         if 'med' in T: body += html_table(T['med'])
-        body += blk(f'<div style="height:9mm"></div><h3>아파트 전월세 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· {TXD} 신고분까지</span></h3>', (ps('rent') + img('그림_6_아파트_전월세.png')) if W else '<div class="wait">국토교통부 아파트 전월세 실거래를 받는 중입니다.</div>') + '<div class="pb"></div>' + html_table(T['rent'])
+        body += blk(f'<h3>아파트 전월세 <span style="font-size:11pt;font-weight:400;color:#5d6a66">· {TXD} 신고분까지</span></h3>', (ps('rent') + img('그림_6_아파트_전월세.png')) if W else '<div class="wait">국토교통부 아파트 전월세 실거래를 받는 중입니다.</div>') + '<div class="pb"></div>' + html_table(T['rent'])
         if 'med' in T: body += html_table(T['busy']) + '<div class="pb"></div>' + html_table(T['high']) + html_table(T['top_sg'])
         body += '<div class="pb"></div>' + part('Ⅲ', '우리 시군', '22개 시군 · 직제순') + '<div class="two mp">' + (f'<div><p class="mt">토지 거래량 전월 대비 ({ymk(ym)}, %)</p>' + img('지도_토지거래.png') + '</div>' if imgs.get('지도_토지거래.png') else '') + (f'<div><p class="mt">아파트 전월세 계약 전월 대비 ({ymk(ym)}, %)</p>' + img('지도_전월세.png') + '</div>' if imgs.get('지도_전월세.png') else '') + '</div><p class="mc2">빨강 증가 · 파랑 감소</p>' + html_table(sg_lines(ym, L, R, W), False, 'sgl')
         if 'move' in T:
@@ -694,7 +721,7 @@ def pdf(ym, L, R, A, W, imgs, path, short, no='제1호 · 시험판'):
         try:
             from pypdf import PdfReader
             txt = [pg_.extract_text() or '' for pg_ in PdfReader(path).pages]
-            found = {k: next((i + 1 for i, t in enumerate(txt) if key in t), pages[k]) for k, key in TOCKEY.items()}
+            found = {k: next((i + 1 for i, t in enumerate(txt) if i and key in t), pages[k]) for k, key in TOCKEY.items()}   # 표지(첫 쪽)에도 같은 글이 있어 빼고 찾음
         except Exception as e: print('목차 쪽 번호 확인 못 함 :', e); break
         if found == pages: break
         pages = found
@@ -705,7 +732,9 @@ def _render(body, path, ym):
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
-            b = p.chromium.launch(); pg = b.new_page(); pg.goto('file://' + os.path.abspath(hp))
+            b = p.chromium.launch(); pg = b.new_page(); pg.goto('file://' + os.path.abspath(hp)); pg.emulate_media(media='print')
+            try: fl = pg.evaluate(FILLJS); print('쪽 채움 :', len(fl), '쪽') if os.environ.get('KEEP_HTML') is None else print(fl)
+            except Exception as e: print('쪽 채우기는 건너뜀 :', str(e)[:200]); pg.reload()
             pg.pdf(path=path, format='A4', print_background=True, display_header_footer=True, header_template='<span></span>',
                    footer_template=f'<div style="width:100%;font-size:9pt;color:#5d6a66;padding:0 15mm;display:flex;justify-content:space-between;font-family:sans-serif"><span>이달의 경북 부동산 · {ymk(ym)}</span><span class="pageNumber"></span></div>')
             b.close()

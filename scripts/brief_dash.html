@@ -213,8 +213,8 @@ function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체
 $('reset').onclick=function(){sel=null;draw()};document.querySelector('header h1').onclick=function(){sel=null;draw()};
 // ── 첫 화면 : 지도 불 켜기 · 숫자 계기판 · 호수 · 흐르는 자막 · 누를 때까지 기다림 ──
 (function(){
-  var HO0='202611';   // 제1호 = 2026년 11월 통계 (2027. 1. 11. 발행)
-  function ho(m){var n=(+m.slice(0,4)-+HO0.slice(0,4))*12+(+m.slice(4)-+HO0.slice(4))+1;return n>=1?'제'+n+'호':'시험판'}
+  var HO0='202611';   // 정식 발행은 2026년 11월 통계부터 (전전월 통계를 매월 발행)
+  function ho(m){var n=+m.slice(0,4)*12+(+m.slice(4))+1;return m<HO0?'시험판':Math.floor(n/12)+'년 '+(n%12+1)+'월 발행'}
   $('ih').innerHTML='이달의 경북 부동산'.split('').map(function(c,i){return '<span style="--i:'+i+'">'+(c===' '?'&nbsp;':c)+'</span>'}).join('');
   $('iho').textContent=ho(D.ym);$('ino').textContent=ymk(D.ym)+' 통계';
   var svg=$('isvg'),PS=[];M.sgg.forEach(function(o){var p=document.createElementNS(SN,'path');p.setAttribute('d',o.d);svg.appendChild(p);PS.push(p)});
@@ -222,7 +222,7 @@ $('reset').onclick=function(){sel=null;draw()};document.querySelector('header h1
   var t=D.tx['경북'],pu=D.pure['경북'],h=D.house['경북'],F=[['토지 거래',f0(t.v),'필지'],['순수 토지',f0(pu.v),'필지'],['주택 매매',f0(h.v),'호']];
   if(D.rent)F.push(['아파트 전월세',f0(D.rent.now.n),'건']);
   $('ikp').innerHTML=F.map(function(x,i){return '<div style="--i:'+i+'"><small>'+x[0]+'</small><span class="odo">'+x[1].split('').map(function(c){return /\d/.test(c)?'<i><em data-d="'+c+'">'+'0123456789'.split('').concat('0123456789'.split('')).join('<br>')+'</em></i>':'<i>'+c+'</i>'}).join('')+'<u>'+x[2]+'</u></span></div>'}).join('');
-  var tk=F.map(function(x){return x[0]+' '+x[1]+x[2]}).concat(['22개 시·군 지도와 그래프로 보기','자료 : 한국부동산원 · 국토교통부','공개 자료를 가공한 것으로 공식 통계와 다를 수 있음']).map(function(x){return '<span>'+x+'</span>'}).join('');
+  var tk=F.map(function(x){return x[0]+' '+x[1]+x[2]}).concat(['22개 시·군 지도와 그래프로 보기','자료 : 한국부동산원 · 국토교통부 · 국가데이터처','공개 자료를 가공한 것으로 공식 통계와 다를 수 있음']).map(function(x){return '<span>'+x+'</span>'}).join('');
   $('itk').innerHTML=tk+tk;
   var T=[];function later(f,ms){T.push(setTimeout(f,ms))}
   function play(){T.forEach(clearTimeout);T=[];svg.classList.remove('done');PS.forEach(function(p){p.classList.remove('lit','all')});
