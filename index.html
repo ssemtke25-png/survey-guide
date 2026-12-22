@@ -53,6 +53,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .search .cmp{flex:none;width:46px;height:46px;align-self:center;display:flex;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.15)}.search .cmp svg{width:100%;height:100%}
 .search input{flex:1;min-width:0;padding:12px 14px;border:1.5px solid var(--ink);border-radius:12px;font-size:16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .search button,.fab{border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;padding:0 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.fabs>.ov{display:none}   /* 메뉴로 옮겨지기 전 옛 단추 줄이 잠깐 보이던 것 막음 */
 .fabs{position:absolute;z-index:500;right:36px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px}
 .fab{height:46px;padding:0 14px}
 .fab.ov{height:36px;font-size:13px;padding:0 10px}.fab.ov[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -1554,7 +1555,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='270';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='271';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1722,7 +1723,7 @@ setTimeout(()=>{const t=document.createElement('div');t.className='smtip';t.setA
     pan.querySelector('.x').onclick=close;if(window.__map)__map.on('click',close);
     pbtn.onclick=()=>{if(!pan.hidden)return close();const r=pbtn.getBoundingClientRect();pan.style.top=(r.bottom+6)+'px';pan.style.right=Math.max(10,innerWidth-r.right)+'px';pan.hidden=false;pbtn.firstChild.textContent='지도 보기 ▴'}}
   let mode=null;function build(){const m=small()?'p':'w';if(m===mode){place();return}mode=m;clear();m==='p'?phone():wide();count()}
-  setTimeout(build,750);   // 휴대폰용 단추 정리(700ms) 뒤에
+  build();   // 바로 옮김 (옛 단추 줄은 위 CSS 로 처음부터 안 보임)
   addEventListener('resize',()=>{clearTimeout(build.t);build.t=setTimeout(build,250)});
 })();
 </script>

@@ -49,7 +49,7 @@ function one(k){const s=D.list.find(q=>q.stn===k),r=R(k),I=info(k,D,RN,H,AH),hs=
  const ht=q=>'<table><tr><th>시각</th><th>쌓인 눈(cm)</th><th>1시간 비(mm)</th><th>기온(℃)</th></tr>'+q.map(z=>`<tr><td class="c">${z.t}</td><td>${c(z.sd)}</td><td>${c(z.r1)}</td><td>${c(z.ta)}</td></tr>`).join('')+'</table>';
  return head(`${sgOf(s)} ${s.name} 눈·비 관측 보고서`)
  +`<h2>요약</h2><ul><li>쌓인 눈 : <b>${c(s.sd,'cm')}</b>${I.rank?` (경북 관측 ${I.nob}곳 중 ${I.rank}번째로 많음)`:''}, 24시간 새로 온 눈 ${c(s.sd24,'cm')}</li>`
- +(I.max?`<li>최근 ${I.span}시간 중 가장 많이 쌓인 때 : ${I.max.t} ${f1(I.max.v)}cm</li>`:'')
+ +(I.max&&I.span>1?`<li>최근 ${I.span}시간 중 가장 많이 쌓인 때 : ${I.max.t} ${f1(I.max.v)}cm</li>`:'')
  +(r?`<li>비 : 최근 1시간 ${c(r.r60,'mm')}, 오늘 ${c(r.rday,'mm')} · 지금 ${r.re===1?'내리는 중':'내리지 않음'}</li><li>기온 ${c(r.ta,'℃')}, 지면온도 ${c(r.ts,'℃')}${r.ts!=null&&r.ts<=0?' (영하)':''}</li>`:'')+'</ul>'
  +'<h2>관측값</h2><div class="kv">'+kv([['쌓인 눈',c(s.sd,'cm')],['최근 3시간 새 눈',c(s.sd3,'cm')],['24시간 새 눈',c(s.sd24,'cm')],['오늘 새 눈',c(s.sdday,'cm')],['1시간 전보다',dl(I.d1)],['3시간 전보다',dl(I.d3)],['24시간 전보다',dl(I.d24)],['비 15분',r?c(r.r15,'mm'):'-'],['비 1시간',r?c(r.r60,'mm'):'-'],['비 12시간',r?c(r.r12,'mm'):'-']])
  +kv([['비 오늘',r?c(r.rday,'mm'):'-'],['기온',r?c(r.ta,'℃'):'-'],['24시간 최저 · 최고',I.lo==null?'-':`${f1(I.lo)} · ${f1(I.hi)}℃`],['지면온도',r?c(r.ts,'℃'):'-'],['초상온도',r?c(r.tg,'℃'):'-'],['습도',r&&r.hm!=null?Math.round(r.hm)+'%':'-'],['바람(10분 평균)',r&&r.ws!=null?`${dir(r.wd)} ${f1(r.ws)}m/s`:'-'],['순간 최대 바람',r?c(r.wss,'m/s'):'-'],['해면기압',r?c(r.ps,'hPa'):'-'],['이슬점',r?c(r.td,'℃'):'-']])+'</div>'

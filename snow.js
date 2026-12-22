@@ -19,7 +19,7 @@
     const v = H && H.v[stn], M = {};
     if (v && H.tm.length) {
       H.tm.forEach((t, i) => M[t] = v[i]); const z = H.tm[H.tm.length - 1], n = M[z], df = h => { const p = M[ago(z, h)]; return n == null || p == null ? null : n - p };
-      o.d1 = df(1); o.d3 = df(3); o.d24 = df(24); o.span = H.tm.length; let k = -1; v.forEach((x, i) => { if (x > 0 && (k < 0 || x > v[k])) k = i }); if (k >= 0) o.max = { t: g(H.tm[k]), v: v[k] };
+      o.d1 = df(1); o.d3 = df(3); o.d24 = df(24); o.span = v.filter(x => x != null).length; let k = -1; v.forEach((x, i) => { if (x > 0 && (k < 0 || x > v[k])) k = i }); if (k >= 0) o.max = { t: g(H.tm[k]), v: v[k] };
     }
     const A = {}; if (AH && AH.ta[stn]) { AH.tm.forEach((t, i) => A[t] = [AH.ta[stn][i], AH.r1[stn][i]]); const w = AH.ta[stn].filter(x => x != null); if (w.length) { o.lo = Math.min(...w); o.hi = Math.max(...w) } }
     o.hours = [...new Set([...Object.keys(M), ...Object.keys(A)])].sort().reverse().slice(0, 25).map(t => ({ t: g(t), sd: M[t], ta: A[t] && A[t][0], r1: A[t] && A[t][1] }));
@@ -109,7 +109,7 @@
       panel.innerHTML = `<h3>${s.name} <small>${sgOf(s)}${s.ht != null ? ' · 해발 ' + Math.round(s.ht) + 'm' : ''}</small><button type="button" aria-label="상세 닫기">✕</button></h3>`
         + `<div class="bg">${a && a.sd != null ? f1(a.sd) : '-'}<small>cm 쌓여 있음</small></div><div class="mt">${a ? ymd(D.tm) + ' 관측' : ''}${I.rank ? ` · 경북 ${I.nob}곳 중 ${I.rank}번째로 많음` : ''}</div>`
         + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html#${s.stn}">🖨 보고서 출력</a>${cct ? '<button type="button" class="cc cv">가까운 CCTV</button>' : ''}</div>`
-        + (a ? '<h4>눈</h4><dl>' + row('최근 3시간 새 눈', c(a.sd3, 'cm')) + row('24시간 새 눈', c(a.sd24, 'cm')) + row('오늘 새 눈', c(a.sdday, 'cm')) + row('쌓인 눈 변화 · 1시간 전보다', dl(I.d1)) + row('3시간 전보다', dl(I.d3)) + row('24시간 전보다', dl(I.d24)) + row(`최근 ${I.span || 48}시간 가장 많이 쌓인 때`, I.max ? `${I.max.t} · ${f1(I.max.v)}cm` : I.span ? '쌓인 눈 없음' : no) + '</dl>' : '')
+        + (a ? '<h4>눈</h4><dl>' + row('최근 3시간 새 눈', c(a.sd3, 'cm')) + row('24시간 새 눈', c(a.sd24, 'cm')) + row('오늘 새 눈', c(a.sdday, 'cm')) + row('쌓인 눈 변화 · 1시간 전보다', dl(I.d1)) + row('3시간 전보다', dl(I.d3)) + row('24시간 전보다', dl(I.d24)) + row(I.span > 1 ? `최근 ${I.span}시간 가장 많이 쌓인 때` : '가장 많이 쌓인 때', I.span > 1 ? (I.max ? `${I.max.t} · ${f1(I.max.v)}cm` : '쌓인 눈 없음') : dl(null)) + '</dl>' : '')
         + graph(sel)
         + (r ? '<h4>비</h4><dl>' + row('지금', r.re === 1 ? '내리는 중' : '안 내림') + row('15분', c(r.r15, 'mm')) + row('1시간', c(r.r60, 'mm')) + row('12시간', c(r.r12, 'mm')) + row('오늘', c(r.rday, 'mm')) + '</dl>'
           + '<h4>기온 · 지면 · 바람</h4><dl>' + row('기온', c(r.ta, '℃')) + row('지면온도', c(r.ts, '℃') + (r.ts != null && r.ts <= 0 ? ' <span style="color:#d7262b">영하</span>' : '')) + row('풀밭 위 온도(초상온도)', c(r.tg, '℃')) + row('최근 24시간 최저 · 최고', I.lo == null ? no : `${f1(I.lo)} · ${f1(I.hi)}℃`) + row('습도', r.hm == null ? no : Math.round(r.hm) + '%') + row('이슬점', c(r.td, '℃')) + row('바람(10분 평균)', r.ws == null ? no : `${dir(r.wd)} ${f1(r.ws)}m/s`) + row('순간 최대 바람', c(r.wss, 'm/s')) + row('해면기압', c(r.ps, 'hPa')) + '</dl>' : '<div class="mt">이 지점은 비·기온 자료가 없어요</div>')
