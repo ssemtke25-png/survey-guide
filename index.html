@@ -1554,7 +1554,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='268';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='269';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1671,13 +1671,14 @@ setTimeout(()=>{const t=document.createElement('div');t.className='smtip';t.setA
 <script>
 // 지도 단추 간소화 (2026-12-22)
 //   PC·태블릿 : 검색 「찾기」 오른쪽에 가로로 [땅 ▾][생활 ▾][눈·비][재기] · 땅·생활은 누르면 바로 밑에 가로로 펼쳐짐 · 켜 둔 개수는 숫자로
-//              자리가 모자라면 검색창 밑 오른쪽으로 · 날씨 칩(1280px 이상)은 단추 줄 오른쪽으로 비켜 줌
+//              날씨 칩이 같은 줄에 있으면 그 오른쪽 · 자리가 모자라면 검색창 바로 아래 줄
 //   휴대폰(세로·좁은 가로) : 「지도 보기 ▾」 단추 하나 → 누르면 목록이 펼쳐짐 · 「내 위치」는 그대로 따로
 //   원래 단추(id·하는 일·켜고 끈 것 기억)는 그대로 두고 자리만 옮김
 (()=>{const $b=id=>document.getElementById(id),F=document.querySelector('.fabs'),W=F&&F.parentNode;if(!F||!W)return;
   const G=[['땅',['bUse','bPlan','bJibun','bGp','bDrone']],['생활',['bMkt','bCctv','bTransit']]],SOLO=['bSnow','bMeas'],ALL=[...G.flatMap(g=>g[1]),...SOLO];
   const st=document.createElement('style');st.textContent=
-    '.mb{position:absolute;z-index:500;display:grid;gap:6px;justify-items:start}.mb.rt{justify-items:end}'
+    '@media(min-width:861px) and (min-height:521px){body.sideoff .leaflet-top.leaflet-right{top:42px}}'   // 칸을 접으면 + 단추가 탭 밑에 가려지던 것
+   +'.mb{position:absolute;z-index:500;display:grid;gap:6px;justify-items:start}.mb.rt{justify-items:end}'
    +'.mb .top,.mb .tray{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mb .fab{margin:0!important;vertical-align:top}.mb.rt .tray{justify-content:flex-end}.mb .tray[hidden]{display:none}'
    +'.mb .top .fab,.mb .top .fab.ov{height:40px;font-size:14px;padding:0 13px;border-radius:10px}.mb .tray .fab,.mb .tray .fab.ov{height:36px;font-size:13px;padding:0 11px;border-radius:10px}'
    +'.mb .gb{background:#fff;color:var(--ink);border:1px solid var(--line)}.mb .gb.open{background:var(--ink);color:#fff}'
@@ -1686,19 +1687,25 @@ setTimeout(()=>{const t=document.createElement('div');t.className='smtip';t.setA
    +'.mbp{position:fixed;z-index:950;background:#fff;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:10px 12px;width:min(300px,calc(100vw - 20px))}'
    +'.mbp h4{margin:8px 0 5px;font-size:12px;color:var(--mut)}.mbp h4:first-child{margin-top:0}.mbp .g{display:flex;flex-wrap:wrap;gap:5px}'
    +'.mbp .x{position:absolute;right:6px;top:4px;border:0;background:none;font-size:18px;color:var(--mut);cursor:pointer;padding:4px 8px}';
-  document.head.appendChild(st);const wxs=document.createElement('style');document.head.appendChild(wxs);   // 날씨 칩 비키기
+  document.head.appendChild(st);
   const small=()=>matchMedia('(max-width:860px),(max-height:520px)').matches;
   const home=document.createElement('div');home.hidden=true;W.appendChild(home);   // 단추 잠깐 맡겨 두는 곳
   let bar=null,pan=null,pbtn=null,cnt=[];
   const on=id=>$b(id)&&!$b(id).hidden&&$b(id).getAttribute('aria-pressed')==='true';
   const count=()=>cnt.forEach(([el,ids])=>{const n=ids.filter(on).length;el.textContent=n||''});
   new MutationObserver(count).observe(W,{subtree:true,attributes:true,attributeFilter:['aria-pressed','hidden']});
-  function clear(){ALL.forEach(id=>{const b=$b(id);if(b)home.appendChild(b)});[bar,pan,pbtn].forEach(e=>e&&e.remove());bar=pan=pbtn=null;cnt=[];wxs.textContent=''}
+  function clear(){ALL.forEach(id=>{const b=$b(id);if(b)home.appendChild(b)});[bar,pan,pbtn].forEach(e=>e&&e.remove());bar=pan=pbtn=null;cnt=[]}
+  // 자리 : 찾기 → 날씨 칩 → [땅][생활][눈·비][재기] 순서 · 오른쪽에 자리가 없으면 검색창 바로 아래 줄로
   function place(){if(!bar)return;const s=document.querySelector('.search');if(!s)return;
-    const m=W.getBoundingClientRect(),r=s.getBoundingClientRect(),top=bar.querySelector('.top'),x=r.right-m.left+10,w=top.offsetWidth;
-    if(x+w+60<m.width){bar.classList.remove('rt');Object.assign(bar.style,{left:x+'px',right:'auto',top:(r.top-m.top+(r.height-40)/2)+'px'});
-      wxs.textContent='@media(min-width:1280px){.wxwrap,.wxmini{left:'+(x+w+12)+'px!important}.wxwrap{max-width:calc(100% - '+(x+w+90)+'px)!important}}'}
-    else{bar.classList.add('rt');Object.assign(bar.style,{left:'auto',right:'56px',top:(r.bottom-m.top+8)+'px'});wxs.textContent=''}}
+    const m=W.getBoundingClientRect(),r=s.getBoundingClientRect(),w=bar.querySelector('.top').offsetWidth;let x=r.right-m.left+10;
+    document.querySelectorAll('.wxchip,.wxfxb,.wxmini').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.top<r.bottom&&q.left>=r.right)x=Math.max(x,q.right-m.left+10)});   // 같은 줄에 있는 날씨만
+    const tb=document.querySelector('.wtabs'),tq=tb&&tb.getBoundingClientRect(),end=Math.min(m.width,tq&&tq.width?tq.left-m.left:m.width)-(document.body.classList.contains('sideoff')?10:56);   // 오른쪽 탭·확대 단추 앞까지
+    let top=r.top-m.top+(r.height-40)/2;
+    if(x+w>end){const k=document.querySelector('.refmark'),kq=k&&k.getBoundingClientRect();x=(kq&&kq.width?kq.right-m.left:12)+10;top=r.bottom-m.top+8}
+    Object.assign(bar.style,{left:x+'px',right:'auto',top:top+'px',maxWidth:Math.max(200,end-x)+'px'})}
+  let pq=0;const later=()=>{cancelAnimationFrame(pq);pq=requestAnimationFrame(place)};
+  if(window.ResizeObserver){const ro=new ResizeObserver(later);ro.observe(W);document.querySelectorAll('.wxwrap,.wxchip,.wxfxb,.wxmini').forEach(e=>ro.observe(e))}
+  new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:['class']});   // 오른쪽 칸 접고 펼 때
   function wide(){bar=document.createElement('div');bar.className='mb';const top=document.createElement('div');top.className='top';bar.appendChild(top);
     const trays=[];
     G.forEach(([nm,ids])=>{const gb=document.createElement('button');gb.type='button';gb.className='fab gb';gb.innerHTML=nm+' ▾<span class="mgn"></span>';
