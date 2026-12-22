@@ -213,7 +213,7 @@ function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체
 $('reset').onclick=function(){sel=null;draw()};document.querySelector('header h1').onclick=function(){sel=null;draw()};
 // ── 첫 화면 : 지도 불 켜기 · 숫자 계기판 · 호수 · 흐르는 자막 · 누를 때까지 기다림 ──
 (function(){
-  var HO0='202612';   // 제1호 = 2026년 12월 통계 (2027. 1. 발행)
+  var HO0='202611';   // 제1호 = 2026년 11월 통계 (2027. 1. 11. 발행)
   function ho(m){var n=(+m.slice(0,4)-+HO0.slice(0,4))*12+(+m.slice(4)-+HO0.slice(4))+1;return n>=1?'제'+n+'호':'시험판'}
   $('ih').innerHTML='이달의 경북 부동산'.split('').map(function(c,i){return '<span style="--i:'+i+'">'+(c===' '?'&nbsp;':c)+'</span>'}).join('');
   $('iho').textContent=ho(D.ym);$('ino').textContent=ymk(D.ym)+' 통계';

@@ -85,7 +85,7 @@ def make(ym, od):
     toc = ['토지 거래', '주택 매매', '아파트 가격', '아파트 전월세', '매입자 거주지', '인구 이동']
     mp = os.path.join(od_, '지도_표지.png')
     C.append(card(1, N, f"""
-<div style="position:absolute;left:60px;top:170px;font-size:40px;font-weight:700;color:{G}">{ym[:4]}년 {int(ym[4:])}월호</div>
+<div style="position:absolute;left:60px;top:170px;font-size:40px;font-weight:700;color:{G}">{ym[:4]}년 {int(ym[4:])}월 통계</div>
 <div style="position:absolute;left:54px;top:230px;font-size:118px;font-weight:900;line-height:1.08;letter-spacing:-5px">이달의<br>경북 부동산</div>
 <ol style="position:absolute;left:62px;top:540px;list-style:none;font-size:30px;line-height:1.75;color:#33403b">
 {''.join(f'<li><b style="color:{G};font-weight:900;margin-right:16px">{i + 2:02d}</b>{t}</li>' for i, t in enumerate(toc))}</ol>

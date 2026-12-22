@@ -387,10 +387,13 @@ NOTE = ['가격지수 변동률은 지수에서 계산하며 부동산원 공표
         '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준', '인구 이동은 주민등록 전입신고 기준으로 실제 이동과 다를 수 있음', '+는 상승·증가, -는 하락·감소']
 # 실거래(매매·전월세)는 계약 후 30일 안에 신고 → 만든 날까지 신고된 자료임을 적음
 TXD = ''
-def txd(ym):   # 실거래 기준일 = 그 호를 내는 날 (다음 달 22일) · 그보다 일찍 만들면 만든 날
-    y, m = int(ym[:4]), int(ym[4:]) + 1
-    if m > 12: y, m = y + 1, 1
-    pub = datetime.date(y, m, 22); today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
+HOL = {'20271011'}   # 10일 무렵의 공휴일 (주말 말고) : 2027.10.11. 한글날 대체공휴일 · 해가 바뀌면 여기에 더함
+def pubday(ym, k=0):   # 발행일 = 전전월 통계를 매월 10일에 (주말·공휴일이면 다음 근무일) · k=1 이면 그다음 호 발행일
+    n = int(ym[:4]) * 12 + int(ym[4:]) - 1 + 2 + k; d = datetime.date(n // 12, n % 12 + 1, 10)
+    while d.weekday() > 4 or d.strftime('%Y%m%d') in HOL: d += datetime.timedelta(days=1)
+    return d
+def txd(ym):   # 실거래 기준일 = 그 호를 내는 날 · 그보다 일찍 만들면 만든 날
+    pub = pubday(ym); today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
     return min(pub, today).strftime('%Y. %m. %d.')
 
 def text(ym, L, R, A, W, short):
@@ -927,12 +930,8 @@ def verify(ym, L, R, A, W, path):
 
 # ───────── Ⅳ 알림 한글 양식 : 매달 알림_{ym}.hwpx 를 같이 만들어 담당자가 한글에서 고친 뒤 PDF 알림 쪽(지금 11쪽)과 바꿔 끼움 ─────────
 def fest_lines(ym):
-    """다음 달 경북 축제 : 발행일(다음 달 22일)부터 그다음 달 말일까지 걸치는 축제 (data/tour/fest.json · scripts/fest_fetch.py)"""
-    y, m = int(ym[:4]), int(ym[4:]) + 1
-    if m > 12: y, m = y + 1, 1
-    st = min(datetime.date(y, m, 22), datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date())
-    y2, m2 = (y, m + 1) if m < 12 else (y + 1, 1)
-    en = (datetime.date(y2, m2, 28) + datetime.timedelta(days=4)).replace(day=1) - datetime.timedelta(days=1)   # 그다음 달 말일
+    """경북 축제 : 이번 호 발행일부터 다음 호 발행일까지 걸치는 축제 (data/tour/fest.json · scripts/fest_fetch.py)"""
+    st, en = pubday(ym), pubday(ym, 1)
     rng = f"{st.month}. {st.day}. ~ {en.month}. {en.day}."
     f = D('tour', 'fest.json')
     if not os.path.exists(f): return rng, ['(축제 자료가 아직 없어요)']

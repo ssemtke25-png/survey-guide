@@ -102,7 +102,7 @@ def make(ym, od):
     C = []
     # ── 표지
     C.append(card(ym, None, '', 0, f"""
-<div style="position:absolute;left:60px;top:190px;font-size:40px;font-weight:700;color:{G2}">{ym[:4]}년 {M}호</div>
+<div style="position:absolute;left:60px;top:190px;font-size:40px;font-weight:700;color:{G2}">{ym[:4]}년 {M} 통계</div>
 <div style="position:absolute;left:56px;top:250px;font-size:120px;font-weight:900;line-height:1.08;letter-spacing:-5px;color:{G}">이달의<br>경북 부동산</div>
 <div style="position:absolute;left:60px;top:545px;display:flex;gap:20px">
 {''.join(f'<div style="width:190px;padding:20px 0;background:#fff;text-align:center;font-size:34px;font-weight:900;color:{G}">{t}<div style="font-size:22px;font-weight:500;color:{SUB};margin-top:6px">{d}</div></div>' for t, d in [('땅', '토지 거래'), ('집', '주택·아파트'), ('사람', '인구 이동')])}</div>
