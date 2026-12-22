@@ -1,0 +1,50 @@
+name: 동네별 자료 나누기
+# 전국 학교·전통시장·드론 구역 파일을 동네 칸으로 나눔 (화면이 지금 보는 동네 것만 받게)
+#   원본을 직접 올리면(push) 바로 · 전통시장·드론 구역 모으기가 끝나면 이어서 · 손으로 Run 도 됨
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'data/life/school.json'
+      - 'data/market.json'
+      - 'data/airspace.json'
+      - 'scripts/near_split.py'
+      - '.github/workflows/near.yml'
+  workflow_run:
+    workflows: ['전통시장', '드론 비행 구역 모으기']
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: near
+  cancel-in-progress: false
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/near_split.py
+            /data/life/school.json
+            /data/market.json
+            /data/airspace.json
+            /data/near/
+      - name: 나누기
+        run: |
+          if [ ! -f scripts/near_split.py ]; then echo "scripts/near_split.py 가 아직 없어요. 올리면 저절로 다시 돌아요"; exit 0; fi
+          python3 scripts/near_split.py
+      - name: 저장
+        run: |
+          [ -d data/near ] || exit 0
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/near
+          git diff --cached --quiet && { echo "바뀐 게 없어요"; exit 0; }
+          git commit -q -m "동네별 자료 나누기 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push -q && { echo "올렸어요"; exit 0; }; sleep $((i*5)); done
+          exit 1
