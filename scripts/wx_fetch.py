@@ -2,7 +2,8 @@
 # 실시간 눈·비 받기 (GitHub Actions 가 30분마다 돌림 → data/wx/*.json → 내땅 보이소가 github.io 에서 읽음)
 #   행정망에서도 보이게 : 화면은 github.io 의 json 만 읽고, 기상청은 여기(Actions)서만 부름
 #   자료 : 기상청 API허브 (apihub.kma.go.kr) · 인증키는 GitHub 비밀값 KMA_HUB_KEY (로그·파일에 남기지 않음)
-#   python scripts/wx_fetch.py          → 적설 받기
+#   python scripts/wx_fetch.py          → 적설 + 비(AWS 매분 : 강수감지·60분·12시간·오늘 강수량) 받기
+#     비 지점 위치는 적설 지점 목록(같은 번호의 AWS)을 씀 → 경북 69곳 남짓 (지점정보 stn_inf 신청되면 넓힐 수 있음)
 #   python scripts/wx_fetch.py probe    → 각 주소의 응답 앞부분을 data/wx/probe.txt 로 (열 순서 확인용 · 키는 지움)
 import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 
@@ -123,8 +124,26 @@ def snow():
         for k in H['v']: H['v'][k] = ([None] * (n - len(H['v'][k])) + H['v'][k])[-48:]
         H['tm'] = H['tm'][-48:]
         json.dump(H, open(hp, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    rain(S)
     have = [s for s in lst if s['sd']]
     print(f"적설 {tm} · 경북 지점 {len(lst)}곳 · 눈 쌓인 곳 {len(have)}곳" + (f" · 최고 {have[0]['name']} {have[0]['sd']}cm" if have else ''))
+
+def rain(S):   # AWS 매분자료 : YYMMDDHHMI STN WD1 WS1 WDS WSS WD10 WS10 TA RE RN-15m RN-60m RN-12H RN-DAY HM PA PS TD
+    try: t = get(URLS['aws'])
+    except Exception as e: print('비 못 받음 :', hide(str(e))); return
+    c = cols(t); ix = lambda n, d: c.index(n) if n in c else d
+    iTA, iRE, i60, i12, iD = ix('TA', 8), ix('RE', 9), ix('RN-60M', 11), ix('RN-12H', 12), ix('RN-DAY', 13)
+    out, tm = [], ''
+    for r in rows(t):
+        if len(r) <= iD or r[1] not in S: continue
+        g = lambda i: (lambda v: None if v is None or v < -50 else v)(num(r[i]))
+        s = S[r[1]]; tm = max(tm, r[0])
+        out.append({'stn': s['stn'], 'name': s['name'], 'lon': s['lon'], 'lat': s['lat'], 'law': s['law'],
+                    're': g(iRE), 'r60': g(i60), 'r12': g(i12), 'rday': g(iD), 'ta': g(iTA)})
+    if not out: print('비 : 경북 지점과 맞는 AWS 번호가 없어요'); return
+    json.dump({'tm': tm, 'src': '기상청 API허브 AWS 매분자료(nph-aws2_min)', 'list': out}, open(os.path.join(OUT, 'rain.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    wet = [x for x in out if (x['r60'] or 0) > 0]
+    print(f"비 {tm} · 경북 {len(out)}곳 · 1시간 비 온 곳 {len(wet)}곳 · 강수 감지 {sum(1 for x in out if x['re'] == 1)}곳")
 
 if __name__ == '__main__':
     if not KEY: sys.exit('KMA_HUB_KEY 비밀값이 없어요')
