@@ -69,7 +69,7 @@
       const p = L.latLng(best.r.y, best.r.x);
       if (best.d < 300) map.setView(p, Math.max(map.getZoom(), 15)); else map.fitBounds(L.latLngBounds([c0, p]), { padding: [90, 90], maxZoom: 16 });
       const km = best.d < 1000 ? Math.round(best.d) + 'm' : (best.d / 1000).toFixed(1) + 'km';
-      opt.tip && opt.tip(`가장 가까운 CCTV : ${best.r.n} (${at ? '이 땅에서' : '지도 가운데서'} 약 ${km}) · 📹를 누르면 실시간 영상`);
+      opt.tip && opt.tip(`가장 가까운 CCTV : ${best.r.n} (${at ? window.__wxAt ? '이 관측소에서' : '이 땅에서' : '지도 가운데서'} 약 ${km}) · 📹를 누르면 실시간 영상`);
       setTimeout(load, 400);
     }
     let tm = 0; map.on('moveend', () => { clearTimeout(tm); tm = setTimeout(load, 350) });

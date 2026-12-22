@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>눈·비 관측 보고서 · 내땅 보이소</title><link rel="icon" href="icon-192.png">
+<!-- 눈·비 보고서 (A4 세로) : 주소 끝 #지점번호 면 그 지점, 없으면 경북 전체 · 인쇄 단추에서 PDF 저장도 됨 · 자료는 data/wx/*.json 만 읽음 -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6e9f0;color:#17203a;font:14px/1.55 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+.bar{position:sticky;top:0;z-index:5;background:#17203a;color:#fff;display:flex;gap:8px;align-items:center;padding:10px 14px;flex-wrap:wrap}
+.bar select,.bar button,.bar a{font:700 15px inherit;font-family:inherit;height:42px;border-radius:8px;border:0;padding:0 14px;background:#fff;color:#17203a;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer;max-width:100%}
+.bar .p{background:#2f74d0;color:#fff}.bar small{color:#b9c4dc}
+.pg{background:#fff;width:210mm;max-width:100%;margin:16px auto;padding:14mm 14mm 12mm;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+h1{font-size:25px;margin:0;letter-spacing:-.02em}.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:3px solid #17203a;border-bottom:1px solid #c5ccda;padding:6px 2px;margin:8px 0 12px;color:#47506b;font-size:13px}
+h2{font-size:16px;margin:16px 0 6px}h2:before{content:"□ "}
+ul{margin:4px 0;padding-left:20px}li{margin:3px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #b9c0cf;padding:4px 7px;text-align:right}th{background:#eef1f7;text-align:center;font-weight:700}td.l{text-align:left}td.c{text-align:center}tr.me td{background:#fff6d6;font-weight:700}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.kv table th{width:46%;text-align:left}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+svg{width:100%;display:block}svg text{font-size:11px;fill:#47506b}.nt{font-size:11.5px;color:#5b6580;margin-top:12px;border-top:1px solid #c5ccda;padding-top:6px}
+.warn{color:#c8102e;font-weight:700}
+@media(max-width:700px){.pg{padding:16px;margin:0}.kv,.two{grid-template-columns:1fr}}
+@media print{@page{size:A4 portrait;margin:12mm}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar{display:none}.pg{width:auto;margin:0;padding:0;box-shadow:none;font-size:12.5px}.kv,.two{grid-template-columns:1fr 1fr!important}h2{break-after:avoid}tr,svg{break-inside:avoid}table{font-size:11.5px}th,td{padding:2.5px 6px}h2{margin:11px 0 4px}}
+</style>
+</head>
+<body>
+<div class="bar"><select id="pick" aria-label="지점 고르기"></select><button class="p" type="button" id="pr">🖨 인쇄 · PDF 저장</button><a href="./">← 지도로</a></div>
+<div class="pg" id="pg">불러오는 중…</div>
+<script src="snow.js"></script>
+<script>
+(async()=>{const {info,sgOf,f1,ymd,dir,dl}=SNOWMAP,$=i=>document.getElementById(i),g=u=>fetch('data/wx/'+u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+const [D,RN,H,AH]=await Promise.all(['snow.json','rain.json','snow_hist.json','aws_hist.json'].map(g));
+$('pr').onclick=()=>window.print();
+if(!D){$('pg').textContent='아직 받은 자료가 없어요. 조금 뒤에 다시 열어 주세요.';return}
+const R=k=>RN&&RN.list.find(q=>q.stn===k),c=(v,u)=>v==null?'-':f1(v)+(u||''),full=t=>t?`${t.slice(0,4)}. ${+t.slice(4,6)}. ${+t.slice(6,8)}. ${t.slice(8,10)}:${t.slice(10,12)}`:'';
+const SG=['포항시','경주시','김천시','안동시','구미시','영주시','영천시','상주시','문경시','경산시','의성군','청송군','영양군','영덕군','청도군','고령군','성주군','칠곡군','예천군','봉화군','울진군','울릉군'],ORD_=s=>{const i=SG.indexOf(sgOf(s));return i<0?99:i},L=D.list.slice();
+L.sort((a,b)=>ORD_(a)-ORD_(b)||(b.sd||0)-(a.sd||0));
+$('pick').innerHTML='<option value="">경북 전체</option>'+L.map(s=>`<option value="${s.stn}">${sgOf(s)} · ${s.name}${s.sd>0?' ('+f1(s.sd)+'cm)':''}</option>`).join('');
+$('pick').onchange=()=>{location.hash=$('pick').value;show()};addEventListener('hashchange',show);
+const now=()=>{const d=new Date();return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const old=(Date.now()-Date.UTC(+D.tm.slice(0,4),D.tm.slice(4,6)-1,+D.tm.slice(6,8),D.tm.slice(8,10)-9))/36e5;
+const head=t=>`<h1>${t}</h1><div class="meta"><span>관측 : 적설 ${full(D.tm)}${RN?' · 비·기온 '+full(RN.tm):''}</span><span>출력 : ${now()}</span></div>${old>2.5?`<p class="warn">약 ${Math.round(old)}시간 전 관측값입니다.</p>`:''}`;
+const foot='<div class="nt">자료 : 기상청 API허브(적설관측, 방재기상관측 AWS) · 관측소 자리의 값으로 주변 도로·마을과 다를 수 있음 · 실시간 자료로 품질검사 전 값일 수 있음 · 「-」는 관측값 없음<br>내땅 보이소 (개인이 만든 비공식 화면)</div>';
+function graph(k){const v=H&&H.v[k];if(!v||v.filter(x=>x!=null).length<2)return '<p>적설 흐름은 자료가 더 쌓이면 표시됩니다.</p>';const t=H.tm,W=680,h=135,l=34,b=24,n=v.length,mx=Math.max(1,...v.map(x=>x||0)),X=i=>l+(W-l-10)*i/(n-1),Y=x=>12+(h-b-12)*(1-x/mx);let d='',s='';
+ v.forEach((x,i)=>{if(x!=null)d+=(d?'L':'M')+X(i).toFixed(1)+','+Y(x).toFixed(1)});for(let q=0;q<=2;q++){const y=mx*q/2;s+=`<line x1="${l}" x2="${W-10}" y1="${Y(y)}" y2="${Y(y)}" stroke="#dfe3ec"/><text x="${l-5}" y="${Y(y)+4}" text-anchor="end">${f1(y)}</text>`}
+ for(let i=n-1;i>=0;i-=6)s+=`<text x="${X(i)}" y="${h-6}" text-anchor="${i===n-1?'end':'middle'}">${+t[i].slice(6,8)}일 ${+t[i].slice(8,10)}시</text>`;
+ return `<svg viewBox="0 0 ${W} ${h}">${s}<path d="${d}" fill="none" stroke="#1f4fbf" stroke-width="2.5"/></svg>`}
+const kv=a=>'<table>'+a.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')+'</table>';
+function one(k){const s=D.list.find(q=>q.stn===k),r=R(k),I=info(k,D,RN,H,AH),hs=I.hours.slice(0,24),half=Math.ceil(hs.length/2);
+ const ht=q=>'<table><tr><th>시각</th><th>쌓인 눈(cm)</th><th>1시간 비(mm)</th><th>기온(℃)</th></tr>'+q.map(z=>`<tr><td class="c">${z.t}</td><td>${c(z.sd)}</td><td>${c(z.r1)}</td><td>${c(z.ta)}</td></tr>`).join('')+'</table>';
+ return head(`${sgOf(s)} ${s.name} 눈·비 관측 보고서`)
+ +`<h2>요약</h2><ul><li>쌓인 눈 : <b>${c(s.sd,'cm')}</b>${I.rank?` (경북 관측 ${I.nob}곳 중 ${I.rank}번째로 많음)`:''}, 24시간 새로 온 눈 ${c(s.sd24,'cm')}</li>`
+ +(I.max?`<li>최근 ${I.span}시간 중 가장 많이 쌓인 때 : ${I.max.t} ${f1(I.max.v)}cm</li>`:'')
+ +(r?`<li>비 : 최근 1시간 ${c(r.r60,'mm')}, 오늘 ${c(r.rday,'mm')} · 지금 ${r.re===1?'내리는 중':'내리지 않음'}</li><li>기온 ${c(r.ta,'℃')}, 지면온도 ${c(r.ts,'℃')}${r.ts!=null&&r.ts<=0?' (영하)':''}</li>`:'')+'</ul>'
+ +'<h2>관측값</h2><div class="kv">'+kv([['쌓인 눈',c(s.sd,'cm')],['최근 3시간 새 눈',c(s.sd3,'cm')],['24시간 새 눈',c(s.sd24,'cm')],['오늘 새 눈',c(s.sdday,'cm')],['1시간 전보다',dl(I.d1)],['3시간 전보다',dl(I.d3)],['24시간 전보다',dl(I.d24)],['비 15분',r?c(r.r15,'mm'):'-'],['비 1시간',r?c(r.r60,'mm'):'-'],['비 12시간',r?c(r.r12,'mm'):'-']])
+ +kv([['비 오늘',r?c(r.rday,'mm'):'-'],['기온',r?c(r.ta,'℃'):'-'],['24시간 최저 · 최고',I.lo==null?'-':`${f1(I.lo)} · ${f1(I.hi)}℃`],['지면온도',r?c(r.ts,'℃'):'-'],['초상온도',r?c(r.tg,'℃'):'-'],['습도',r&&r.hm!=null?Math.round(r.hm)+'%':'-'],['바람(10분 평균)',r&&r.ws!=null?`${dir(r.wd)} ${f1(r.ws)}m/s`:'-'],['순간 최대 바람',r?c(r.wss,'m/s'):'-'],['해면기압',r?c(r.ps,'hPa'):'-'],['이슬점',r?c(r.td,'℃'):'-']])+'</div>'
+ +`<h2>적설 흐름 (cm)</h2>${graph(k)}`
+ +(hs.length?`<h2>시간별 관측</h2><div class="two">${ht(hs.slice(0,half))}${ht(hs.slice(half))}</div>`:'')
+ +'<h2>가까운 관측소</h2><table><tr><th>시군</th><th>지점</th><th>거리(km)</th><th>쌓인 눈(cm)</th><th>24시간 새 눈(cm)</th><th>1시간 비(mm)</th><th>기온(℃)</th></tr>'+I.near.slice(0,6).map(q=>`<tr><td class="c">${sgOf(q.s)}</td><td class="c">${q.s.name}</td><td>${q.km.toFixed(1)}</td><td>${c(q.s.sd)}</td><td>${c(q.s.sd24)}</td><td>${q.r?c(q.r.r60):'-'}</td><td>${q.r?c(q.r.ta):'-'}</td></tr>`).join('')+'</table>'
+ +`<h2>관측소 정보</h2><ul><li>지점번호 ${s.stn} · 위도 ${s.lat.toFixed(5)} · 경도 ${s.lon.toFixed(5)}${s.ht!=null?' · 해발고도 '+f1(s.ht)+'m':''}</li></ul>`+foot}
+function all(){const w=D.list.filter(s=>s.sd>0).sort((a,b)=>b.sd-a.sd),nw=D.list.filter(s=>s.sd24>0),rr=RN?RN.list:[],wet=rr.filter(s=>s.rday>0).sort((a,b)=>b.rday-a.rday),fz=rr.filter(s=>s.ts!=null&&s.ts<=0);
+ const row=s=>{const r=R(s.stn)||{};return `<tr${s.sd>0?' class="me"':''}><td class="c">${sgOf(s)}</td><td class="c">${s.name}</td><td>${c(s.sd)}</td><td>${c(s.sd24)}</td><td>${c(r.r60)}</td><td>${c(r.rday)}</td><td>${c(r.ta)}</td><td>${c(r.ts)}</td></tr>`};
+ return head('경상북도 눈·비 관측 현황')+`<h2>요약</h2><ul><li>눈이 쌓인 곳 : 관측 ${D.list.filter(s=>s.sd!=null).length}곳 중 <b>${w.length}곳</b>${w.length?' — '+w.slice(0,8).map(s=>`${s.name}(${sgOf(s)}) ${f1(s.sd)}cm`).join(', ')+(w.length>8?` 등`:''):''}</li><li>24시간 새 눈이 온 곳 : ${nw.length}곳</li>`
+ +(RN?`<li>오늘 비가 온 곳 : ${wet.length}곳${wet.length?' — '+wet.slice(0,5).map(s=>`${s.name}(${sgOf(s)}) ${f1(s.rday)}mm`).join(', ')+(wet.length>5?' 등':''):''}</li><li>지금 비·눈이 내리는 곳(최근 15분 강수) : ${rr.filter(s=>s.re===1).length}곳</li><li>지면온도가 0℃ 이하인 곳 : ${fz.length}곳 / 지면온도를 재는 ${rr.filter(s=>s.ts!=null).length}곳</li>`:'')
+ +'</ul><h2>지점별 관측 (시군 직제순)</h2><table><thead><tr><th>시군</th><th>지점</th><th>쌓인 눈(cm)</th><th>24시간 새 눈(cm)</th><th>1시간 비(mm)</th><th>오늘 비(mm)</th><th>기온(℃)</th><th>지면온도(℃)</th></tr></thead><tbody>'+L.map(row).join('')+'</tbody></table>'+foot}
+function show(){const k=location.hash.slice(1),ok=D.list.some(q=>q.stn===k);$('pick').value=ok?k:'';$('pg').innerHTML=ok?one(k):all();document.title=(ok?D.list.find(q=>q.stn===k).name+' ':'경북 ')+'눈비 관측 보고서';scrollTo(0,0)}
+show()})();
+</script>
+</body>
+</html>
