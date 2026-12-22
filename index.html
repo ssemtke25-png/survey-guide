@@ -134,7 +134,7 @@ h2{font-size:17px;margin:18px 0 8px}h2 small{font-size:13px;font-weight:400;colo
 .idpop .leaflet-popup-content{margin:10px 12px;font-size:14px;line-height:1.45}.idpop span{display:block;color:var(--mut);font-size:12px}.idpop b{display:block;margin-bottom:4px}.idpop small{color:var(--red)}
 .faq h4{margin:12px 0 2px;font-size:14.5px}.faq p{margin:0;font-size:14px;color:var(--mut)}.faq summary{cursor:pointer}
 .road{font-size:13.5px;color:var(--ink);margin-top:1px}
-.nokey .nkb{display:inline;font-size:inherit;margin:0;color:#b42318}.nokey .nkwhy{margin:6px 0 0;font-size:13px;color:#b42318;word-break:keep-all}.nokey{position:absolute;z-index:600;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);background:#fff;border:2px solid var(--ink);border-radius:16px;padding:16px 18px;font-size:14.5px;line-height:1.6;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)}.nokey b{display:block;font-size:18px;margin-bottom:4px}.nokey a{display:block;margin:8px 0;padding:10px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;word-break:break-all}.nokey small{color:var(--mut)}
+.nokey{position:absolute;z-index:600;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);background:#fff;border:2px solid var(--ink);border-radius:16px;padding:16px 18px;font-size:14.5px;line-height:1.6;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.2)}.nokey b{display:block;font-size:18px;margin-bottom:4px}.nokey a{display:block;margin:8px 0;padding:10px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;word-break:break-all}.nokey small{color:var(--mut)}
 .app{transition:grid-template-columns .25s}.sidetog{position:absolute;z-index:560;right:0;top:50%;transform:translateY(-50%);width:26px;height:64px;border:1.5px solid var(--line);border-right:0;border-radius:12px 0 0 12px;background:#fff;color:var(--ink);font-size:22px;font-weight:900;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.12)}
 body.sideoff .app{grid-template-columns:minmax(0,1fr) 0}body.sideoff .side{visibility:hidden;padding:0;border:0}
 @media(max-width:860px) and (orientation:portrait){.sidetog{display:none}}
@@ -148,7 +148,7 @@ body.sideoff .app{grid-template-columns:minmax(0,1fr) 0}body.sideoff .side{visib
 .in input{flex:1;width:100%;padding:9px 10px;border:0;background:transparent;font-size:16px}
 .in span{padding-right:10px;color:var(--mut);font-size:13px;white-space:nowrap}
 .hint{font-weight:400;font-size:12.5px;color:var(--mut)}
-.ldg{margin-top:8px;padding:8px 10px;background:#f3f6fb;border-radius:8px}
+.mapwrap{--vwbot:112px}.ldg{margin-top:8px;padding:8px 10px;background:#f3f6fb;border-radius:8px}
 /* 한 줄로 접은 칸 : 이름(왼쪽) · 핵심 값(오른쪽) · 상자 없이 줄로만 나눔 */
 .lt{border-top:1px solid var(--line)}.lt>summary{display:flex;align-items:center;gap:10px;padding:12px 0;list-style:none;font-size:14.5px;font-weight:400;cursor:pointer}.lt>summary::-webkit-details-marker{display:none}
 .lt>summary>span{flex:none;color:var(--mut)}.lt>summary>b{flex:1;min-width:0;text-align:right;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lt>summary:after{content:"";flex:none;width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
@@ -264,7 +264,6 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 .mscs .msc[aria-label*='구구'],.mscs .msc[aria-label*='순찰']{width:88px}
 .gpact{display:flex;gap:6px;justify-content:center;margin-top:6px}.gpact button,.gpact a{font:inherit;font-size:13px;font-weight:800;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;text-decoration:none}.gpact button[disabled]{color:#1f7a3a;border-color:#9ad3a9}
 .fab.gpfab{border:2px solid #d7262b;color:#d7262b}.fab.gpfab[aria-pressed=true]{background:#d7262b;color:#fff}
-.nkpc{font-size:12.5px;color:var(--mut);text-align:left;margin:8px 0 4px;line-height:1.6}.nkpc b{display:block;color:var(--ink)}
 @media (pointer:fine){.gpact{display:none!important}}   /* 지점번호 수첩은 휴대폰에서만 (PC에 저장해 봐야 산에 들고 갈 수 없음) */
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="9c8ced2a-d293-4dd0-8ed5-8567ce93b139"></script>
@@ -370,6 +369,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
 <div id="sumModal" hidden><div class="sumIn"><div id="sumBody"></div><div class="sumBtns"><button type="button" id="sumPrint">인쇄하기</button><button type="button" id="sumClose">닫기</button></div></div></div>
 <script src="mascot.js"></script>
 <script src="config.js"></script>
+<script src="vw.js"></script>
 <script src="contacts.js"></script>
 <script src="aptdata.js"></script>
 <script src="lx.js"></script>
@@ -517,7 +517,7 @@ const PROBE=/[?&]probe=1/.test(location.search);
 // 돌려주는 값 : 배열(자료 있음) · null(정상인데 자료 없음) · undefined(통신 실패 → 저장하지 않음)
 // 브이월드가 가끔 이 API들에만 CORS 허용 헤더를 빼먹어서(같은 요청이 될 때도, 안 될 때도 있음) 조금 쉬었다가 두 번 더 시도
 const nap=ms=>new Promise(r=>setTimeout(r,ms));
-async function nedRetry(op,q){let e0;for(const w of [0,1500]){if(w)await nap(w);try{const d=await window.__ned(op,q);if(firstArr(d)||/totalCount/.test(JSON.stringify(d||{})))return d;e0=new Error('빈 응답')}catch(e){e0=e}}throw e0}
+async function nedRetry(op,q){let e0;for(const w of [0,1500]){if(w){if(!VWS.nedOK())break;await nap(w)}try{const d=await window.__ned(op,q);if(firstArr(d)||/totalCount/.test(JSON.stringify(d||{})))return d;e0=new Error('빈 응답')}catch(e){e0=e}}throw e0}
 async function tryNed(list,pnu,log){let fail=false;for(const op of list){try{const d=await nedRetry(op,{pnu,numOfRows:'100'});const a=firstArr(d),ok=!a&&/totalCount/.test(JSON.stringify(d||{}));
     if(log)log.push(op+' → '+(a?a.length+'건\n'+JSON.stringify(a.slice(0,2),null,1):JSON.stringify(d).slice(0,300)));if(a)return a;if(ok)return null;fail=true}catch(e){fail=true;if(log)log.push(op+' → 오류 '+e.message)}}return fail?undefined:null}
 async function extraInfo(p){const log=PROBE?[]:null;
@@ -676,7 +676,7 @@ const dkm=d=>d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km';
 function infoHTML(){
   if(window.__GPM)return gpHTML();
   const p=S.parcel;
-  if(!p)return emptyHTML();
+  const off=!VWS.ok('api');if(!p)return (off?'<div class="hint ldg" style="margin:0 0 10px">지금 브이월드에서 답이 없어 땅 정보를 볼 수 없어요. 땅을 눌러 두시면 돌아왔을 때 바로 보여 드려요. 측량 수수료는 아래에서 면적과 공시지가를 직접 넣어 계산할 수 있어요.</div>':'')+emptyHTML();
   const zone=(p.uses||[]).filter(u=>isZone(u[0])),etc=(p.uses||[]).filter(u=>!isZone(u[0])),gp=p.center&&window.__gpno(p.center[0],p.center[1]),H=p.hist||[];
   const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
   // ① 한눈에 : 가장 많이 찾는 것만
@@ -693,7 +693,7 @@ function infoHTML(){
     row('드론 비행',p.drone?(p.drone.length?`${esc(p.drone.join(' · '))} <small>비행승인 대상이에요 (드론원스톱에서 신청) · 촬영은 별도 허가</small>`:'승인 필요 구역 아님 <small>고도 150m 미만·낮 비행 기준 · 촬영은 별도 허가</small>'):''),
     row('바다',p.sea?`${esc(p.sea.ev.concat(p.sea.ob).join(' · '))} <small>${esc(p.sea.n)} 관측소 ${p.sea.d<1?'1km 안':Math.round(p.sea.d)+'km'}${p.sea.t?' · '+esc(p.sea.t)+' 관측':''}</small>`:'')].join('');
   return `<div>${top}</div>`+(window.DOKDO&&DOKDO.is(p.addr)?DOKDO.card():'')
-    +(p.ld?`<div class="hint ldg">${p.ld===2?'건물·토지 이동 연혁':'공시지가·용도지역·건물 정보'}를 불러오는 중…</div>`:'')
+    +(off?`<div class="hint ldg">지금 브이월드에서 답이 없어요. ${p.memo?VWS.hm(p.memo)+'에 받아 둔 정보예요.':'일부 정보가 비어 있을 수 있어요.'} 돌아오면 다시 받아 와요.</div>`:p.ld?`<div class="hint ldg">${p.ld===2?'건물·토지 이동 연혁':'공시지가·용도지역·건물 정보'}를 불러오는 중…</div>`:'')
     +(H.length>1?histHTML(H):'')+(p.mv&&p.mv.length?mvHTML(p.mv):'')   // 이 두 칸은 접지 않고 늘 보여 줌
     +(p.uses&&p.uses.length?lt('uses','규제·구역',etc.length?`${esc(etc[0][0].replace(/\(.*$/,''))}${etc.length>1?` 외 ${etc.length-1}`:''}`:'따로 없음',useHTML(p.uses)):'')
     +(p.bld&&p.bld.length?lt('bld','건물',`${p.bld.length>1?p.bld.length+'동':esc(p.bld[0].use||p.bld[0].name||'1동')}${p.bld[0].year?' · '+String(p.bld[0].year).slice(0,4)+'년':''}`,bldHTML(p.bld)):'')
@@ -959,7 +959,7 @@ function sumHTML(){const r=compute(S),p=S.parcel,lx=p&&typeof findLX==='function
    ${row('용도지역',zones.length?`<b>${esc(zones.join(', '))}</b>${etc.length?`<br><span class="hint">${esc(etc.slice(0,6).join(' · '))}${etc.length>6?` 외 ${etc.length-6}건`:''}</span>`:''}`:'')}
    
    ${row('건물',esc(bTxt))}
-   ${p&&p.apt?row('아파트 실거래',`${esc(p.apt.n)} · 최근 ${esc(p.apt.rows[0].d.replace(/(\d{4})(\d\d)(\d\d)/,'$1.$2.$3'))} 전용 ${Math.round(+p.apt.rows[0].a)}㎡ ${esc(p.apt.rows[0].f)}층 <b>${eok(p.apt.rows[0].p)}</b> <span class="hint">(최근 3년 ${p.apt.rows.length}건)</span>`):''}
+   ${p&&p.apt?row('아파트 실거래',`${esc(p.apt.n)} · 최근 ${esc(p.apt.rows[0].d.replace(/(\d{4})(\d\d)(\d\d)/,'$1.$2.$3'))} 전용 ${Math.round(+p.apt.rows[0].a)}㎡ ${esc(p.apt.rows[0].f)}층 <b>${eok(p.apt.rows[0].p)}</b> <span class="hint">(최근 5년 ${p.apt.rows.length}건)</span>`):''}
    ${row('토지 이동',MV?MV.map(x=>`${esc(x.d||'-')} ${esc(x.why)}`).join('<br>')+(p.mv.length>3?`<span class="hint"> 외 ${p.mv.length-3}건</span>`:''):'')}
   </tbody></table>
   <div class="sumBig"><div class="sbk">${esc(r.K.n)}<span class="hint"> · ${esc(det)}${S.desig?` · ${S.desig===.4?'면적':'선'} 지정`:''}${S.red!=='none'?' · '+esc(REDS.find(x=>x[0]===S.red)[1])+' 감면':''}</span></div>
@@ -1068,35 +1068,13 @@ if(!KEY){const m=document.createElement('div');m.className='nokey';
   document.querySelector('.mapwrap').appendChild(m)}
 const layers=KEY?{base:L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,VW),sat:L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,VW)}
   :{base:L.layerGroup()};
-// 브이월드 점검·장애 때 안내 (한 번만)
-let VWD=false;function vwDown(){if(VWD)return;VWD=true;const m=document.createElement('div');m.className='nokey vwd';
-  const say=t=>{const p=document.createElement('p');p.className='nkwhy';p.innerHTML=t;m.insertBefore(p,m.querySelector('a'))};
-  m.innerHTML='<b>브이월드(국토교통부) 지도에 문제가 생겼어요</b>지금은 오픈스트리트맵으로 바탕 지도만 보여 드려요. <b class="nkb">내 땅(지번·공시지가·용도지역)은 브이월드가 돌아와야 볼 수 있어요.</b> 아파트·관광·생활은 그대로 쓸 수 있어요.<a href="https://www.vworld.kr/" target="_blank" rel="noopener">브이월드 홈페이지 열어 보기</a><small class="nkcs">브이월드 고객센터 1661-0115</small><small>수수료 계산은 오른쪽 칸에 직접 넣어 쓸 수 있어요. <button type="button" onclick="this.closest(\'.nokey\').remove()">닫기</button></small>';
-  document.querySelector('.mapwrap').appendChild(m);
-  // 바탕 지도만이라도 : 오픈스트리트맵 (키 필요 없음 · 브이월드 그림 아래에 깔아 둠 → 살아나면 브이월드가 덮고 곧 걷어 냄)
-  if(!window.__osm)window.__osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,zIndex:0,attribution:'© OpenStreetMap'}).addTo(map);
-  // 브이월드에 주소 찾기를 한 번 물어서 진짜 이유를 알아냄 (키 오류·사용량 초과 등이면 그 말을 그대로 보여 줌)
-  vw('address',{service:'address',request:'getcoord',version:'2.0',crs:'epsg:4326',type:'road',address:'경상북도 안동시 풍천면 도청대로 455'},7000).then(d=>{
-    const r=d&&d.response,e=r&&r.error;let why='';
-    if(r&&r.status==='OK')why='브이월드 주소 찾기는 되는데 지도 그림만 안 와요. 브이월드 지도 서버 쪽 문제일 가능성이 커요.';
-    else if(e)why=`브이월드 답 : ${esc(e.code||'')} ${esc(e.text||'')}`;
-    else why='이 기기에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.';
-    say(why);console.warn('브이월드 확인',d)}).catch(err=>{say('이 기기에서 브이월드 서버(api.vworld.kr)에 연결이 안 돼요. 회사망(행정망)이나 보안 프로그램이 막고 있을 수 있어요.');console.warn('브이월드 확인 실패',err)});
-  // PC 시계가 많이 틀리면 보안 연결(https)이 실패해서 지도가 안 옴 → 이 사이트 서버 시각과 비교
-  fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}).then(r=>{const d=Date.parse(r.headers.get('date')||'');if(d&&Math.abs(d-Date.now())>10*60*1000)say(`이 기기의 날짜·시간이 실제와 ${Math.round(Math.abs(d-Date.now())/60000)}분 넘게 달라요. 시계를 맞추면 지도가 나올 수 있어요.`)}).catch(()=>{});
-  // 다른 PC·휴대폰은 되는데 이 PC만 안 될 때 확인할 것
-  const h=document.createElement('p');h.className='nkwhy nkpc';h.innerHTML='<b>다른 기기는 되는데 이 기기만 안 되면</b> ① Ctrl+F5로 새로 고침 ② 다른 브라우저(크롬·엣지)로 열기 ③ 브라우저의 추적 방지를 「기본」으로 ④ 날짜·시간 확인 ⑤ 회사망(행정망)이면 api.vworld.kr 접속이 막혔는지 전산 담당에게 문의';m.insertBefore(h,m.querySelector('small'))}
-// 지도 그림이 계속 안 받아지면 알려 줌 (브이월드 사용량 초과 등)
-function watchTiles(l){if(!l||!l.on)return;let ok=0,bad=0,told=false;
-  // 브이월드가 멈추면 오류도 안 주고 그림만 끝없이 기다리게 함 (예전에 본 곳은 브라우저에 남은 그림이 떠서 멀쩡해 보임)
-  // → 지도를 옮기거나 확대한 뒤 8초가 지나도 아직 안 온 그림이 남아 있으면 멈춘 것으로 보고 비상 지도로
-  let hang=null;l.on('loading',()=>{clearTimeout(hang);const k=ok;hang=setTimeout(()=>{if(map.hasLayer(l)&&Object.values(l._tiles||{}).some(t=>t.current&&!t.loaded)&&!told){told=true;vwDown();console.warn('지도 타일 응답 없음')}},8000)});l.on('load',()=>clearTimeout(hang));if(map.hasLayer(l))l.fire('loading');l.on('tileload',()=>{ok++;bad=0;if(VWD){const n=document.querySelector('.nokey.vwd');if(n)n.remove();VWD=false;told=false}if(window.__osm){map.removeLayer(window.__osm);window.__osm=null}});   // 다시 받아지면 안내 창은 저절로 닫음
-  l.on('tileerror',()=>{bad++;if(!told&&bad>=8){told=true;vwDown();console.warn('지도 타일 오류 계속됨')}})}   // 그림이 8장 줄줄이 안 오면 (쓰는 도중에 멈춰도)
-watchTiles(layers.base);watchTiles(layers.sat);
+// 브이월드가 멈췄을 때 : vw.js 가 알아채서 바탕을 오픈스트리트맵으로 바꾸고, 돌아오면 저절로 되돌림 (이 지도에 올리는 브이월드 층을 모두 맡음)
+VWS.map(map,{what:'땅 정보·지적도·위성사진이 잠시 안 돼요',api:'지도는 보이지만 땅을 눌러도 정보가 안 나와요'});
 // 위성 사진이 하나도 안 오면 일반 지도로 자동 복귀
 if(layers.sat){let ok=0,bad=0;layers.sat.on('tileload',()=>{ok++;bad=0});layers.sat.on('tileerror',()=>{bad++;
-  if(bad>=6&&ok<1&&cur==='sat'){bad=-999;map.removeLayer(layers.sat);cur='base';layers.base.addTo(map).bringToBack();$('bLayer').textContent='위성';if(typeof syncNames==='function')syncNames();
-    tip('위성 사진을 지금 받을 수 없어 일반 지도로 돌아왔어요');console.warn('위성 타일 오류')}});
+  if(bad>=6&&ok<1&&cur==='sat'){bad=-999;VWS.check('tile').then(up=>{if(!up||cur!=='sat'||ok)return;   // 브이월드 전체가 멈춘 거면 그대로 둠 (돌아오면 위성이 다시 나옴)
+    map.removeLayer(layers.sat);cur='base';layers.base.addTo(map).bringToBack();$('bLayer').textContent='위성';if(typeof syncNames==='function')syncNames();
+    tip('위성 사진을 지금 받을 수 없어 일반 지도로 돌아왔어요');console.warn('위성 타일 오류')})}});
   layers.sat.on('add',()=>{ok=0;bad=0})}
 let cur='base';layers.base.addTo(map);
 const CRS900913=L.extend({},L.CRS.EPSG3857,{code:'EPSG:900913'});
@@ -1177,11 +1155,12 @@ async function geocode(road){if(road in GEO)return GEO[road];GEO[road]=null;
   return GEO[road]}
 if(KEY)window.__geocode=geocode;
 let seq=0;
-window.__vw=(...a)=>vw(...a);function vw(path,params,ms=9000){return new Promise((res,rej)=>{
-  const cb='__vw'+(++seq),s=document.createElement('script');
-  const t=setTimeout(()=>{window[cb]=()=>delete window[cb];s.remove();rej(new Error('브이월드 응답이 없어요'))},ms);
-  window[cb]=d=>{clearTimeout(t);delete window[cb];s.remove();res(d)};
-  s.onerror=()=>{clearTimeout(t);delete window[cb];s.remove();rej(new Error('브이월드에 연결하지 못했어요'));vwDown()};
+window.__vw=(...a)=>vw(...a);function vw(path,params,ms=9000){if(!VWS.ok('api')){VWS.need();return Promise.reject(new Error(VWS.MSG))}return new Promise((res,rej)=>{
+  const cb='__vw'+(++seq),s=document.createElement('script');let done=false;
+  const fin=(r,f)=>{if(done)return;done=true;clearTimeout(t);window[cb]=()=>delete window[cb];s.remove();end(r);f()},no=m=>()=>rej(Object.assign(new Error(m),{net:true}));
+  const end=VWS.wait(()=>fin(undefined,no(VWS.MSG))),t=setTimeout(()=>fin(false,no('브이월드 응답이 없어요')),ms);
+  window[cb]=d=>fin(true,()=>res(d));
+  s.onerror=()=>fin(false,no('브이월드에 연결하지 못했어요'));s.onload=()=>setTimeout(()=>fin(false,no('브이월드가 이상한 답을 보냈어요')),50);
   s.src=`https://api.vworld.kr/req/${path}?`+new URLSearchParams(Object.assign({key:KEY,domain:DOMAIN,format:'json',errorformat:'json',callback:cb},params));
   document.head.appendChild(s)})}
 // 국가중점데이터(NED) : 토지대장 면적·지목, 최신 개별공시지가
@@ -1191,14 +1170,17 @@ window.__ned=(...a)=>ned(...a);async function ned(path,params){
   // 브이월드 NED는 브라우저 직접 요청(fetch)에 CORS 허용 표시를 자주 빼먹음 → JSONP(스크립트 방식)를 먼저, 안 되면 fetch
   const q=new URLSearchParams(Object.assign({key:KEY,domain:DOMAIN,format:'json',numOfRows:'50',pageNo:'1'},params));
   const url=`https://api.vworld.kr/ned/data/${path}?`;
-  const jsonp=()=>new Promise((res,rej)=>{const cb='__ned'+(++seq),sc=document.createElement('script'),qq=new URLSearchParams(q);qq.set('callback',cb);
-    const t=setTimeout(()=>{window[cb]=()=>delete window[cb];sc.remove();rej(new Error('대장 응답 없음'))},7000);
-    window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();res(d)};
-    sc.onerror=()=>{clearTimeout(t);delete window[cb];sc.remove();rej(new Error('대장 연결 실패'))};
+  if(!VWS.nedOK())throw new Error(VWS.MSG);let stop=false;
+  const jsonp=()=>new Promise((res,rej)=>{const cb='__ned'+(++seq),sc=document.createElement('script'),qq=new URLSearchParams(q);qq.set('callback',cb);let done=false;
+    const fin=f=>{if(done)return;done=true;clearTimeout(t);window[cb]=()=>delete window[cb];sc.remove();end();f()},no=m=>()=>rej(new Error(m));
+    const end=VWS.wait(()=>{stop=true;fin(no(VWS.MSG))}),t=setTimeout(()=>fin(no('대장 응답 없음')),7000);
+    window[cb]=d=>fin(()=>res(d));
+    sc.onerror=()=>fin(no('대장 연결 실패'));sc.onload=()=>setTimeout(()=>fin(no('대장 답이 이상함')),50);
     sc.src=url+qq;document.head.appendChild(sc)});
-  try{return await jsonp()}catch(e){}
-  const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),6000);
-  try{const r=await fetch(url+q,{signal:ac.signal});if(!r.ok)throw new Error('대장 응답 오류');return await r.json()}finally{clearTimeout(tt)}}
+  try{const d=await jsonp();VWS.nedHit();return d}catch(e){}
+  if(stop||!VWS.nedOK())throw new Error(VWS.MSG);
+  const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),6000),end=VWS.wait(()=>ac.abort());
+  try{const r=await fetch(url+q,{signal:ac.signal});if(!r.ok)throw new Error('대장 응답 오류');const d=await r.json();VWS.nedHit();return d}catch(e){VWS.nedMiss();throw e}finally{clearTimeout(tt);end()}}
 const deep=(o,k,out=[])=>{if(o&&typeof o==='object'){if(k in o)out.push(o);for(const v of Object.values(o))deep(v,k,out)}return out};
 // 한 번 본 땅 정보는 이 기기에 하루만 저장 (브이월드 자료가 하루 한 번 바뀌므로 · 신뢰가 먼저)
 const LC='sg_ledger3',LDAY=864e5;
@@ -1206,12 +1188,20 @@ const LC='sg_ledger3',LDAY=864e5;
 const LCM=new Map();try{for(const k of [LC,'sg_ledger','sg_ledger2'])localStorage.removeItem(k)}catch(e){}
 const lcGet=pnu=>{const o=LCM.get(pnu);return o&&Date.now()-o.t<LDAY?o:null};
 window.__lcPut=(...a)=>lcPut(...a);const lcPut=(pnu,v)=>{LCM.set(pnu,Object.assign({},LCM.get(pnu)||{},v,{t:Date.now()}));if(LCM.size>60)LCM.delete(LCM.keys().next().value)};
+// 이 창을 연 뒤에 본 땅의 경계 (기기에 저장하지 않음) : 다시 누르면 묻지 않고 바로 · 브이월드가 멈춘 동안에도 보여 줌
+const LOTM=new Map(),lotKeep=f=>{const k=String(f.properties&&f.properties.pnu||'');if(!k)return;LOTM.delete(k);LOTM.set(k,{t:Date.now(),f});if(LOTM.size>60)LOTM.delete(LOTM.keys().next().value)};
+const lotSeen=(lat,lon,pnu)=>{for(const [k,o] of LOTM)if(Date.now()-o.t<LDAY&&(pnu?k===pnu:inGeo(lon,lat,o.f.geometry)))return o.f;return null};
+let WAITP=null,PSEQ=0;   // 멈춘 동안 누른 땅 : 돌아오면 바로 보여 줌
+const waitTip=()=>{VWS.need('누르신 땅은 돌아오면 바로 보여 드릴게요');tip('지금 브이월드에서 답이 없어 땅 정보를 볼 수 없어요.\n돌아오면 누르신 땅을 바로 보여 드릴게요')};
+VWS.on((k,up)=>{if(k!=='api')return;render();if(!up)return;const w=WAITP,p=S.parcel;WAITP=null;
+  if(w)pick(...w);else if(p&&(p.areaSrc!=='대장'||p.xiFail)){LCM.delete(p.pnu);p.xiFail=false;ledger(p)}});
 async function ledger(p){
   const pnu=p.pnu,same=()=>S.parcel&&S.parcel.pnu===pnu;let rq=0;const soon=()=>{if(same()&&!rq)rq=requestAnimationFrame(()=>{rq=0;if(same())render()})};
   const c=lcGet(pnu);
-  if(c){if(c.area){S.area=c.area;p.ar=c.area;S.partsEdited=false;p.areaSrc='대장'}else p.areaSrc='지도';
+  if(c){p.memo=c.t;if(c.area){S.area=c.area;p.ar=c.area;S.partsEdited=false;p.areaSrc='대장'}else p.areaSrc='지도';
     for(const k of ['jimok','scale','price','year','hist','uses','road','zip','bdNm','roadMore','own'])if(c[k]!=null)p[k]=c[k];
     if(c.price)S.price=c.price;if(p.scale&&/수치|없음|좌표|^0+$/.test(p.scale)&&S.land!=='임야'){S.land='수치';p.autoLand=true}
+    if(!c.uses)landUse(p).then(()=>{if(p.uses&&S.parcel===p){lcPut(pnu,{uses:p.uses});render()}}).catch(()=>{});
     if(!p.road||(window.JUSO_KEY&&!p.zip))roadAddr(p).then(()=>{if(S.parcel!==p)return;if(p.road)lcPut(pnu,Object.assign({},c,{road:p.road,zip:p.zip,bdNm:p.bdNm,roadMore:p.roadMore}));render();addrTip()});
     if(c.xi&&!PROBE&&((c.bld&&c.bld.length)||(c.mv&&c.mv.length)||(c.lc&&c.lc.use!==undefined))){for(const k of ['bld','mv','lc'])if(c[k])p[k]=c[k];aptInfo(p).then(()=>{if(S.parcel===p&&p.apt)render()}).catch(()=>{})}
     else extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
@@ -1232,7 +1222,7 @@ async function ledger(p){
       const H={};for(const x of L){const y=String(x.stdrYear||'');if(y&&!(y in H))H[y]=+x.pblntfPclnd}p.hist=Object.keys(H).sort().map(y=>[y,H[y]]).slice(-10)}).catch(()=>{});
   job1.then(soon);job2.then(soon);
   droneZones(p).catch(()=>{}).then(soon);seaInfo(p).catch(()=>{}).then(soon);const job3=landUse(p).catch(()=>{}).then(soon),job4=roadAddr(p).catch(()=>{}).then(()=>{soon();if(same())addrTip()}),job5=extraInfo(p).then(()=>{if(S.parcel===p)render()}).catch(()=>{});
-  await Promise.all([job1,job2,job3,job4]);if(same()){lcPut(pnu,{area:p.areaSrc==='대장'?S.area:0,jimok:p.jimok,scale:p.scale,price:p.price,year:p.year,hist:p.hist,uses:p.uses,road:p.road,zip:p.zip,bdNm:p.bdNm,roadMore:p.roadMore,own:p.own});if(PENDING){applyShare(PENDING);PENDING=null}p.ld=2;render.release();addrTip()}
+  await Promise.all([job1,job2,job3,job4]);if(same()){if(p.areaSrc==='대장')lcPut(pnu,{area:p.areaSrc==='대장'?S.area:0,jimok:p.jimok,scale:p.scale,price:p.price,year:p.year,hist:p.hist,uses:p.uses,road:p.road,zip:p.zip,bdNm:p.bdNm,roadMore:p.roadMore,own:p.own});if(PENDING){applyShare(PENDING);PENDING=null}p.ld=2;render.release();addrTip()}
   await job5;if(same()){p.ld=0;render.release()}
 }
 // 용도지역·지구 : 토지이용계획(NED) → 안 되면 용도지역 도면(2D 데이터)에서 찾기
@@ -1334,11 +1324,14 @@ async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Eve
   
   if(!KEY)return tip('브이월드 키(config.js)가 없어 땅을 고를 수 없어요. 아래 칸에 직접 넣어 주세요');
   if(!pnuQ&&map.getZoom()<15){map.setView([lat,lon],17);return tip('조금 더 확대했어요. 내 땅을 다시 눌러 주세요')}
+  const my=++PSEQ;WAITP=null;let f=lotSeen(lat,lon,pnuQ);
+  if(!f&&!VWS.ok('api')){WAITP=[lat,lon,pnuQ];return waitTip()}
   tip('땅 정보를 가져오는 중…');
   try{
-    const d=await vw('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',...(pnuQ?{attrfilter:'pnu:=:'+pnuQ}:{geomfilter:`POINT(${lon.toFixed(7)} ${lat.toFixed(7)})`}),size:'1',geometry:'true',attribute:'true',crs:'EPSG:4326'});
-    const r=d&&d.response;if(!r||r.status!=='OK')throw new Error(r&&r.status==='NOT_FOUND'?'여기에는 필지가 없어요':'브이월드가 거절했어요 ('+((r&&r.error&&r.error.code)||'응답 없음')+')');
-    const f=r.result.featureCollection.features[0],g=f.geometry,pr=f.properties||{};
+    if(!f){const d=await vw('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',...(pnuQ?{attrfilter:'pnu:=:'+pnuQ}:{geomfilter:`POINT(${lon.toFixed(7)} ${lat.toFixed(7)})`}),size:'1',geometry:'true',attribute:'true',crs:'EPSG:4326'});
+      const r=d&&d.response;if(!r||r.status!=='OK')throw new Error(r&&r.status==='NOT_FOUND'?'여기에는 필지가 없어요':'브이월드가 거절했어요 ('+((r&&r.error&&r.error.code)||'응답 없음')+')');
+      f=r.result.featureCollection.features[0];lotKeep(f)}
+    const g=f.geometry,pr=f.properties||{};
     const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
     const pnu=String(pr.pnu||''),jb=String(pr.jibun||''),m=jb.match(/([가-힣])$/);
     S.parcel={pnu,addr:pr.addr||jb,jimok:m?m[1]:'',price:+pr.jiga||0,year:pr.gosi_year||'',sgg:(pr.addr||'').split(' ').slice(0,2).join(' ')};
@@ -1349,7 +1342,8 @@ async function pick(lat,lon,pnuQ){window.__picked=1;window.dispatchEvent(new Eve
     if(S.regionAuto)S.region=regionOf(S.parcel.addr);S.conv=0;addrTip();addHist(S.parcel,lat,lon);S.parcel.ld=1;render.release();render.hold(800);{const sd=$('side');if(sd&&!__MOB())sd.scrollTo({top:0,behavior:'smooth'})}
     window.__T&&__T('땅 누름',{시도:(S.parcel.addr||'').split(' ')[0]});ledger(S.parcel);{const t=$('tlTour');if(S.parcel.center){window.__tourAt=`${S.parcel.center[0].toFixed(5)},${S.parcel.center[1].toFixed(5)}`;{const ma=document.getElementById('mtApt'),mt=document.getElementById('mtTour');if(ma)ma.href='apt.html#'+window.__tourAt;if(mt)mt.href='tour.html#'+window.__tourAt;const ml=document.getElementById('mtLife');if(ml)ml.href='life.html#'+window.__tourAt}if(t)t.href=`tour.html?v=${PAGEV}#${window.__tourAt}`}}{const tp=S.parcel;if(window.MARKET&&tp.center)MARKET.near(tp.center[0],tp.center[1],15,3).then(M=>{tp.mkt=M;if(S.parcel===tp&&M.length)render()}).catch(()=>{});tourInfo(tp).then(()=>{if(S.parcel===tp&&tp.tour&&tp.tour.length)render()}).catch(()=>{});if(window.REB)REB.forAddr(tp.addr).then(r=>{tp.reb=r;if(S.parcel===tp&&r)render()}).catch(()=>{})}
     if(window.__setSheet&&__MOB())window.__setSheet(1);
-  }catch(e){tip(e.message)}
+  }catch(e){   // 통신이 안 된 거면 브이월드가 멈춘 건지 확인한 뒤에 말해 줌
+    if(e.net||!VWS.ok('api')){tip('브이월드를 확인하는 중…');const up=await VWS.check('api');if(my!==PSEQ)return;if(up===false){WAITP=[lat,lon,pnuQ];return waitTip()}}tip(e.message)}
 }
 // 지적선은 많이 축소하면 안 보이므로 안내
 {let far=false;map.on('zoomend',()=>{const f=map.getZoom()<16;if(f&&!far)tip('지적선은 조금 더 확대하면 보여요');else if(!f&&far){if(S.parcel)addrTip();else tip('내 땅을 눌러 주세요')}far=f})}
@@ -1570,6 +1564,7 @@ $('sForm').onsubmit=async e=>{e.preventDefault();const q=$('sQ').value.trim();if
     if(J.length&&hit!=='place')items=items.filter(it=>!jp.has(String(it.id||'')));   // 같은 필지는 한 번만
     const jB=(j,i)=>jibQ?`<button type="button" data-j="${i}">${esc(j.jibunAddr)}${j.bdNm?` <small style="color:var(--mut);font-size:12px">${esc(j.bdNm)}</small>`:''}<small style="display:block;color:var(--mut);font-size:12px">도로명 ${esc(j.roadAddrPart1||j.roadAddr)}${j.zipNo?' · 우편번호 '+esc(j.zipNo):''}</small></button>`
       :`<button type="button" data-j="${i}">${esc(j.roadAddrPart1||j.roadAddr)}${j.bdNm?` <small style="color:var(--mut);font-size:12px">${esc(j.bdNm)}</small>`:''}<small style="display:block;color:var(--mut);font-size:12px">지번 ${esc(j.jibunAddr)}${j.zipNo?' · 우편번호 '+esc(j.zipNo):''}</small></button>`;
+    if(!items.length&&!mk.length&&!dk&&!J.length&&!VWS.ok('api')){box.innerHTML='<button type="button" disabled>지금 브이월드에서 답이 없어 찾지 못했어요. 돌아온 뒤에 다시 찾아 주세요</button>';return}
     if(!items.length&&!mk.length&&!dk&&!J.length){box.innerHTML='<button type="button" disabled>찾는 주소가 없어요. 시·군과 동·리를 함께 넣어 보세요</button>';return}
     const iB=(it,i)=>{const a=it.address||{};if(hit==='place'){const ad=a.road||a.parcel||'';return `<button type="button" data-i="${i}">${esc(it.title||'')}${it.category?` <small style="color:var(--mut);font-size:12px">${esc(String(it.category).split('>').pop().trim())}</small>`:''}${ad?`<small style="display:block;color:var(--mut);font-size:12px">${esc(ad)}</small>`:''}</button>`}
       const main=(hit==='road'?a.road||a.parcel:a.parcel||a.road)||it.title||'',sub=hit==='road'?a.parcel:a.road;
@@ -1594,7 +1589,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='282';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='283';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)

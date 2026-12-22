@@ -203,6 +203,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
   </aside>
 </main>
 <script src="config.js"></script>
+<script src="vw.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="reb.js"></script>
 <script src="aptdata.js"></script>
@@ -378,10 +379,11 @@ async function cxFind(){const q=norm($('cxQ').value),box=$('cxL');if(q.length<2)
   box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;box.hidden=true;$('cxQ').value=hit[+b.dataset.i][0];cxShow(hit[+b.dataset.i])}}
 // 지번 → 좌표 (브이월드 주소 검색, JSONP)
 const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;let vseq=0;
-const vwJ=(path,params)=>new Promise(res=>{if(!KEY)return res(null);const cb='__cx'+(++vseq),sc=document.createElement('script'),t=setTimeout(()=>{window[cb]=()=>delete window[cb];sc.remove();res(null)},7000);
-  window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();res(d)};
-  sc.onerror=()=>{clearTimeout(t);delete window[cb];sc.remove();res(null)};
+const vwJ=(path,params)=>new Promise(res=>{if(!KEY)return res(null);if(!VWS.ok('api')){VWS.need();return res(null)}const cb='__cx'+(++vseq),sc=document.createElement('script');let done=false;
+  const fin=(r,v)=>{if(done)return;done=true;clearTimeout(t);window[cb]=()=>delete window[cb];sc.remove();end(r);res(v)},end=VWS.wait(()=>{VWS.need();fin(undefined,null)}),t=setTimeout(()=>fin(false,null),7000);
+  window[cb]=d=>fin(true,d);sc.onerror=()=>fin(false,null);sc.onload=()=>setTimeout(()=>fin(false,null),50);
   sc.src=`https://api.vworld.kr/req/${path}?`+new URLSearchParams(Object.assign({format:'json',errorformat:'json',key:KEY,domain:DOMAIN,callback:cb},params));document.head.appendChild(sc)});
+VWS.map(map,{quiet:true,what:'단지 위성사진과 위치 표시만 잠시 안 돼요. 거래 정보는 그대로예요',api:'단지 위치 표시만 잠시 안 돼요. 거래 정보는 그대로예요'});
 const vwFind=q=>vwJ('search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'1',page:'1',query:q,type:'address',category:'parcel'}).then(d=>{const it=d&&d.response&&d.response.result&&d.response.result.items;return it&&it[0]?it[0]:null});
 // 단지 대표 필지 경계 (그 자리에서 한 번 부르고 저장하지 않음)
 const vwLot=pnu=>vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',attrfilter:'pnu:=:'+pnu,size:'1',geometry:'true',attribute:'false',crs:'EPSG:4326'}).then(d=>{const r=d&&d.response;return r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[]});
@@ -394,17 +396,12 @@ const vwLots=async(pnu,sgg,key)=>{const one=await vwLot(pnu);let set=null;if(sgg
   const all=fs.filter(f=>{const p=String(f.properties&&f.properties.pnu||'');return set?set.has(p):p.slice(0,15)===k});return all.length?all:one};
 let PIN=null,LOT=null;
 // 단지 보기 : 단지를 누르면 색칠 지도를 걷고 브이월드 지도·위성으로 그 자리까지 확대
-// 지도 그림은 이때만 받음 (탭을 열 때는 지금처럼 색칠 지도만) · 브이월드가 안 오면 지도는 오픈스트리트맵, 위성 단추는 숨김
+// 지도 그림은 이때만 받음 (탭을 열 때는 지금처럼 색칠 지도만)
 let ZM=false,ZK=(()=>{try{return localStorage.getItem('sg_aptbm')==='s'?'s':'b'}catch(e){return 'b'}})(),noSat=false;const ZL={};
 function zLayers(){if(ZL.b||!KEY)return;const TO={maxZoom:19,referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1},U=k=>`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/${k}`;
   ZL.b=L.tileLayer(U('Base/{z}/{y}/{x}.png'),TO);const sat=L.tileLayer(U('Satellite/{z}/{y}/{x}.jpeg'),TO);ZL.s=L.layerGroup([sat,L.tileLayer(U('Hybrid/{z}/{y}/{x}.png'),TO)]);
-  let osm=null,note=null,bad=0;ZL.ok=0;ZL.bad=0;
-  const on=()=>{if(osm||!ZM)return;osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,zIndex:0}).addTo(map);
-    note=document.createElement('div');note.className='osmn';note.textContent='브이월드 지도가 지금 오지 않아 오픈스트리트맵으로 보여 드려요 · 거래 정보는 그대로예요';document.querySelector('.mapbox').appendChild(note)};
-  ZL.off=()=>{if(osm){map.removeLayer(osm);osm=null}if(note){note.remove();note=null}};
-  ZL.b.on('tileload',()=>{bad=0;ZL.off()}).on('tileerror',()=>{if(++bad>=8)on()});
-  [ZL.b,sat].forEach(l=>{let k=0,h=null;l.on('tileload',()=>k++).on('loading',()=>{clearTimeout(h);const k0=k;h=setTimeout(()=>{if(map.hasLayer(l)&&Object.values(l._tiles||{}).some(t=>t.current&&!t.loaded))on()},8000)}).on('load',()=>clearTimeout(h))});   // 브이월드가 멈춰 응답이 없을 때도 7초 뒤 비상 지도
-  sat.on('tileload',()=>{ZL.ok++;ZL.bad=0;ZL.off()}).on('tileerror',()=>{if(++ZL.bad>=6&&ZL.ok<1&&ZK==='s'&&ZM){noSat=true;zSet('b',true)}})}
+  ZL.ok=0;ZL.bad=0;   // 브이월드 전체가 멈췄을 때의 비상 지도는 vw.js 가 맡음 · 위성만 안 올 때는 일반 지도로
+  sat.on('tileload',()=>{ZL.ok++;ZL.bad=0}).on('tileerror',()=>{if(++ZL.bad===6&&ZL.ok<1&&ZK==='s'&&ZM)VWS.check('tile').then(up=>{if(up&&ZL.ok<1&&ZM){noSat=true;zSet('b',true)}})})}
 const ZC=L.control({position:'topright'});ZC.onAdd=()=>{const d=L.DomUtil.create('div','bm zbm');
   d.innerHTML='<button type="button" data-z="b">지도</button><button type="button" data-z="s">위성</button><button type="button" data-z="x">← 색칠 지도</button>';
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
@@ -421,14 +418,14 @@ const SC=L.control({position:'topright'});SC.onAdd=()=>{const d=L.DomUtil.create
     const c=map.getCenter(),z=map.getZoom();ZK='s';try{localStorage.setItem('sg_aptbm','s')}catch(e){}zEnter(c,true);if(b)map.fitBounds(b,{maxZoom:15});else map.setView(c,Math.max(z,12))};return d};
 if(KEY)SC.addTo(map);
 function zClear(){if(PIN){map.removeLayer(PIN);PIN=null}if(LOT){map.removeLayer(LOT);LOT=null}}
-function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));ZL.off&&ZL.off();ZC.remove();zClear();document.body.classList.remove('zmode');
+function zExit(keep){if(!ZM)return;ZM=false;[ZL.b,ZL.s].forEach(l=>l&&map.removeLayer(l));ZC.remove();zClear();document.body.classList.remove('zmode');
   SC.addTo(map);layer.addTo(map);$('legend').style.display=(typeof CMPON!=='undefined'&&CMPON)?'none':'';map.setMaxZoom(11);if(!keep)fit()}
 // 손으로 많이 줄이면 색칠 지도로 저절로 돌아감
 map.on('zoomend',()=>{if(ZM&&map.getZoom()<9)zExit(true)});
 // 단지 보기에서 지도를 누르면 : 그 자리 필지(브이월드, 한 번 묻고 저장 안 함) → 지번으로 아파트 이름 목록에서 찾아 그 단지를 엶
 //   대표 지번이 아닌 필지를 누르면 같은 동·같은 본번 단지를 찾음 (거래가 많은 단지 먼저)
 let zTipT=0;const zTip=t=>{let n=document.querySelector('.ztip');if(!n){n=document.createElement('div');n.className='osmn ztip';document.querySelector('.mapbox').appendChild(n)}n.textContent=t;n.hidden=false;clearTimeout(zTipT);zTipT=setTimeout(()=>n.hidden=true,3200)};
-let zSeq=0;map.on('click',async e=>{if(!ZM)return;const my=++zSeq,ll=e.latlng;zTip('찾는 중…');
+let zSeq=0;map.on('click',async e=>{if(!ZM)return;const my=++zSeq,ll=e.latlng;if(!VWS.ok('api')){VWS.need();return zTip('지금 브이월드에서 답이 없어요. 위의 찾기 칸에서 단지 이름으로 찾아 보세요')}zTip('찾는 중…');
   const d=await vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',geomfilter:`POINT(${ll.lng.toFixed(7)} ${ll.lat.toFixed(7)})`,size:'1',geometry:'false',attribute:'true',crs:'EPSG:4326'});
   if(my!==zSeq)return;const r=d&&d.response,f=r&&r.status==='OK'&&r.result&&r.result.featureCollection&&r.result.featureCollection.features[0];
   const pnu=String(f&&f.properties&&f.properties.pnu||'');if(!/^\d{19}$/.test(pnu))return zTip('이 자리 필지를 찾지 못했어요');

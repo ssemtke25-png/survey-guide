@@ -99,7 +99,7 @@ def call(sgg, ym, page, rows=1000, probe=False):
             with urllib.request.urlopen(URL + '?' + q, timeout=30) as r: x = r.read(); break
         except Exception as e:
             print('  재시도', sgg, ym, e); time.sleep(3 + 5 * t)
-    else: raise SystemExit(f'{sgg} {ym} 받기 실패')
+    else: raise Skip(f'{sgg} {ym}')
     txt = x.decode('utf-8', 'replace')
     try: root = ET.fromstring(x)
     except ET.ParseError:
@@ -164,6 +164,9 @@ def rec(it, ym):
         'k': g(it, 'dealingGbn', '거래유형'),
     }
 
+def out_now(found):   # 끊겨서 다 못 떠본 날은 저장하지 않고 다음에 다시 찾음
+    print('새 코드 찾기는 서버가 끊겨서 다음에 다시 해요'); return SGG + found
+
 def codes():
     # 바뀐 행정구역의 새 코드를 한 번 찾아 _codes.json에 저장 (지난달 거래가 1건이라도 있으면 사용)
     if os.path.exists(CODES):
@@ -171,7 +174,8 @@ def codes():
     found = []; ym = months(2)[1]; ok = 0
     for c in CAND:
         if c in SGG: continue
-        root = call(c, ym, 1, rows=1, probe=True)
+        try: root = call(c, ym, 1, rows=1, probe=True)
+        except Skip: return out_now(found)
         if root is not None:
             ok += 1
             if int(g(root, './/totalCount') or 0) > 0: found.append(c); print('새 시군구 코드 발견', c)
@@ -180,6 +184,8 @@ def codes():
     if not ok: print('새 코드 찾기 응답이 하나도 없어서 다음에 다시 찾아요'); return out
     json.dump({'checked': datetime.date.today().isoformat(), 'added': found, 'codes': out}, open(CODES, 'w', encoding='utf-8'), ensure_ascii=False)
     return out
+
+class Skip(Exception): pass   # 네 번 해도 안 되는 곳 : 건너뛰고 맨 끝에 다시
 
 fresh = {}   # 이번에 새로 확인한 시군구 → 날짜
 
@@ -292,7 +298,7 @@ def main():
             else: prog = {'months': recent, 'done': []}
     else:
         prog = {'months': months(int(ARG)), 'done': []}   # 새로 시작
-    yms = prog['months']
+    yms = prog['months']; left = []
     try:
         known = json.load(open(CODES, encoding='utf-8'))['codes'] if os.path.exists(CODES) else SGG
         known = [c for c in dict.fromkeys(known + SGG) if c not in DEAD]   # 목록에 새로 넣은 코드도 함께 · 없어진 코드는 빼고
@@ -301,17 +307,24 @@ def main():
             print(f'최근 {len(recent)}개월 먼저 갱신', flush=True)
             for sgg in [c for c in known if os.path.isdir(os.path.join(OUT, c))]:
                 if calls + len(recent) > BUDGET: raise OutOfBudget()
-                one(sgg, recent)
+                try: one(sgg, recent)
+                except Skip as e: print(sgg, '건너뜀', e, flush=True)
             print(f'최근 갱신 끝 (호출 {calls}번) · 이어서 옛날 {len(yms)}개월 채우기 ({yms[-1]}~{yms[0]})', flush=True)
         todo = [c for c in known if c not in prog['done']]
         print(f'{len(yms)}개월 · 남은 시군구 {len(todo)}곳 · 이번 실행 호출 한도 {BUDGET}')
-        extra_done = False
+        extra_done = False; late = set(); row = 0   # late 뒤로 미룬 곳 · row 줄줄이 실패한 수
         while todo:
             sgg = todo.pop(0)
             # 아직 한 번도 못 받은 시군구(새로 생긴 코드 등)는 최근 몇 달이 아니라 보관 기간 전체를 통째로
             ys = yms if os.path.isdir(os.path.join(OUT, sgg)) or len(yms) >= KEEP else months(KEEP)
             if calls + len(ys) > BUDGET: raise OutOfBudget()
-            n, got = one(sgg, ys); prog['done'].append(sgg)
+            try: n, got = one(sgg, ys); row = 0
+            except Skip as e:
+                row += 1
+                if row >= 6: raise SystemExit('국토부 서버가 계속 끊겨서 멈춰요. 받은 데까지 저장하고 다음 실행에서 이어서 받아요')
+                if sgg in late: print(sgg, '이번엔 못 받았어요 (다음 실행에서 다시)', e, flush=True); left.append(sgg); continue
+                late.add(sgg); todo.append(sgg); print(sgg, '자꾸 끊겨서 뒤로 미뤄요', e, flush=True); time.sleep(20); continue
+            prog['done'].append(sgg)
             json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
             print(sgg, '새로', got, '건 · 보관', n, '건 · 누적 호출', calls)
             if not extra_done:   # 진짜 코드로 첫 응답을 확인한 뒤에 새 코드 찾기
@@ -324,6 +337,9 @@ def main():
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
         print(f'이번엔 여기까지 (호출 {calls}번). 끝낸 시군구 {len(prog["done"])}곳. 다음 실행에서 이어서 받아요.')
         write_index(); write_summary(); write_names(); return
+    if left:   # 못 받은 곳이 있으면 이어 받기 목록을 남겨 두고 끝냄
+        json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False); write_index(); write_summary(); write_names()
+        print(f'거의 다 받았어요. 못 받은 곳 {len(left)}곳({", ".join(left[:10])})은 다음 실행에서 이어서 받아요. 호출 {calls}번'); return
     os.remove(PROG) if os.path.exists(PROG) else None
     if prog.get('kind') == 'old' or len(yms) >= KEEP or not filled:
         json.dump({'keep': KEEP, 'done': datetime.date.today().isoformat()}, open(META, 'w', encoding='utf-8'))

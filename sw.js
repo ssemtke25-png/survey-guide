@@ -1,5 +1,5 @@
 // 홈 화면 앱용 : 우리 파일을 잠깐 저장 · 브이월드 위성·바탕 지도 조각은 따로 저장 (지적선·땅 정보는 항상 새로 받음)
-const V='sg-v282',FILES=['./','index.html','config.js','contacts.js','aptdata.js','lx.js','manifest.webmanifest','icon-192.png','apt.html','tour.html','life.html','guide.html','gp.html','weather.js','cctv.js','snow.js','wx.html','wx_report.html','mascot.js','near.js','market.js','school.js','dokdo.js','reb.js','sig.js','rv.js','transit.js'];
+const V='sg-v283',FILES=['./','index.html','config.js','contacts.js','vw.js','aptdata.js','lx.js','manifest.webmanifest','icon-192.png','apt.html','tour.html','life.html','guide.html','gp.html','weather.js','cctv.js','snow.js','wx.html','wx_report.html','mascot.js','near.js','market.js','school.js','dokdo.js','reb.js','sig.js','rv.js','transit.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='sg-data'&&k!=='sg-tile').map(k=>caches.delete(k)))));self.clients.claim()});
 // 새 버전이 먼저 : 인터넷이 되면 항상 새 파일, 안 되면 저장해 둔 파일
@@ -11,7 +11,7 @@ function tile(e){return caches.open('sg-tile').then(c=>c.match(e.request.url).th
   if(TCORS===false)return fetch(e.request);
   return fetch(e.request.url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{TCORS=true;
     if(r.ok){c.put(e.request.url,r.clone());if(++TPUT%200===0)c.keys().then(ks=>{if(ks.length>3000)ks.slice(0,ks.length-3000).forEach(k=>c.delete(k))})}return r})
-    .catch(()=>{TCORS=false;return fetch(e.request)})}))}
+    .catch(()=>fetch(e.request).then(r=>{TCORS=false;return r}))}))}   // 그림은 오는데 저장 허락만 없는 경우에만 '저장 안 함'으로 (브이월드가 잠깐 멈췄다고 저장을 끄지 않게)
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
   if(e.request.method==='GET'&&u.hostname==='api.vworld.kr'&&/\/req\/wmts\/1\.0\.0\/[^/]+\/(Satellite|Base|Hybrid)\//.test(u.pathname)){e.respondWith(tile(e));return}
   if(e.request.method!=='GET'||u.origin!==location.origin)return;

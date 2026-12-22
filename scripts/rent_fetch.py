@@ -48,6 +48,7 @@ def g(it, *names):
     return ''
 
 class OutOfBudget(Exception): pass
+class Skip(Exception): pass   # 네 번 해도 안 되는 곳 : 건너뛰고 맨 끝에 다시
 
 def call(sgg, ym, page):
     global calls, first, URL
@@ -60,7 +61,7 @@ def call(sgg, ym, page):
         except Exception as e:
             if first and URL != URLS[-1]: URL = URLS[-1]; print('다른 주소로 다시 :', URL, e, flush=True); continue
             print('  재시도', sgg, ym, e, flush=True); time.sleep(3 + 5 * t)
-    else: raise SystemExit(f'{sgg} {ym} 받기 실패')
+    else: raise Skip(f'{sgg} {ym}')
     txt = x.decode('utf-8', 'replace')
     if first: print('첫 응답 예시:', txt[:500], flush=True); first = False
     if 'LIMITED' in txt or 'EXCEEDS' in txt: print('오늘 호출 한도에 닿았어요'); raise OutOfBudget()
@@ -147,18 +148,28 @@ def main():
     elif not prog: prog = {'months': months(KEEP) if not have else months(3 if datetime.date.today().day == 5 else 2), 'done': []}
     yms = prog['months']; todo = [c for c in sgg_list() if c not in prog['done']]
     print(f'{len(yms)}개월 ({yms[-1]}~{yms[0]}) · 남은 시군구 {len(todo)}곳 · 이번 실행 호출 한도 {BUDGET}', flush=True)
-    total = 0
+    total = 0; late, left, row = set(), [], 0
     try:
-        for sgg in todo:
+        while todo:
+            sgg = todo.pop(0)
             # 아직 한 번도 못 받은 시군구는 보관 기간 전체를 통째로
             ys = yms if os.path.isdir(os.path.join(OUT, sgg)) else months(KEEP)
             if calls + len(ys) > BUDGET: raise OutOfBudget()
-            n, got = one(sgg, ys); total += got; prog['done'].append(sgg)
+            try: n, got = one(sgg, ys); row = 0
+            except Skip as e:
+                row += 1
+                if row >= 6: raise SystemExit('국토부 서버가 계속 끊겨서 멈춰요. 받은 데까지 저장하고 다음 실행에서 이어서 받아요')
+                if sgg in late: print(sgg, '이번엔 못 받았어요 (다음 실행에서 다시)', e, flush=True); left.append(sgg); continue
+                late.add(sgg); todo.append(sgg); print(sgg, '자꾸 끊겨서 뒤로 미뤄요', e, flush=True); time.sleep(20); continue
+            total += got; prog['done'].append(sgg)
             json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
             print(sgg, '새로', got, '건 · 보관', n, '건 · 누적 호출', calls, flush=True)
     except OutOfBudget:
         json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
         print(f'이번엔 여기까지 (호출 {calls}번). 끝낸 시군구 {len(prog["done"])}곳. 다음 실행에서 이어서 받아요.'); return
+    if left:
+        json.dump(prog, open(PROG, 'w', encoding='utf-8'), ensure_ascii=False)
+        print(f'거의 다 받았어요. 못 받은 곳 {len(left)}곳({", ".join(left[:10])})은 다음 실행에서 이어서 받아요. 호출 {calls}번'); return
     os.remove(PROG) if os.path.exists(PROG) else None
     print(f'다 받았어요. 이번에 받은 계약 {total:,}건 · 호출 {calls}번')
 

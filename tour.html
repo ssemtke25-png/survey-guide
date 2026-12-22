@@ -214,6 +214,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <div id="kmModal" hidden><div class="kmIn" id="kmBody"></div></div>
 <div id="sumModal" hidden><div class="sumIn"><div id="sumBody"></div><div class="sumBtns"><button type="button" id="sumPrint">인쇄하기 · PDF로 저장</button><button type="button" id="sumClose">닫기</button></div></div></div>
 <script src="config.js"></script>
+<script src="vw.js"></script>
 <script src="mascot.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -228,14 +229,8 @@ if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
 const BASE=KEY?L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Base/{z}/{y}/{x}.png`,TO):null;
 const SAT=KEY?L.layerGroup([L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Satellite/{z}/{y}/{x}.jpeg`,TO),L.tileLayer(`https://api.vworld.kr/req/wmts/1.0.0/${KEY}/Hybrid/{z}/{y}/{x}.png`,TO)]).addTo(map):null;
-// 브이월드 지도 그림이 줄줄이 안 오면 오픈스트리트맵으로 바탕만 보여 줌 (키 필요 없음) · 브이월드가 살아나면 저절로 되돌아감
-{let bad=0,osm=null,bn=null;
-  const on=()=>{if(osm)return;osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,zIndex:0,attribution:'© OpenStreetMap'}).addTo(map);
-    bn=document.createElement('div');bn.className='osmn';bn.textContent='브이월드 지도가 지금 오지 않아 오픈스트리트맵으로 보여 드려요 · 목록·정보는 그대로 쓸 수 있어요';document.querySelector('.mapbox').appendChild(bn)},
-    off=()=>{if(!osm)return;map.removeLayer(osm);osm=null;if(bn)bn.remove()};
-  // 오류 없이 그림만 끝없이 기다리는 경우(브이월드 멈춤 · 예전에 본 곳은 남은 그림이 떠서 멀쩡해 보임)도 8초 지나 안 온 그림이 있으면 비상 지도로
-  const w=l=>{if(!l)return;let k=0,h=null;const arm=()=>{clearTimeout(h);const k0=k;h=setTimeout(()=>{if(map.hasLayer(l)&&Object.values(l._tiles||{}).some(t=>t.current&&!t.loaded))on()},8000)};l.on('tileload',()=>{k++;bad=0;off()}).on('tileerror',()=>{if(++bad>=8)on()}).on('loading',arm).on('load',()=>clearTimeout(h));if(map.hasLayer(l))arm()};
-  if(KEY){w(BASE);SAT.getLayers().forEach(w)}}
+// 브이월드가 멈추면 바탕만 오픈스트리트맵으로 바꾸고, 돌아오면 저절로 되돌림 (vw.js)
+VWS.map(map,{what:'위성사진과 지번·장소 찾기가 잠시 안 돼요. 관광지와 코스는 그대로예요',api:'찾기가 잠시 안 돼요. 목록과 정보는 그대로예요'});
 {const c=L.control({position:'topright'});c.onAdd=()=>{const d=L.DomUtil.create('div','bm');d.innerHTML='<button type="button" data-m="b" aria-pressed="false">일반</button><button type="button" data-m="s" aria-pressed="true">위성</button>';
   L.DomEvent.disableClickPropagation(d);d.onclick=e=>{const b=e.target.closest('button');if(!b||!KEY)return;const sat=b.dataset.m==='s';
     if(sat){map.removeLayer(BASE);SAT.addTo(map)}else{map.removeLayer(SAT);BASE.addTo(map)}[...d.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};return d};c.addTo(map)}
@@ -529,9 +524,9 @@ const goHash=()=>{if(location.hash.startsWith('#course=')){openShared(location.h
 // ── 찾기 : 관광지만 가는 게 아니니까 지번·도로명·장소·전통시장으로도 (브이월드 검색 · 전통시장 자료)
 //   고르면 지도를 옮기고 빨간 핀 · 오른쪽 칸에 주소와 카카오맵 길찾기 · 코스를 짜는 중이면 ＋ 코스에 넣기
 {const DOM=window.VWORLD_DOMAIN||location.origin;let sq=0,PIN=null;
-  const vw=(params,ms=8000,path='search')=>new Promise((res,rej)=>{const cb='__tvw'+(++sq),sc=document.createElement('script');
-    const t=setTimeout(()=>{window[cb]=()=>delete window[cb];sc.remove();rej(new Error('브이월드 응답이 없어요'))},ms);
-    window[cb]=d=>{clearTimeout(t);delete window[cb];sc.remove();res(d)};sc.onerror=()=>{clearTimeout(t);delete window[cb];sc.remove();rej(new Error('브이월드에 연결하지 못했어요'))};
+  const vw=(params,ms=8000,path='search')=>!VWS.ok('api')?Promise.reject(new Error(VWS.MSG)):new Promise((res,rej)=>{const cb='__tvw'+(++sq),sc=document.createElement('script');let done=false;
+    const fin=(r,f)=>{if(done)return;done=true;clearTimeout(t);window[cb]=()=>delete window[cb];sc.remove();end(r);f()},no=m=>()=>rej(new Error(m)),end=VWS.wait(()=>fin(undefined,no(VWS.MSG))),t=setTimeout(()=>fin(false,no('브이월드 응답이 없어요')),ms);
+    window[cb]=d=>fin(true,()=>res(d));sc.onerror=()=>fin(false,no('브이월드에 연결하지 못했어요'));sc.onload=()=>setTimeout(()=>fin(false,no('브이월드가 이상한 답을 보냈어요')),50);
     sc.src=`https://api.vworld.kr/req/${path}?`+new URLSearchParams(Object.assign({key:KEY,domain:DOM,format:'json',errorformat:'json',callback:cb},path==='search'?{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',page:'1'}:{},params));document.head.appendChild(sc)});
   const items=d=>(d&&d.response&&d.response.result&&d.response.result.items)||[];
   const show=(r,jump=true)=>{if(PIN){map.removeLayer(PIN);PIN=null}if(r.ty==='p')PIN=L.marker([r.y,r.x],{zIndexOffset:2500,title:r.t,icon:L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,24],html:'<div class="tpin"></div>'})}).on('click',()=>openPop(r,false)).addTo(map);
@@ -550,7 +545,7 @@ const goHash=()=>{if(location.hash.startsWith('#course=')){openShared(location.h
     }catch(err){box.innerHTML=`<button type="button" disabled>${esc(err.message)}</button>`;return}
     H=H.slice(0,12);
     box.innerHTML=H.length?H.map((r,i)=>`<button type="button" data-i="${i}">${r.ty==='m'?'🏮 ':''}${esc(r.t)}${r.cat?` <span style="color:#666;font-size:12px">${esc(r.cat)}</span>`:''}<small>${r.ty==='m'?'전통시장 · ':''}${esc(r.a||r.o||'')}</small></button>`).join('')
-      :`<button type="button" disabled>${KEY?'찾는 곳이 없어요. 시·군과 동·리를 함께 넣어 보세요':'지번·장소 찾기는 브이월드 키가 있어야 해요'}</button>`};
+      :`<button type="button" disabled>${KEY&&!VWS.ok('api')?'지금 브이월드에서 답이 없어 찾지 못했어요. 돌아온 뒤에 다시 찾아 주세요':KEY?'찾는 곳이 없어요. 시·군과 동·리를 함께 넣어 보세요':'지번·장소 찾기는 브이월드 키가 있어야 해요'}</button>`};
   box.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;box.hidden=true;show(H[+b.dataset.i])};
   document.addEventListener('click',e=>{if(!e.target.closest('#tHits,#tForm'))box.hidden=true});
   L.DomEvent.disableClickPropagation($('tForm'));L.DomEvent.disableClickPropagation(box);L.DomEvent.disableScrollPropagation(box);
