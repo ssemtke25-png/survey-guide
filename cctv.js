@@ -33,7 +33,7 @@
     const icon = L.divIcon({ className: 'cctvi', html: '<span>📹</span>', iconSize: [26, 26], iconAnchor: [13, 13] });
     if (!document.getElementById('cctvcss')) { const st = document.createElement('style'); st.id = 'cctvcss';
       st.textContent = '.cctvi span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#1b2340;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5);font-size:13px}'
-        + '.cctvpop video{width:300px;max-width:72vw;aspect-ratio:4/3;background:#000;border-radius:6px;display:block}.cctvpop b{display:block;margin-bottom:4px}.cctvpop small{color:#666;display:block;margin-top:4px}';
+        + '.cctvpop video{width:300px;max-width:72vw;aspect-ratio:4/3;background:#000;border-radius:6px;display:block}@media(max-height:520px){.cctvpop video{width:210px}.cctvpop .leaflet-popup-content{margin:8px 24px 8px 10px}}.cctvpop b{display:block;margin-bottom:4px}.cctvpop small{color:#666;display:block;margin-top:4px}';
       document.head.appendChild(st) }
     async function load() {
       if (!on || busy) return; const my = ++seq, z = map.getZoom();
@@ -48,7 +48,7 @@
     }
     // 눈·비 안내 칸이 떠 있으면 그만큼 비켜서 (넓은 화면은 왼쪽, 폰은 아래)
     function pad() { const m = map.getContainer().getBoundingClientRect(), e = document.querySelector('.snowp'), q = e && e.getBoundingClientRect();
-      return !q ? [[20, 90], [20, 20]] : q.width < m.width * .6 ? [[q.right - m.left + 20, 90], [20, 20]] : [[10, 115], [10, Math.max(20, m.bottom - q.top + 10)]] }
+      return !q || !q.width ? m.height < 480 ? [[8, 46], [8, 4]] : [[20, 90], [20, 20]] : q.width < m.width * .6 ? [[q.right - m.left + 20, 90], [20, 20]] : [[10, 115], [10, Math.max(20, m.bottom - q.top + 10)]] }
     async function play(r) {
       const mini = x => { const e = document.querySelector('.snowp'); if (e) { e.classList.toggle('mini', x); if (x) e.scrollTop = 0 } }; mini(true);   // 폰은 영상을 보는 동안 눈·비 칸을 줄임
       const id = 'cv' + Math.random().toString(36).slice(2, 8);

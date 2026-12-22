@@ -55,6 +55,7 @@
       + '.snowp .cc{width:100%;border:0;border-radius:8px;background:#17203a;color:#fff;font:700 14px inherit;font-family:inherit;padding:10px;cursor:pointer;margin-top:8px}.snowp svg.h{width:100%;display:block}.snowp svg.h text{font-size:11px;fill:#5b6580}'
       + '.snowp .lg{display:flex;font-size:11px;color:#fff;margin:2px 0 6px;font-weight:700}.snowp .lg i{flex:1;font-style:normal;text-align:center;padding:2px 0}'
       + '@media (max-width:860px) and (orientation:portrait){.snowp,.snowp.dt{bottom:calc(178px + env(safe-area-inset-bottom));max-height:44%;width:calc(100% - 24px)}.snowp.mini{max-height:128px;overflow:hidden}}'
+      + '@media (max-height:520px) and (orientation:landscape){.snowp,.snowp.dt{left:8px;bottom:8px;width:226px;max-height:calc(100% - 66px);padding:8px 10px}.snowp.dt{width:250px}.snowp .bt{width:calc(100% + 20px);margin:-8px -10px 8px;top:-8px;padding:8px 10px}.snowp .sg{margin:5px 0}.snowp .sg button{padding:5px 2px;font-size:12px}.snowp .sg span{font-size:11.5px;padding-right:5px}.snowp h3{font-size:14px;gap:5px;white-space:nowrap}.snowp h3 small{font-size:10.5px;overflow:hidden;text-overflow:ellipsis}.snowp h3 button{font-size:15px;padding:2px}.snowp .bg{font-size:24px}.snowp.mini{display:none}.wxon .tip{display:none!important}}'   // 눕힌 폰 : 칸을 좁게, 영상 볼 때는 잠깐 숨김
       + '@media (min-width:861px),(orientation:landscape){.wxon .tip{left:396px!important;max-width:calc(100% - 640px)}}'   // 안내 글이 눈·비 칸 뒤에 숨지 않게
       + '@media (prefers-reduced-motion:reduce){.wxi.S .c svg{animation:none}}';
     document.head.appendChild(st);
@@ -176,8 +177,8 @@
       panel.querySelectorAll('li').forEach(li => li.onclick = () => { const s = cur().list.find(x => x.stn === li.dataset.s); if (s) { map.setView([s.lat, s.lon], Math.max(map.getZoom(), 11)); open(s.stn) } });
     }
     function fly() {
-      const wide = map.getContainer().clientWidth > 700;   // 넓은 화면은 왼쪽 아래 안내 칸만큼 비켜서
-      map.flyToBounds(reg === 'all' ? KR : GB, { duration: .8, paddingTopLeft: wide ? [300, 10] : [10, 10], paddingBottomRight: wide ? [10, 10] : [10, 370] });
+      const c = map.getContainer(), low = c.clientHeight < 480, wide = low || c.clientWidth > 700;   // 넓은 화면은 왼쪽 안내 칸만큼, 세운 폰은 아래만큼 비켜서 · 눕힌 폰(low)은 낮아서 왼쪽으로
+      map.flyToBounds(reg === 'all' ? KR : GB, { duration: .8, paddingTopLeft: low ? [Math.min(240, c.clientWidth * .5), 8] : wide ? [300, 10] : [10, 10], paddingBottomRight: wide ? [10, 10] : [10, 370] });
     }
     function region(r) {   // 경북 ↔ 전국
       if (r === reg) return; reg = r; part = { S: false, R: false }; tried = false; D = RN = H = AH = null; sel = null; window.__wxAt = null; sgg = null;
