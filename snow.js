@@ -54,7 +54,8 @@
       + '.snowp dl{display:grid;grid-template-columns:1fr auto;margin:6px 0 10px}.snowp dt,.snowp dd{margin:0;padding:6px 0;border-top:1px solid #eef0f4}.snowp dt{color:#5b6580}.snowp dd{font-weight:700;text-align:right}'
       + '.snowp .cc{width:100%;border:0;border-radius:8px;background:#17203a;color:#fff;font:700 14px inherit;font-family:inherit;padding:10px;cursor:pointer;margin-top:8px}.snowp svg.h{width:100%;display:block}.snowp svg.h text{font-size:11px;fill:#5b6580}'
       + '.snowp .lg{display:flex;font-size:11px;color:#fff;margin:2px 0 6px;font-weight:700}.snowp .lg i{flex:1;font-style:normal;text-align:center;padding:2px 0}'
-      + '@media (max-width:860px) and (orientation:portrait){.snowp,.snowp.dt{bottom:calc(178px + env(safe-area-inset-bottom));max-height:44%;width:calc(100% - 24px)}}'
+      + '@media (max-width:860px) and (orientation:portrait){.snowp,.snowp.dt{bottom:calc(178px + env(safe-area-inset-bottom));max-height:44%;width:calc(100% - 24px)}.snowp.mini{max-height:128px;overflow:hidden}}'
+      + '@media (min-width:861px),(orientation:landscape){.wxon .tip{left:396px!important;max-width:calc(100% - 640px)}}'   // 안내 글이 눈·비 칸 뒤에 숨지 않게
       + '@media (prefers-reduced-motion:reduce){.wxi.S .c svg{animation:none}}';
     document.head.appendChild(st);
   }
@@ -71,7 +72,7 @@
     const lv = x => STEP.filter(t => x >= t).length;
     const FLK = z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5M3 10.3l3.4-.9-.9-3.4M21 13.7l-3.4.9.9 3.4M21 10.3l-3.4-.9.9-3.4M3 13.7l3.4.9-.9 3.4"/></svg>`;
     const DRP = z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.5S5 11 5 15.5a7 7 0 0 0 14 0C19 11 12 2.5 12 2.5z"/></svg>`;
-    let sel = null, H = null, AH = null, reg = 'gb', geo = null;
+    let sel = null, cvt = '', H = null, AH = null, reg = 'gb', geo = null;
     let part = { S: false, R: false };   // 전국 자료가 아직 없으면 경북 것이라도 대신 보여 줌
     const sfx = () => reg === 'all' && !part.S ? '_all' : '', RNM = () => reg === 'all' && !part[MODE[mode][2]] ? '전국' : '경북';
     function draw() {
@@ -98,7 +99,7 @@
     map.on('zoomend', () => { if (on) draw() });
     function open(stn) {   // 지점 상세
       sel = stn; const s = [D, RN].map(X => X && X.list.find(q => q.stn === stn)).find(Boolean); if (!s) { sel = null; return }
-      window.__wxAt = [s.lat, s.lon]; draw(); if (panel) panel.scrollTop = 0;
+      window.__wxAt = [s.lat, s.lon]; cvt = ''; if (window.CCTV && CCTV.warm) CCTV.warm(window.__wxAt); draw(); if (panel) panel.scrollTop = 0;
       window.__T && __T('눈·비 지점', { 지점: s.name });
       const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
       const rq = reg; if (!H) Promise.all([g('data/wx/snow_hist' + sfx() + '.json'), g('data/wx/aws_hist' + sfx() + '.json')]).then(([a, b]) => { if (rq !== reg) return; H = hx(a); AH = b; if (on && sel) side() });
@@ -118,7 +119,7 @@
       panel.classList.add('dt');
       panel.innerHTML = `<button type="button" class="bt">← 실시간 눈·비 (${RNM()} 전체)</button><h3>${s.name} <small>${sgOf(s)}${s.ht != null ? ' · 해발 ' + Math.round(s.ht) + 'm' : ''}</small><button type="button" aria-label="상세 닫기">✕</button></h3>`
         + `<div class="bg">${a && a.sd != null ? f1(a.sd) : '-'}<small>cm 쌓여 있음</small></div><div class="mt">${a ? ymd(D.tm) + ' 관측' : ''}${I.rank ? ` · ${RNM()} ${I.nob}곳 중 ${I.rank}번째로 많음` : ''}</div>`
-        + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html${reg === 'all' && !part.S ? '?r=all' : ''}#${s.stn}">🖨 보고서 출력</a>${cct ? '<button type="button" class="cc cv">가까운 CCTV</button>' : ''}</div>`
+        + `<div class="bs"${cct ? '' : ' style="grid-template-columns:1fr"'}><a class="cc rp" target="_blank" rel="noopener" href="wx_report.html${reg === 'all' && !part.S ? '?r=all' : ''}#${s.stn}">🖨 보고서 출력</a>${cct ? `<button type="button" class="cc cv">${cvt === '…' ? 'CCTV 찾는 중…' : '가까운 CCTV'}</button>` : ''}</div><div class="mt cvm">${cvt && cvt !== '…' ? '📹 ' + cvt.replace(/</g, '&lt;') : ''}</div>`
         + (a ? '<h4>눈</h4><dl>' + row('최근 3시간 새 눈', c(a.sd3, 'cm')) + row('24시간 새 눈', c(a.sd24, 'cm')) + row('오늘 새 눈', c(a.sdday, 'cm')) + row('쌓인 눈 변화 · 1시간 전보다', dl(I.d1)) + row('3시간 전보다', dl(I.d3)) + row('24시간 전보다', dl(I.d24)) + row(I.span > 1 ? `최근 ${I.span}시간 가장 많이 쌓인 때` : '가장 많이 쌓인 때', I.span > 1 ? (I.max ? `${I.max.t} · ${f1(I.max.v)}cm` : '쌓인 눈 없음') : dl(null)) + '</dl>' : '')
         + graph(sel)
         + (r ? '<h4>비</h4><dl>' + row('지금', r.re === 1 ? '내리는 중' : '안 내림') + row('15분', c(r.r15, 'mm')) + row('1시간', c(r.r60, 'mm')) + row('12시간', c(r.r12, 'mm')) + row('오늘', c(r.rday, 'mm')) + '</dl>'
@@ -129,7 +130,10 @@
         + `<div class="nt">기상청 API허브 적설관측 ${a ? ymd(D.tm) : ''}${r ? ' · AWS ' + ymd(RN.tm) : ''} · 관측소 자리의 값이라 주변 도로·마을과 다를 수 있어요</div>`;
       panel.querySelector('h3 button').onclick = shut; panel.querySelector('.bt').onclick = () => { shut(); fly() };
       panel.querySelectorAll('tr[data-s]').forEach(t => t.onclick = () => { const q = D.list.find(x => x.stn === t.dataset.s); if (q) { map.panTo([q.lat, q.lon]); open(q.stn) } });
-      const cc = panel.querySelector('.cv'); if (cc) cc.onclick = () => { if (cb.getAttribute('aria-pressed') === 'true') cb.click(); cb.click() };
+      const cc = panel.querySelector('.cv'); if (cc) cc.onclick = async () => {
+        if (cvt === '…') return; if (!(window.CCTV && CCTV.go)) { cb.click(); return }
+        const me = sel, say = t => { cvt = t; if (on && sel === me) side() }; say('…'); const r = await CCTV.go().catch(() => null); if (sel === me) say(r ? r.t : '');
+      };
     }
     // 지금 비·눈이 감지된 지점(AWS 강수감지 RE=1) 위에 내리는 모양 : 24시간 새 눈이 있거나 기온 1℃ 이하면 눈, 아니면 비 (모양은 짐작)
     function falling() {
@@ -203,12 +207,12 @@
     function toggle(x) {
       on = x == null ? !on : x; btn.setAttribute('aria-pressed', on);
       if (on) {
-        back = { c: map.getCenter(), z: map.getZoom() }; dim(true); layer.addTo(map);
+        back = { c: map.getCenter(), z: map.getZoom() }; dim(true); layer.addTo(map); document.body.classList.add('wxon');
         if (reg !== 'gb') { reg = 'gb'; part = { S: false, R: false }; D = RN = H = AH = null; sgg = null }   // 켤 때는 늘 경북부터
         fly(); side(); outline(); load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 5 * 60 * 1000);
         window.__T && __T('실시간 눈·비 켬', {});
       } else {
-        sel = null; window.__wxAt = null; clearInterval(timer); layer.clearLayers(); map.removeLayer(layer); dim(false);
+        sel = null; window.__wxAt = null; clearInterval(timer); layer.clearLayers(); map.removeLayer(layer); dim(false); document.body.classList.remove('wxon');
         if (panel) { panel.remove(); panel = null }
         if (back) map.flyTo(back.c, back.z, { duration: .6 });
       }
