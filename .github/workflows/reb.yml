@@ -2,7 +2,7 @@ name: 부동산원 통계
 on:
   workflow_dispatch:
   schedule:
-    - cron: '41 2 20 * *'   # 매달 20일 오전 11시 41분 (지가변동률은 보통 다음 달 중순 공표)
+    - cron: '41 2 27 * *'   # 매달 27일 오전 11시 41분 (지가변동률은 다음 달 25일경 공표)
 permissions:
   contents: write
 concurrency:
