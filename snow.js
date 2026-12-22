@@ -63,7 +63,7 @@
     if (!btn || !window.L) return;
     css();
     const MODE = { sd: ['지금 쌓인 눈', 'cm', 'S'], sd24: ['24시간 새로 온 눈', 'cm', 'S'], r60: ['1시간 비', 'mm', 'R'], rday: ['오늘 내린 비', 'mm', 'R'] };
-    const layer = L.layerGroup(); let on = false, D = null, RN = null, mode = 'sd', timer = 0, back = null, panel = null, sgg = null;
+    const layer = L.layerGroup(); let on = false, D = null, RN = null, tried = false, mode = 'sd', timer = 0, back = null, panel = null, sgg = null;
     const tiles = () => map.getPane('tilePane');
     function dim(x) { const p = tiles(); if (p) p.style.filter = x ? 'grayscale(1) brightness(1.06) contrast(.8)' : '' }
     // 양에 따라 다섯 색 (눈 cm · 비 mm : 1 미만 / 1~5 / 5~10 / 10~20 / 20 이상)
@@ -74,8 +74,7 @@
     let sel = null, H = null, AH = null, reg = 'gb', geo = null;
     const sfx = () => reg === 'all' ? '_all' : '', RNM = () => reg === 'all' ? '전국' : '경북';
     function draw() {
-      layer.clearLayers(); const X = cur(); if (!X) { side(); return }
-      if (sgg) sgg.addTo(layer);
+      layer.clearLayers(); const X = cur(); if (sgg) sgg.addTo(layer); if (!X) { side(); return }
       const u = MODE[mode][1], K = MODE[mode][2], v = s => s[mode] || 0, far = map.getZoom() <= 8, put = [], dots = new Set();
       X.list.filter(s => s.lat != null && s.lon != null).sort((a, b) => (b.stn === sel) - (a.stn === sel) || v(b) - v(a)).forEach((s, k) => {
         const x = v(s), p = map.latLngToLayerPoint([s.lat, s.lon]); let ic;
@@ -147,7 +146,7 @@
       panel.classList.remove('dt');
       const X = cur(), u = MODE[mode][1], S = MODE[mode][2] === 'S', v = s => s[mode] || 0, have = X ? X.list.filter(s => v(s) > 0).sort((a, b) => v(b) - v(a)) : [];
       const LB = { sd: '지금 쌓인 눈', sd24: '24시간 새 눈', r60: '1시간', rday: '오늘' }, b = m => `<button type="button" data-m="${m}" aria-pressed="${mode === m}">${LB[m]}</button>`;
-      let h = `<h3>실시간 눈·비 <small>${X ? ymd(X.tm) + ' 관측' : '불러오는 중…'}</small><button type="button" aria-label="끄기">✕</button></h3>`
+      let h = `<h3>실시간 눈·비 <small>${X ? ymd(X.tm) + ' 관측' : tried ? '자료 없음' : '불러오는 중…'}</small><button type="button" aria-label="끄기">✕</button></h3>`
         + `<div class="sg rg"><span>지역</span><button type="button" data-r="gb" aria-pressed="${reg === 'gb'}">경북</button><button type="button" data-r="all" aria-pressed="${reg === 'all'}">전국</button></div>`
         + `<div class="sg"><span>눈</span>${b('sd')}${b('sd24')}<span>비</span>${b('r60')}${b('rday')}</div>`;
       if (X) {
@@ -159,7 +158,7 @@
           : '<div class="mt" style="color:#d7262b;font-weight:700">관측값이 비어 있어요 (0이라는 뜻이 아니에요)</div>';
         const K = MODE[mode][2]; h += '<div class="lg">' + ['1 미만', '1~5', '5~10', '10~20', '20 이상'].map((t, i) => `<i style="background:${COL[K][i]}">${t}</i>`).join('') + '</div>';
         if (RN) { const re = RN.list.filter(s => s.re === 1).length; h += `<div class="mt">지금 비·눈이 내리는 곳 ${re}곳 (최근 15분 강수 기준${re ? ' · 눈인지 비인지는 기온으로 짐작' : ''})</div>` }
-      } else if (D || RN) h += `<div class="mt">${S ? '눈' : '비'} 자료를 아직 받지 못했어요</div>`;
+      } else if (tried) h += `<div class="mt" style="color:#d7262b;font-weight:700">${RNM()} ${S ? '눈' : '비'} 자료를 아직 받지 못했어요. 조금 뒤에 다시 눌러 주세요.</div>`;
       h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html' + (reg === 'all' ? '?r=all' : '') + '">🖨 ' + RNM() + ' 눈·비 보고서 출력</a>' + (reg === 'all' ? '' : '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a>') + '<div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
       panel.innerHTML = h;
       panel.querySelector('h3 button').onclick = () => toggle(false);
@@ -172,7 +171,7 @@
       map.flyToBounds(reg === 'all' ? KR : GB, { duration: .8, paddingTopLeft: wide ? [300, 10] : [10, 10], paddingBottomRight: wide ? [10, 10] : [10, 370] });
     }
     function region(r) {   // 경북 ↔ 전국
-      if (r === reg) return; reg = r; D = RN = H = AH = null; sel = null; window.__wxAt = null; sgg = null;
+      if (r === reg) return; reg = r; tried = false; D = RN = H = AH = null; sel = null; window.__wxAt = null; sgg = null;
       draw(); fly(); outline(); load(); window.__T && __T('눈·비 지역', { 지역: RNM() });
     }
     async function load() {
@@ -181,7 +180,7 @@
         const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
         const [a, b] = await Promise.all([g('data/wx/snow' + sfx() + '.json'), g('data/wx/rain' + sfx() + '.json')]);
         if (rq !== reg) return;   // 받는 사이 지역을 바꿨으면 버림
-        if (a) D = a; if (b) RN = b; H = null;
+        if (a) D = a; if (b) RN = b; H = null; tried = true;
       } catch (e) { /* 아래에서 안내 */ }
       if (!D && !RN) opt.tip && opt.tip(RNM() + ' 눈·비 자료를 아직 받지 못했어요');
       if (on) sel ? open(sel) : draw();
