@@ -108,6 +108,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
 </main>
 <script src="config.js"></script>
 <script src="mascot.js"></script>
+<script src="near.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (async()=>{
@@ -151,7 +152,7 @@ async function run(la,lo){S.at=[la,lo];LNK.clearLayers();if(window.MASCOT&&MASCO
   const [st0,bu,pk,kd,ev,wc]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('p',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('k',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('e',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('w',k))).then(a=>a.flat())]);
   const st=st0.concat(pk,kd,ev,wc);   // 공중화장실(w 칸) [이름, 'wc', 경도, 위도, 전화, '공중화장실 · 개방 24시간 · 남 대2·소3 / 여 대3 · 장애인용 …']
     // 전기차 충전소(e 칸)도 같은 모양 [이름, 'ev', 경도, 위도, 전화, '급속 2 · 완속 4 · 24시간 · 주차 무료']   // 어린이집(k 칸)도 같은 모양 [이름, 'kid', 경도, 위도, 전화, 설명]   // 공영주차장(p 칸)은 생활 시설과 같은 모양 [이름, 'park', 경도, 위도, 전화, 설명]
-  SUB=SUB||await get('data/life/subway.json')||[];POST=[];   /* 우체국 : 좌표 자료를 공식 도로명주소 위치정보로 다시 만들 때까지 쉬어요 */SCH=SCH||((await get('data/life/school.json'))||{}).rows||[];POI=POI||((await get('data/life/poi.json'))||{}).rows||[];S.zone=await zoneAt(la,lo);POP=POP||await get('data/life/pop.json');
+  SUB=SUB||await get('data/life/subway.json')||[];POST=[];   /* 우체국 : 좌표 자료를 공식 도로명주소 위치정보로 다시 만들 때까지 쉬어요 */SCH=(window.NEAR&&await NEAR.around('s',la,lo,16))||((await get('data/life/school.json'))||{}).rows||[];POI=POI||((await get('data/life/poi.json'))||{}).rows||[];S.zone=await zoneAt(la,lo);POP=POP||await get('data/life/pop.json');
   const res={};KD.forEach(k=>res[k[0]]=[]);
   // 같은 이름이 30m 안에 겹치면 하나로 (자료에 중복 등록된 가게)
   const sd=new Set();for(const r of st){const d=dist(la,lo,r[3],r[2]);if(d>S.r||!res[r[1]])continue;const k=r[1]+r[0]+Math.round(r[2]*3000)+'_'+Math.round(r[3]*3000);if(sd.has(k))continue;sd.add(k);res[r[1]].push({n:r[0],x:r[2],y:r[3],d,t:r[4]||'',s:r[5]||''})}

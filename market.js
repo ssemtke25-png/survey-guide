@@ -1,4 +1,4 @@
-// 전통시장 : 소상공인시장진흥공단 「전국전통시장표준데이터」 → data/market.json (한 번만 받아 둠)
+// 전통시장 : 소상공인시장진흥공단 「전국전통시장표준데이터」 → data/market.json · 가까운 곳은 동네 칸만 받음(near.js), 이름 찾기·넓은 지도는 전국 파일
 //   장날 : 시장개설주기 "2일+7일" → 날짜 끝자리가 2·7인 날 (31일은 시장마다 달라 장날로 치지 않음)
 //   MARKET.all() · MARKET.near(위도, 경도, km, 개수) · MARKET.state(시장) · MARKET.popup(시장) · MARKET.layer(지도, 버튼, {켜둠})
 (function () {
@@ -7,9 +7,12 @@
   function all() {
     return P || (P = fetch('data/market.json').then(r => r.ok ? r.json() : null).then(d => {
       if (!d) return []; META = { d: d.d, src: d.src };
-      return d.m.map((m, i) => ({ id: 'mk' + i, n: m[0], ty: m[1], y: m[2], x: m[3], cyc: m[4], st: m[5], it: m[6], gift: m[7], hp: m[8], wc: m[9], pk: m[10], tel: m[11], a: m[12] }));
+      return d.m.map(row);
     }).catch(() => []));
   }
+  const row = (m, i) => ({ id: 'mk' + (m.length > 13 ? m[13] : i), n: m[0], ty: m[1], y: m[2], x: m[3], cyc: m[4], st: m[5], it: m[6], gift: m[7], hp: m[8], wc: m[9], pk: m[10], tel: m[11], a: m[12] });
+  // 동네 칸에서 받은 줄 → 시장 목록 (전국 파일을 이미 받았거나 칸을 못 받으면 전국 목록)
+  const part = async f => { const R = !P && window.NEAR ? await f().catch(() => null) : null; if (!R) return all(); if (!META.src) META = Object.assign({}, NEAR.info); return R.map(row) };
   const WD = '일월화수목금토';
   const isDay = (cyc, t) => t.getDate() !== 31 && cyc.includes(String(t.getDate() % 10));
   // 오늘 장날인지, 다음 장은 언제인지
@@ -32,7 +35,7 @@
   }
   function near(la, lo, km, n) {
     const R = 6371, rad = Math.PI / 180;
-    return all().then(A => A.map(m => { const dy = (m.y - la) * rad, dx = (m.x - lo) * rad * Math.cos(la * rad); return Object.assign({ d: R * Math.hypot(dx, dy) }, m) })
+    return part(() => NEAR.around('m', la, lo, km)).then(A => A.map(m => { const dy = (m.y - la) * rad, dx = (m.x - lo) * rad * Math.cos(la * rad); return Object.assign({ d: R * Math.hypot(dx, dy) }, m) })
       .filter(m => m.d <= km).sort((a, b) => a.d - b.d).slice(0, n || 3));
   }
   function popup(m) {
@@ -70,8 +73,8 @@
     async function draw() {
       if (!on) return; const my = ++seq, z = map.getZoom();
       if (z < 9) { lg.clearLayers(); for (const k in MK) delete MK[k]; opt.tip && opt.tip('전통시장은 지도를 조금 더 확대하면 보여요'); return }
-      const A = await all(); if (my !== seq || !on) return;
-      const b = map.getBounds().pad(.3), name = z >= 13, seen = new Set(), want = new Map();
+      const b = map.getBounds().pad(.3), A = await (z >= 11 ? part(() => NEAR.box('m', b.getSouth(), b.getWest(), b.getNorth(), b.getEast())) : all()); if (my !== seq || !on) return;
+      const name = z >= 13, seen = new Set(), want = new Map();
       const pr = m => (state(m).today && m.cyc ? 1e6 : 0) + m.st;
       for (const m of A.filter(m => b.contains([m.y, m.x])).sort((a, c) => pr(c) - pr(a))) {
         const p = map.project([m.y, m.x], z), k = Math.round(p.x / 34) + '_' + Math.round(p.y / 34);
