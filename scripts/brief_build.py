@@ -991,7 +991,10 @@ def dash(ym, L, A, R, W, path):
 
 def main():
     lt = json.load(open(D('brief', 'land_tx.json'), encoding='utf-8'))['rows']
-    ym = sys.argv[1] if len(sys.argv) > 1 else max(r['m'] for r in lt if r['r'].split('>')[-1] == '경북' and r['v'] not in (None, ''))
+    # 기준 달 : 토지 거래(다음 달 25일경 공표)와 주택 거래(다음 달 말일경 공표)가 둘 다 나온 가장 최근 달 → 주택이 빈 채로 새 호가 만들어지지 않게
+    last = lambda rows: max(r['m'] for r in rows if r['r'].split('>')[-1] == '경북' and r['v'] not in (None, ''))
+    ym = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else min(last(lt), last(json.load(open(D('brief', 'house_tx.json'), encoding='utf-8'))['rows']))
+    print('기준 달 :', ym)
     global TXD; TXD = txd(ym)
     NOTE.append(f'실거래(아파트 매매·전월세)는 {TXD}까지 신고된 자료 (신고 기한 30일, 늦게 신고된 건은 다음 호의 전월 수치에 반영)')
     L, A, R, W = None, apt(ym), rone(ym), rent(ym)   # L(지가변동률)은 뺌
