@@ -291,6 +291,7 @@ h2.sub2{font-size:14.5px;margin:6px 0 8px;color:var(--mut)}
       <button class="fab alt ov" id="bJibun" type="button" aria-pressed="false">지번</button>
       <button class="fab alt ov" id="bMkt" type="button" aria-pressed="false">전통시장</button>
       <button class="fab alt ov" id="bCctv" type="button" aria-pressed="false">CCTV</button>
+      <button class="fab alt ov" id="bSnow" type="button" aria-pressed="false">눈·비</button>
       <button class="fab alt ov" id="bMeas" type="button" aria-pressed="false">재기</button>
       <button class="fab alt ov" id="bTransit" type="button" aria-pressed="false">대중교통</button>
       <button class="fab alt" id="bLayer" type="button" hidden style="display:none">위성</button>
@@ -1553,7 +1554,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='265';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='266';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1618,11 +1619,13 @@ document.addEventListener('click',e=>{const T=window.__T;if(!T)return;const t=e.
 </script>
 <script src="weather.js"></script>
 <script src="cctv.js"></script>
+<script src="snow.js"></script>
 <script src="market.js"></script>
 <script src="school.js"></script>
 <script src="dokdo.js"></script>
 <script src="reb.js"></script>
 <script>if(window.DOKDO&&window.__map)DOKDO.layer(window.__map)</script>
+<script>if(window.SNOWMAP&&window.__map)SNOWMAP.attach(window.__map,document.getElementById('bSnow'),{tip:t=>{try{tip(t)}catch(e){}}})</script>
 <script>if(window.CCTV&&window.__map)CCTV.attach(window.__map,document.getElementById('bCctv'),{tip:t=>{try{tip(t)}catch(e){}},at:()=>{try{return S.parcel&&S.parcel.center||null}catch(e){return null}}})</script>
 <script>
 // 자료 점검 결과 (하루 두 번 · scripts/verify.py) : 기준필지를 공식 자료와 맞춰 본 결과를 한 줄로
