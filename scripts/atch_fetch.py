@@ -10,6 +10,7 @@
 #          * 이미 적힌 단지는 다시 묻지 않음 (새로 생긴 단지만 더 받음) → 전국 3만 6천 곳은 나흘쯤에 끝
 #          * 지번 목록만 저장 (필지 모양은 사이트가 그때그때 브이월드에 물음)
 import os, sys, json, time, re, glob, urllib.request, urllib.parse, urllib.error
+import apt_home  # noqa: F401  (실거래 자료는 저장소 「apt」에서 모음 · 옛 자리에서는 바로 끝냄)
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
 BUDGET = int(os.environ.get('ATCH_BUDGET', '9000'))

@@ -34,6 +34,8 @@ def push():
 
 def main():
     if not os.environ.get('KMA_HUB_KEY', '').strip(): sys.exit('KMA_HUB_KEY 비밀값이 없어요 (이 저장소의 Settings → Secrets and variables → Actions 에 넣어 주세요)')
+    if os.environ.get('GH_TOKEN') and not os.environ.get('WX_REMOTE'):   # 60일 동안 조용한 저장소는 예약 실행이 꺼져서, 돌 때마다 '켜 둠'으로 다시 표시
+        subprocess.run(['gh', 'workflow', 'enable', 'run.yml', '-R', os.environ['GITHUB_REPOSITORY']], capture_output=True)
     t0 = time.time(); last = ''; n = up = 0
     while True:
         t1 = time.time(); n += 1; print(f'── {n}번째 · {now():%m-%d %H:%M}', flush=True)

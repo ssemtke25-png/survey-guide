@@ -6,9 +6,10 @@
 #
 # 결과
 #   data/apt/{시군구5}/{읍면동5}.json   ← 사이트는 누른 땅의 읍면동 파일 하나만 받음 (작고 빠름)
-#   data/apt/index.json                 ← 시군구별 건수 (나중에 대시보드용)
+#   data/apt/index.json                 ← 시군구별 건수(count)·마지막으로 확인한 날(at)
 #   data/apt/_progress.json             ← 이어 받기 목록 (다 끝나면 지워짐)
 import os, sys, json, time, datetime, glob, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+import apt_home  # noqa: F401  (실거래 자료는 저장소 「apt」에서 모음 · 옛 자리에서는 바로 끝냄)
 import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 KEY = os.environ.get('DATA_GO_KR_KEY', '').strip()
@@ -180,33 +181,41 @@ def codes():
     json.dump({'checked': datetime.date.today().isoformat(), 'added': found, 'codes': out}, open(CODES, 'w', encoding='utf-8'), ensure_ascii=False)
     return out
 
+fresh = {}   # 이번에 새로 확인한 시군구 → 날짜
+
 def save_sgg(sgg, new_rows, yms):
     # 읍면동별 파일로 나눠 저장. 이번에 받은 달은 갈아 끼우고, KEEP 개월보다 오래된 건 버림
     keep = set(months(KEEP)); d = os.path.join(OUT, sgg); os.makedirs(d, exist_ok=True)
-    old = []
+    old, had = [], {}
     for f in glob.glob(os.path.join(d, '*.json')):
-        old += json.load(open(f, encoding='utf-8')).get('rows', []); os.remove(f)
+        rs = json.load(open(f, encoding='utf-8')).get('rows', []); old += rs; had[os.path.basename(f)[:-5]] = rs
     legacy = os.path.join(OUT, f'{sgg}.json')   # 예전 경북용 한 파일짜리
     if os.path.exists(legacy):
         old += json.load(open(legacy, encoding='utf-8')).get('rows', []); os.remove(legacy)
     rows = [r for r in old if r['ym'] in keep and r['ym'] not in yms] + new_rows
     by = {}
     for r in rows: by.setdefault(r['umdCd'] or '00000', []).append(r)
-    today = datetime.date.today().isoformat()
+    today = datetime.date.today().isoformat(); fresh[sgg] = today
+    same = lambda a, b: len(a) == len(b) and sorted(json.dumps(r, sort_keys=True) for r in a) == sorted(json.dumps(r, sort_keys=True) for r in b)
+    for umd in had:
+        if umd not in by: os.remove(os.path.join(d, f'{umd}.json'))
     for umd, rs in by.items():
+        if umd in had and same(had[umd], rs): continue   # 거래가 그대로면 파일도 그대로 (언제 확인했는지는 index.json 의 at 에)
         rs.sort(key=lambda r: r['d'], reverse=True)
         json.dump({'sgg': sgg, 'umd': umd, 'updated': today, 'rows': rs},
                   open(os.path.join(d, f'{umd}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     return len(rows)
 
 def write_index():
-    cnt = {}
+    p = os.path.join(OUT, 'index.json'); cnt = {}
+    at = json.load(open(p, encoding='utf-8')).get('at', {}) if os.path.exists(p) else {}
     for d in sorted(glob.glob(os.path.join(OUT, '[0-9]' * 5))):
         n = 0
         for f in glob.glob(os.path.join(d, '*.json')): n += len(json.load(open(f, encoding='utf-8')).get('rows', []))
         cnt[os.path.basename(d)] = n
-    json.dump({'updated': datetime.date.today().isoformat(), 'count': cnt},
-              open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    at.update(fresh)   # 시군구마다 마지막으로 확인한 날 (화면의 'O일 기준')
+    json.dump({'updated': datetime.date.today().isoformat(), 'count': cnt, 'at': {k: at[k] for k in cnt if k in at}},
+              open(p, 'w', encoding='utf-8'), ensure_ascii=False)
     return cnt
 
 def write_summary():

@@ -6,6 +6,7 @@
 # 결과   : data/apt/kapt/{시군구}.json  rows = [단지코드, 단지명, 읍면동코드, 지번, 세대수, 동수, 사용승인일, 주차지상, 주차지하, 난방, 승강기, CCTV, 분양형태]
 #          data/apt/kapt/_all.json      전체 (이어 받기용)
 import os, re, sys, json, time, datetime, urllib.request, urllib.error, urllib.parse, xml.etree.ElementTree as ET
+import apt_home  # noqa: F401  (실거래 자료는 저장소 「apt」에서 모음 · 옛 자리에서는 바로 끝냄)
 import kr_relay  # noqa: F401  (해외 서버에서 정부 사이트를 받을 때 서울 중계소를 거침)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
@@ -152,8 +153,10 @@ def main():
     for f in os.listdir(OUT):
         if re.fullmatch(r'\d{5}\.json', f) and f[:5] not in by: os.remove(os.path.join(OUT, f))
     for sgg, rows in by.items():
+        p = os.path.join(OUT, f'{sgg}.json')
+        if os.path.exists(p) and json.load(open(p, encoding='utf-8')).get('rows') == rows: continue   # 그대로면 다시 쓰지 않음
         json.dump({'updated': today.isoformat(), 'src': '국토교통부 공동주택 기본·상세 정보(K-apt)', 'rows': rows},
-                  open(os.path.join(OUT, f'{sgg}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+                  open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     got = sum(1 for v in A['apt'].values() if v.get('got'))
     print(f'저장 : 단지 {got:,} / {len(A["apt"]):,}곳 정보 · 시군구 파일 {len(by)}개 · 호출 {calls}')
 

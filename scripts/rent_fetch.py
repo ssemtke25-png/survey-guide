@@ -10,6 +10,7 @@
 #        data/apt/rent/_progress.json  ← 이어 받기 목록 (다 끝나면 지워짐)
 # 보관 : RENT_KEEP 개월 (기본 12) · 매매(5년)보다 거래가 훨씬 많아서 짧게 둠
 import os, sys, json, time, datetime, glob, re, urllib.request, urllib.parse, xml.etree.ElementTree as ET
+import apt_home  # noqa: F401  (실거래 자료는 저장소 「apt」에서 모음 · 옛 자리에서는 바로 끝냄)
 sys.path.insert(0, os.path.dirname(__file__))
 import kr_relay  # noqa: F401
 
@@ -113,17 +114,21 @@ def rec(it, um):
 def save_sgg(sgg, got, yms):
     # 이번에 받은 달은 갈아 끼우고, KEEP 개월보다 오래된 건 버림
     keep = set(months(KEEP)); d = os.path.join(OUT, sgg); os.makedirs(d, exist_ok=True)
-    by = {}
+    by, had = {}, {}
     for f in glob.glob(os.path.join(d, '*.json')):
-        o = json.load(open(f, encoding='utf-8')); os.remove(f)
+        o = json.load(open(f, encoding='utf-8')); had[os.path.basename(f)[:-5]] = o.get('cx', {})
         for k, rs in o.get('cx', {}).items():
             for r in rs:
                 if r[0][:6] in keep and r[0][:6] not in yms: by.setdefault(o['umd'], {}).setdefault(k, []).append(r)
     for ucd, k, r in got:
         if r[0][:6] in keep: by.setdefault(ucd, {}).setdefault(k, []).append(r)
     today = datetime.date.today().isoformat(); n = 0
+    key = lambda cx: {k: sorted(json.dumps(r) for r in rs) for k, rs in cx.items()}
+    for ucd in had:
+        if ucd not in by: os.remove(os.path.join(d, f'{ucd}.json'))
     for ucd, cx in by.items():
         for rs in cx.values(): rs.sort(key=lambda r: r[0], reverse=True); n += len(rs)
+        if ucd in had and key(had[ucd]) == key(cx): continue   # 신고가 그대로면 파일도 그대로
         json.dump({'sgg': sgg, 'umd': ucd, 'updated': today, 'cx': cx}, open(os.path.join(d, f'{ucd}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     return n
 

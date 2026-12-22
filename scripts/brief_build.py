@@ -66,14 +66,15 @@ def land(ym):
     out['nsido'] = len(sido)
     return out
 
-# ───────── 아파트 매매 실거래 (국토부, data/apt/{시군구}/) ─────────
+# ───────── 아파트 매매 실거래 (국토부, 저장소 「apt」의 {시군구}/ · brief.yml 이 받아 둠) ─────────
+APT_DIR = os.environ.get('BRIEF_APT_DIR') or D('apt')
 def apt(ym):
     yms = [prev(ym, k) for k in range(23, -1, -1)]
     rows = {}
     for nm, _, codes in SG:
         rs = []
         for c in codes:
-            for f in glob.glob(D('apt', c, '*.json')):
+            for f in glob.glob(os.path.join(APT_DIR, c, '*.json')):
                 rs += [r for r in json.load(open(f, encoding='utf-8')).get('rows', []) if not r.get('c') and r.get('p')]
         rows[nm] = rs
     def stat(rs, m):
@@ -104,7 +105,7 @@ def eok(v):
 
 # ───────── 아파트 전월세 (국토부 전월세 실거래, data/apt/rent/{시군구}/ · scripts/rent_fetch.py) ─────────
 #   줄 : [계약일, 전용㎡, 층, 보증금(만원), 월세(만원), 구분 1신규·2갱신·0, 종전 보증금, 종전 월세]
-RENT_DIR = os.environ.get('BRIEF_RENT_DIR') or D('apt', 'rent')
+RENT_DIR = os.environ.get('BRIEF_RENT_DIR') or os.path.join(APT_DIR, 'rent')
 def rent(ym):
     rows = {}
     for nm, _, codes in SG:
@@ -848,7 +849,7 @@ def verify(ym, L, R, A, W, path):
                    ['시군', '읍면동', '단지', '계약일', '계약월', '전용㎡', '층', '금액(만원)', '3.3㎡당(만원)'])
         for nm, _, codes in SG:
             for c in codes:
-                for fn in sorted(glob.glob(D('apt', c, '*.json'))):
+                for fn in sorted(glob.glob(os.path.join(APT_DIR, c, '*.json'))):
                     for x in json.load(open(fn, encoding='utf-8')).get('rows', []):
                         if x.get('c') or not x.get('p') or x['d'][:6] not in (ym, pm, ya): continue
                         r = ws.max_row + 1; a_ = float(x.get('a') or 0)

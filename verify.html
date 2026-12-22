@@ -44,6 +44,7 @@ details button,#up{border:0;border-radius:9px;padding:10px 14px;font-weight:800;
 </details>
 </main>
 <script src="config.js"></script>
+<script src="aptdata.js"></script>
 <script>
 const KEY=(window.VWORLD_KEY||'').trim(),DOMAIN=(window.VWORLD_DOMAIN||'').trim()||location.origin;
 const REPO='ssemtke25-png/survey-guide',$=id=>document.getElementById(id);
@@ -106,7 +107,7 @@ $('go').onclick=async()=>{const go=$('go');go.disabled=true;go.textContent='점�
       catch(e){errs++;fails++;res.push({sg:b.sg,st:'err',why:[e.message]});cur[b.addr]=last[b.addr]||{};tr.cells[0].textContent='!';tr.cells[0].className='s er';tr.cells[1].innerHTML+=`<small>${esc(e.message)}</small>`;
         if(i===2&&errs===3)throw new Error('브이월드에 연결되지 않아요. 잠시 뒤 다시 해 주세요.')}
       $('pg').style.width=((i+1)/base.length*100)+'%'}
-    let apt={st:'skip'};try{const a=await (await fetch('data/apt/index.json',{cache:'no-cache'})).json(),age=Math.round((new Date(new Date().toDateString())-new Date(a.updated+'T00:00'))/864e5);apt={st:age<=2?'ok':'old',updated:a.updated};if(age>2)fails++}catch(e){}
+    let apt={st:'skip'};try{const a=await APTD.index(),age=Math.round((new Date(new Date().toDateString())-new Date(a.updated+'T00:00'))/864e5);apt={st:age<=2?'ok':'old',updated:a.updated};if(age>2)fails++}catch(e){}
     const t=new Date(),pad=n=>String(n).padStart(2,'0'),okn=res.filter(r=>r.st==='ok').length;
     RESULT={t:`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())} ${pad(t.getHours())}:${pad(t.getMinutes())}`,ok:fails===0,n:res.length,okn,apt,by:'점검 페이지',rows:res};CUR=cur;
     try{localStorage.setItem('sg_vlast',JSON.stringify(cur))}catch(e){}

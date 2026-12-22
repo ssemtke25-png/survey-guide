@@ -205,6 +205,7 @@ html.embed header{display:none}html.embed .filters{padding-right:450px}
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="reb.js"></script>
+<script src="aptdata.js"></script>
 <script src="mascot.js"></script>
 <script>
 (async()=>{
@@ -214,7 +215,7 @@ const day=d=>d&&d.length>=8?`${d.slice(2,4)}.${d.slice(4,6)}.${d.slice(6,8)}`:''
 const get=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 // 처음 자료 받는 동안 열쇠가 통통 (자료가 뜨면 사라짐)
 const KL=document.createElement('div');KL.className='kld';KL.innerHTML=(window.MASCOT&&MASCOT.key?MASCOT.key(''):'')+'<span>실거래 자료를 여는 중…</span>';document.querySelector('.mapbox').appendChild(KL);
-let [D,G]=await Promise.all([get('data/apt/summary.json'),get('data/sgg.geojson')]);
+let [D,G]=await Promise.all([APTD.get('summary.json'),get('data/sgg.geojson')]);
 if(!D||!D.sgg||!Object.keys(D.sgg).length){D=await get('data/apt_sample.json');$('sampleBar').hidden=false}
 KL.remove();
 if(!D||!G){$('wName').textContent='자료를 불러오지 못했어요';return}
@@ -354,7 +355,7 @@ function goHash(){const q=decodeURIComponent(location.hash.slice(1)).split(','),
 addEventListener('hashchange',goHash);
 // ── 아파트 이름으로 찾기 : names.json(단지 목록)에서 찾고 → 그 동 파일에서 거래를 꺼내 보여 줌 ──
 const SIDO_FULL={'서울':'서울특별시','부산':'부산광역시','대구':'대구광역시','인천':'인천광역시','광주':'광주광역시','전남광주':'전남광주통합특별시','대전':'대전광역시','울산':'울산광역시','세종':'세종특별자치시','경기':'경기도','강원':'강원특별자치도','충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전남':'전라남도','경북':'경상북도','경남':'경상남도','제주':'제주특별자치도'};
-let NAMES=null;const loadNames=()=>NAMES||(NAMES=get('data/apt/names.json').then(d=>d&&d.rows||[]));
+let NAMES=null;const loadNames=()=>NAMES||(NAMES=APTD.get('names.json').then(d=>d&&d.rows||[]));
 const sggName=c=>{const f=feats.find(f=>f.properties.c===c)||feats.find(f=>f.properties.c.slice(0,4)===c.slice(0,4));return f?f.properties:null};
 const norm=t=>String(t||'').replace(/\s|아파트|\(.*?\)/g,'').toLowerCase();
 let cxT=0;$('cxQ').addEventListener('input',()=>{clearTimeout(cxT);cxT=setTimeout(cxFind,180)});
@@ -385,8 +386,8 @@ const vwFind=q=>vwJ('search',{service:'search',request:'search',version:'2.0',cr
 // 단지 대표 필지 경계 (그 자리에서 한 번 부르고 저장하지 않음)
 const vwLot=pnu=>vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',attrfilter:'pnu:=:'+pnu,size:'1',geometry:'true',attribute:'false',crs:'EPSG:4326'}).then(d=>{const r=d&&d.response;return r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[]});
 // 큰 단지는 필지가 여러 개(같은 본번, 다른 부번)라서 대표 필지 둘레를 한 번 더 물어 같은 본번 필지를 모두 그림
-// 건축물대장 부속지번(data/apt/atch, 매일 모음)이 있으면 그 필지만 · 아직 못 받은 단지는 같은 본번으로 짐작
-const ATC={},atchOf=sgg=>ATC[sgg]||(ATC[sgg]=get(`data/apt/atch/${sgg}.json`).then(d=>d||{}));
+// 건축물대장 부속지번(저장소 「apt」의 atch, 매일 모음)이 있으면 그 필지만 · 아직 못 받은 단지는 같은 본번으로 짐작
+const ATC={},atchOf=sgg=>ATC[sgg]||(ATC[sgg]=APTD.get(`atch/${sgg}.json`).then(d=>d||{}));
 const vwLots=async(pnu,sgg,key)=>{const one=await vwLot(pnu);let set=null;if(sgg){const a=(await atchOf(sgg))[key];if(a&&a.length>1)set=new Set(a);else if(a&&a.length===1&&a[0]===pnu)return one}if(!one||!one.length)return [];let b;try{b=L.geoJSON(one).getBounds().pad(set?3:1.5)}catch(e){return one}
   const d=await vwJ('data',{service:'data',version:'2.0',request:'getfeature',data:'LP_PA_CBND_BUBUN',geomfilter:`BOX(${b.getWest().toFixed(6)},${b.getSouth().toFixed(6)},${b.getEast().toFixed(6)},${b.getNorth().toFixed(6)})`,size:'1000',geometry:'true',attribute:'true',crs:'EPSG:4326'});
   const r=d&&d.response,fs=r&&r.status==='OK'&&r.result&&r.result.featureCollection?r.result.featureCollection.features:[],k=pnu.slice(0,15);
@@ -440,7 +441,7 @@ let zSeq=0;map.on('click',async e=>{if(!ZM)return;const my=++zSeq,ll=e.latlng;zT
 document.addEventListener('click',e=>{const k=e.target.closest('a.lk[href^="./#p="]');if(!k)return;let P=null;try{P=window.parent!==window&&window.parent.__showTab&&window.parent.__pickPnu?window.parent:null}catch(x){}
   if(!P)return;e.preventDefault();window.__T&&__T('아파트 → 내 땅');P.__showTab('land');P.__pickPnu(k.getAttribute('href').slice(5))});
 async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파트 단지 찾기');const [n,sgg,umd,umdNm,jb,by]=r,sp=sggName(sgg);
-  const d=await get(`data/apt/${sgg}/${umd||'00000'}.json`),rows=(d&&d.rows||[]).filter(x=>!x.c&&x.jb===jb&&x.n===n).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  const d=await APTD.get(`${sgg}/${umd||'00000'}.json`),rows=(d&&d.rows||[]).filter(x=>!x.c&&x.jb===jb&&x.n===n).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   const addr=`${sp?SIDO_FULL[sp.s]+' '+sp.n.replace(/^(.+시)(.+구)$/,'$1 $2'):''} ${umdNm} ${jb}`.trim();
   // 지도 : 그 시군구를 고르고 단지 자리에 이름표
   const lay=[];layer.eachLayer(l=>{if(l.feature.properties.c===sgg||(sp&&l.feature.properties.c===sp.c))lay.push(l)});if(lay[0]){S.sel=lay[0].feature.properties.c;draw()}
@@ -458,16 +459,16 @@ async function cxShow(r){window.__sideOpen&&__sideOpen();window.__T&&__T('아파
     <div class="kp" id="cxKp"></div>${pnu?`<a class="lk" href="./#p=${pnu}" target="_top">🗺️ 내 땅에서 이 단지 땅 보기 →</a><br>`:''}<button type="button" class="cxa" id="cxAdd">＋ 비교에 담기</button></div><button type="button" class="x" id="cxX" aria-label="단지 닫기">✕</button></div>
     ${rows.length?`<h3>평당 가격 흐름 <small>분기별 중위값</small></h3><svg id="cxChart" role="img" aria-label="분기별 평당 가격"></svg>
     <h3>면적별 가장 최근 거래</h3><table><tbody>${g}</tbody></table>
-    <h3>최근 거래</h3><table><thead><tr><th>계약일</th><th>전용·층</th><th class="r">금액</th></tr></thead><tbody>${rec}</tbody></table>`:'<p class="s">이 단지의 최근 3년 거래가 없어요.</p>'}<div id="cxRent"></div>`;
+    <h3>최근 거래</h3><table><thead><tr><th>계약일</th><th>전용·층</th><th class="r">금액</th></tr></thead><tbody>${rec}</tbody></table>`:`<p class="s">이 단지의 최근 ${YRS}년 거래가 없어요.</p>`}<div id="cxRent"></div>`;
   $('cxX').onclick=()=>{$('cx').hidden=true;if(PIN){map.removeLayer(PIN);PIN=null}$('cxQ').value=''};
   const me={n,sgg,umd,umdNm,jb,by},ab=$('cxAdd'),sync=()=>{const has=CMP.some(c=>c.sgg===sgg&&c.umd===umd&&c.jb===jb&&c.n===n);ab.disabled=has||CMP.length>=4;ab.textContent=has?'✓ 비교에 담았어요':CMP.length>=4?'비교는 4곳까지예요':'＋ 비교에 담기'};sync();
   ab.onclick=()=>{cmpAdd(me);sync();window.__T&&__T('단지 비교 담기')};
   kaptOf(me).then(k=>{const el=$('cxKp');if(el&&k)el.innerHTML=kaptLine(k)});
   rentShow(sgg,umd,jb,n);
   if(rows.length)cxChart(rows);document.querySelector('aside').scrollTop=0}
-// 전세·월세 : data/apt/rent/{시군구}/{읍면동}.json (국토부 전월세 실거래, 최근 1년) · 신고된 값 그대로 · 갱신 계약은 종전 금액도
+// 전세·월세 : 저장소 「apt」의 rent/{시군구}/{읍면동}.json (국토부 전월세 실거래, 최근 1년) · 신고된 값 그대로 · 갱신 계약은 종전 금액도
 //   줄 모양 [계약일, 전용㎡, 층, 보증금(만원), 월세(만원), 구분 1신규·2갱신·0없음, 종전 보증금, 종전 월세]
-async function rentShow(sgg,umd,jb,n){const el=$('cxRent');if(!el)return;const d=await get(`data/apt/rent/${sgg}/${umd||'00000'}.json`);if($('cxRent')!==el)return;
+async function rentShow(sgg,umd,jb,n){const el=$('cxRent');if(!el)return;const d=await APTD.get(`rent/${sgg}/${umd||'00000'}.json`);if($('cxRent')!==el)return;
   const R=(d&&d.cx&&d.cx[jb+'|'+n])||[];if(!R.length){el.innerHTML=d?'<h3>전세·월세</h3><p class="s">이 단지의 최근 1년 전월세 신고가 없어요.</p>':'';return}
   const amt=r=>r[4]?`월세 ${eok(r[3]).replace(/원$/,'')} / ${r[4].toLocaleString()}만`:`전세 ${eok(r[3])}`,
     kind=r=>r[5]===2?`갱신${r.length>6?` <span class="s">(종전 ${r[7]?eok(r[6]).replace(/원$/,'')+' / '+r[7].toLocaleString()+'만':eok(r[6])})</span>`:''}`:r[5]===1?'신규':'';
@@ -484,12 +485,12 @@ function cxChart(rows){const q={};rows.forEach(x=>{const y=x.d.slice(0,4),m=+x.d
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=s}
 
 // ───────── 단지 비교 (실제 신고된 매매만 · 해제 거래 제외) ─────────
-//   고른 단지는 이 브라우저에만 저장 (sg_cmp) · 단지 정보(세대수·주차 등)는 data/apt/kapt/{시군구}.json (K-apt, 의무관리 대상 단지만)
+//   고른 단지는 이 브라우저에만 저장 (sg_cmp) · 단지 정보(세대수·주차 등)는 저장소 「apt」의 kapt/{시군구}.json (K-apt, 의무관리 대상 단지만)
 const CC=['#257de0','#f47230','#00b894','#f2a600'];let CMP=[],CMPON=false,cA='all';
 try{CMP=JSON.parse(localStorage.getItem('sg_cmp')||'[]').slice(0,4)}catch(e){}
 const cmpSave=()=>{try{localStorage.setItem('sg_cmp',JSON.stringify(CMP))}catch(e){}};
 function cmpAdd(c){if(CMP.length>=4||CMP.some(x=>x.sgg===c.sgg&&x.umd===c.umd&&x.jb===c.jb&&x.n===c.n))return;CMP.push(c);cmpSave();if(CMPON)cmpRender();else{const b=$('bCmp');b.textContent=`단지 비교 ${CMP.length}`}}
-const KAPT={},kaptGet=sgg=>KAPT[sgg]||(KAPT[sgg]=get(`data/apt/kapt/${sgg}.json`));
+const KAPT={},kaptGet=sgg=>KAPT[sgg]||(KAPT[sgg]=APTD.get(`kapt/${sgg}.json`));
 async function kaptOf(c){const d=await kaptGet(c.sgg);if(!d||!d.rows)return null;const nn=norm(c.n);
   return d.rows.find(r=>r[2]===c.umd&&r[3]===c.jb)||d.rows.find(r=>r[2]===c.umd&&(norm(r[1]).includes(nn)||nn.includes(norm(r[1]))))||null}
 const ymd=t=>t&&t.length>=6?`${t.slice(0,4)}.${t.slice(4,6)}`:'';
@@ -497,7 +498,7 @@ const pkTxt=k=>{const a=k[7]||0,b=k[8]||0,t=a+b;if(!t)return '';return `주차 $
 function kaptLine(k){const p=[k[4]?`${k[4].toLocaleString()}세대`:'',k[5]?`${k[5]}개 동`:'',pkTxt(k),k[9]||'',k[6]?`사용승인 ${ymd(k[6])}`:''].filter(Boolean);
   return p.length?`${p.join(' · ')}<br><small>주차 = 지상 ${(k[7]||0).toLocaleString()} + 지하 ${(k[8]||0).toLocaleString()}대 · 국토교통부 공동주택 정보(K-apt)</small>`:''}
 const AREA={all:['전체',()=>true],s:['60㎡ 이하',a=>a<=60],m:['60~85㎡',a=>a>60&&a<=85],l:['85㎡ 초과',a=>a>85]};
-async function cmpRows(c){const d=await get(`data/apt/${c.sgg}/${c.umd||'00000'}.json`);return (d&&d.rows||[]).filter(x=>!x.c&&x.jb===c.jb&&x.n===c.n&&x.p)}
+async function cmpRows(c){const d=await APTD.get(`${c.sgg}/${c.umd||'00000'}.json`);return (d&&d.rows||[]).filter(x=>!x.c&&x.jb===c.jb&&x.n===c.n&&x.p)}
 function cmpMode(on){CMPON=on;$('cmp').hidden=!on;$('legend').style.display=on?'none':'';if(on){window.__T&&__T('단지 비교 열기');cmpRender()}
   else{const b=$('bCmp');b.textContent=CMP.length?`단지 비교 ${CMP.length}`:'단지 비교';[...$('fMet').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.met))}}
 async function cmpRender(){const box=$('cmp'),my=(cmpRender.n=(cmpRender.n||0)+1);

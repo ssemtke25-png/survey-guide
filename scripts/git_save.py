@@ -29,7 +29,7 @@ def git(*a, ok=False):
     return r.returncode
 
 msg, paths = JOBS[sys.argv[1]]
-paths = [p for p in paths if os.path.exists(p)]
+paths = [p for p in paths if os.path.exists(p) or subprocess.run(['git', 'ls-files', '--error-unmatch', p], capture_output=True).returncode == 0]   # 통째로 지운 폴더도
 if not paths: print('올릴 파일이 없어요'); sys.exit(0)
 git('config', 'user.name', 'github-actions')
 git('config', 'user.email', 'github-actions@users.noreply.github.com')
@@ -41,3 +41,6 @@ git('commit', '-q', '-m', f'{msg} {kst:%Y-%m-%d %H:%M}' if sys.argv[1] == 'wx' e
 git('pull', '--rebase', '-q')
 git('push', '-q')
 print('올렸어요')
+mb = sum(int(x.split()[3]) for x in subprocess.run(['git', 'ls-tree', '-r', '-l', 'HEAD'], capture_output=True, text=True).stdout.split('\n') if x) / 1e6
+print(f'사이트 전체 {mb:,.0f}MB')
+if mb > 900: print(f'::warning::사이트가 {mb:,.0f}MB 예요. GitHub Pages 한도(1GB)에 가까워요')

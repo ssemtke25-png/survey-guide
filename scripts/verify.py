@@ -130,7 +130,8 @@ def main():
     # 실거래 파일이 이틀 안에 갱신됐는지
     apt = {'st': 'skip'}
     try:
-        u = json.load(open(P('data/apt/index.json'), encoding='utf-8')).get('updated')
+        import urllib.request as ur   # 실거래 자료는 저장소 「apt」에 있음
+        u = json.load(ur.urlopen('https://ssemtke25-png.github.io/apt/index.json', timeout=30)).get('updated')
         age = (NOW.date() - datetime.date.fromisoformat(u)).days
         apt = {'st': 'ok' if age <= 2 else 'old', 'updated': u}
         print(f"{'✓' if age <= 2 else '✗'} 실거래 파일 갱신일 {u} ({age}일 전)")
