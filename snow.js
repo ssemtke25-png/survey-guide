@@ -1,5 +1,5 @@
 // 실시간 눈·비 (지도 단추 「눈·비」) : 누르면 지도가 회색으로 가라앉고 경북 관측 지점이 동그라미로 떠요 (눈 파랑 · 비 초록)
-//   자료 : data/wx/snow.json (적설관측) · data/wx/rain.json (AWS 매분 강수) — GitHub Actions 「실시간 눈·비」가 30분마다 받아 둠
+//   자료 : snow.json (적설관측) · rain.json (AWS 매분 강수) — 저장소 「wx」의 Actions 가 10분마다 받아 github.io/wx/ 에 둠 · 못 받으면 여기 data/wx/ 의 것
 //   처음은 경북 · 「전국」을 누르면 data/wx/*_all.json 을 그때 받아 전국으로 바뀜
 //   github.io 의 파일만 읽어서 행정망에서도 보임 · 켜 둔 동안 5분마다 새 값 확인 · 자세한 표·하루 흐름은 wx.html
 //   아이콘을 누르면 왼쪽 칸이 그 지점 상세로 바뀜 (눈·비·기온·적설 흐름·가까운 CCTV) · 아이콘을 눌러도 밑의 땅은 안 잡힘
@@ -9,6 +9,16 @@
   const f1 = v => v == null ? '-' : (Math.round(v * 10) / 10).toFixed(1);
   const ymd = t => t ? `${+t.slice(4, 6)}. ${+t.slice(6, 8)}. ${t.slice(8, 10)}:${t.slice(10, 12)}` : '';
   const C2N = { '47111': '포항시', '47113': '포항시', '47130': '경주시', '47150': '김천시', '47170': '안동시', '47190': '구미시', '47210': '영주시', '47230': '영천시', '47250': '상주시', '47280': '문경시', '47290': '경산시', '47730': '의성군', '47750': '청송군', '47760': '영양군', '47770': '영덕군', '47820': '청도군', '47830': '고령군', '47840': '성주군', '47850': '칠곡군', '47900': '예천군', '47920': '봉화군', '47930': '울진군', '47940': '울릉군' };
+  // 자료 하나 받기 : 10분마다 새로 오는 ../wx/ 먼저 → 없거나 오래됐으면 data/wx/ 와 견주어 새것을 씀
+  let deadTill = 0;
+  const raw = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const last = d => { const t = d && d.tm; return (Array.isArray(t) ? t[t.length - 1] : t) || '' };
+  const mins = t => (Date.now() - Date.UTC(+t.slice(0, 4), t.slice(4, 6) - 1, +t.slice(6, 8), t.slice(8, 10) - 9, +t.slice(10, 12))) / 6e4;   // 몇 분 전 관측인지
+  async function get(f) {
+    const a = Date.now() < deadTill ? null : await raw('../wx/' + f + '.json'); if (!a) { if (Date.now() >= deadTill) deadTill = Date.now() + 6e5 }
+    if (a && mins(last(a)) < 130) return a;
+    const b = await raw('data/wx/' + f + '.json'); return !a || (b && last(b) > last(a)) ? b || a : a;
+  }
   const NAT = {};   // 전국 시군구 이름 (data/sgg.geojson 에서) : 코드 → '강원 춘천시'
   const names = g => g.features.forEach(f => { const p = f.properties; NAT[p.c] = p.n === p.s || p.s === '세종' ? p.s : p.s + ' ' + p.n });
   const sgOf = s => { const c = (s.law || '').slice(0, 5); return C2N[c] || NAT[c] || NAT[c.slice(0, 4) + '0'] || '' };
@@ -102,8 +112,7 @@
       sel = stn; const s = [D, RN].map(X => X && X.list.find(q => q.stn === stn)).find(Boolean); if (!s) { sel = null; return }
       window.__wxAt = [s.lat, s.lon]; cvt = ''; if (window.CCTV && CCTV.warm) CCTV.warm(window.__wxAt); draw(); if (panel) panel.scrollTop = 0;
       window.__T && __T('눈·비 지점', { 지점: s.name });
-      const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-      const rq = reg; if (!H) Promise.all([g('data/wx/snow_hist' + sfx() + '.json'), g('data/wx/aws_hist' + sfx() + '.json')]).then(([a, b]) => { if (rq !== reg) return; H = hx(a); AH = b; if (on && sel) side() });
+      const rq = reg; if (!H) Promise.all([get('snow_hist' + sfx()), get('aws_hist' + sfx())]).then(([a, b]) => { if (rq !== reg) return; H = hx(a); AH = b; if (on && sel) side() });
     }
     function shut() { sel = null; window.__wxAt = null; if (on) draw() }
     function graph(stn) {   // 적설 흐름 (한 시간마다)
@@ -160,8 +169,8 @@
         + `<div class="sg"><span>눈</span>${b('sd')}${b('sd24')}<span>비</span>${b('r60')}${b('rday')}</div>`;
       if (X && reg === 'all' && part[MODE[mode][2]]) h += '<div class="mt" style="color:#d7262b;font-weight:700">전국 자료가 아직 없어 경북만 보여 드려요. 들어오면 저절로 바뀌어요.</div>';
       if (X) {
-        const old = (Date.now() - Date.UTC(+X.tm.slice(0, 4), X.tm.slice(4, 6) - 1, +X.tm.slice(6, 8), X.tm.slice(8, 10) - 9, +X.tm.slice(10, 12))) / 36e5;   // 몇 시간 전 값인지
-        if (old > 2.5) h += `<div class="mt" style="color:#d7262b;font-weight:700">약 ${Math.round(old)}시간 전 값이에요 · 새 자료를 아직 못 받았어요</div>`;
+        const m = Math.max(0, Math.round(mins(X.tm))), late = m > (S ? 150 : 50), ago = m < 60 ? m + '분 전' : `${Math.floor(m / 60)}시간 ${m % 60 ? m % 60 + '분 ' : ''}전`;   // 쌓인 눈은 한 시간마다, 비는 매분 관측
+        h += `<div class="mt"${late ? ' style="color:#d7262b;font-weight:700"' : ''}>${ago} 관측${late ? ' · 새 자료를 아직 못 받았어요' : S ? ' · 쌓인 눈은 한 시간마다 관측' : ''}</div>`;
         h += have.length ? `<div class="bg">${f1(v(have[0]))}<small>${u}</small></div><div class="mt">${MODE[mode][0]} · 가장 많은 곳 ${have[0].name} · ${have.length}곳 / ${RNM()} ${X.list.length}곳</div>`
           + '<ol>' + have.slice(0, reg === 'all' ? 10 : 5).map(s => `<li data-s="${s.stn}">${s.name}<span>${sgOf(s)}</span><b>${f1(v(s))}${u}</b></li>`).join('') + '</ol>'
           : X.list.some(s => s[mode] != null) ? `<div class="bg">0<small>${u}</small></div><div class="mt">${MODE[mode][0]} · ${RNM()} 관측 ${X.list.filter(s => s[mode] != null).length}곳 모두 0${u}</div>`
@@ -169,7 +178,7 @@
         const K = MODE[mode][2]; h += '<div class="lg">' + ['1 미만', '1~5', '5~10', '10~20', '20 이상'].map((t, i) => `<i style="background:${COL[K][i]}">${t}</i>`).join('') + '</div>';
         if (RN) { const re = RN.list.filter(s => s.re === 1).length; h += `<div class="mt">지금 비·눈이 내리는 곳 ${re}곳 (최근 15분 강수 기준${re ? ' · 눈인지 비인지는 기온으로 짐작' : ''})</div>` }
       } else if (tried) h += `<div class="mt" style="color:#d7262b;font-weight:700">${RNM()} ${S ? '눈' : '비'} 자료를 아직 받지 못했어요. 조금 뒤에 다시 눌러 주세요.</div>`;
-      h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html' + (reg === 'all' && !part.S ? '?r=all' : '') + '">🖨 ' + RNM() + ' 눈·비 보고서 출력</a>' + (reg === 'all' ? '' : '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a>') + '<div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
+      h += '<a class="cc rp" style="color:#fff;text-align:center;font-size:14px" target="_blank" rel="noopener" href="wx_report.html' + (reg === 'all' && !part.S ? '?r=all' : '') + '">🖨 ' + RNM() + ' 눈·비 보고서 출력</a>' + (reg === 'all' ? '' : '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a>') + '<div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 10분마다 받음 · 참고용이니 재난 상황은 기상청 특보·재난문자를 먼저 보세요</div>';
       panel.innerHTML = h;
       panel.querySelector('h3 button').onclick = () => toggle(false);
       panel.querySelectorAll('.sg button[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw() });
@@ -187,8 +196,7 @@
     async function load() {
       const rq = reg;
       try {
-        const g = u => fetch(u + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
-        const one = async f => { if (rq !== 'all') return [await g(`data/wx/${f}.json`), false]; const z = await g(`data/wx/${f}_all.json`); return z ? [z, false] : [await g(`data/wx/${f}.json`), true] };
+        const one = async f => { if (rq !== 'all') return [await get(f), false]; const z = await get(f + '_all'); return z ? [z, false] : [await get(f), true] };
         const [[a, pa], [b, pb]] = await Promise.all([one('snow'), one('rain')]);
         if (rq !== reg) return;   // 받는 사이 지역을 바꿨으면 버림
         if (a && !(pa && D && !part.S)) { D = a; part.S = pa } if (b && !(pb && RN && !part.R)) { RN = b; part.R = pb } H = null; tried = true;   // 전국을 보던 중에 한 번 끊겨도 보던 것을 그대로 둠
@@ -210,7 +218,7 @@
       if (on) {
         back = { c: map.getCenter(), z: map.getZoom() }; dim(true); layer.addTo(map); document.body.classList.add('wxon');
         if (reg !== 'gb') { reg = 'gb'; part = { S: false, R: false }; D = RN = H = AH = null; sgg = null }   // 켤 때는 늘 경북부터
-        fly(); side(); outline(); load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 5 * 60 * 1000);
+        fly(); side(); outline(); load(); clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load() }, 3 * 60 * 1000);
         window.__T && __T('실시간 눈·비 켬', {});
       } else {
         sel = null; window.__wxAt = null; clearInterval(timer); layer.clearLayers(); map.removeLayer(layer); dim(false); document.body.classList.remove('wxon');
@@ -221,5 +229,5 @@
     btn.addEventListener('click', () => toggle());
     return { toggle };
   }
-  window.SNOWMAP = { names, hx, attach, info, sgOf, f1, ymd, dir, dl };
+  window.SNOWMAP = { get, names, hx, attach, info, sgOf, f1, ymd, dir, dl };
 })();

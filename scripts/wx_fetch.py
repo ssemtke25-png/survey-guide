@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 실시간 눈·비 받기 (GitHub Actions 가 30분마다 돌림 → data/wx/*.json → 내땅 보이소가 github.io 에서 읽음)
+# 실시간 눈·비 받기 (저장소 「wx」의 Actions 가 scripts/wx_loop.py 로 10분마다 돌림 → github.io/wx/*.json → 내땅 보이소가 읽음 · survey-guide 에서 손으로 돌리면 data/wx)
 #   행정망에서도 보이게 : 화면은 github.io 의 json 만 읽고, 기상청은 여기(Actions)서만 부름
 #   자료 : 기상청 API허브 (apihub.kma.go.kr) · 인증키는 GitHub 비밀값 KMA_HUB_KEY (로그·파일에 남기지 않음)
 #   python scripts/wx_fetch.py          → 적설 + 비(AWS 매분 : 강수감지·60분·12시간·오늘 강수량) 받기
@@ -10,7 +10,7 @@ import datetime, json, os, re, sys, time, urllib.parse, urllib.request
 KEY = os.environ.get('KMA_HUB_KEY', '').strip()
 RELAY = os.environ.get('RELAY_URL', '').strip().rstrip('/'); SECRET = os.environ.get('RELAY_SECRET', '').strip()
 B = 'https://apihub.kma.go.kr/api/typ01'
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'wx'); os.makedirs(OUT, exist_ok=True)
+OUT = os.environ.get('WX_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'wx'); os.makedirs(OUT, exist_ok=True)
 KST = datetime.timezone(datetime.timedelta(hours=9))
 URLS = {
     'snowstn': '/url/stn_snow.php?stn=&mode=0',
@@ -33,7 +33,7 @@ def text(l):   # 한 응답 안에 UTF-8 줄과 EUC-KR 줄이 섞여 와서 줄�
         except UnicodeDecodeError: pass
     return l.decode('utf-8', 'replace')
 
-T0 = time.time(); LIMIT = 240   # 기상청이 응답하지 않으면 4분 안에 그만두고 다음 차례(30분 뒤)에 다시
+T0 = time.time(); LIMIT = 240   # 기상청이 응답하지 않으면 4분 안에 그만두고 다음 차례에 다시
 def get(path, help='0', tries=4):   # 될 때는 1초 안에 옴 → 짧게 기다리고 여러 번 물어봄
     url = f"{B}{path}{'&' if '?' in path else '?'}help={help}&authKey={urllib.parse.quote(KEY)}"
     last = None
@@ -85,7 +85,7 @@ def real(v):   # 기온처럼 -9 아래도 있는 값 (-50 아래는 관측 없�
 
 def guess(t, old):   # 지점 목록을 못 받은 날 : 적설 응답에 있는 이름·경위도를 쓰고, 시군구는 지도 경계(data/sgg.geojson)로 찾음 (저장은 안 함 → 다음에 다시 받음)
     F = []
-    for f in json.load(open(os.path.join(OUT, '..', 'sgg.geojson'), encoding='utf-8'))['features']:
+    for f in json.load(open(os.environ.get('WX_GEO') or os.path.join(OUT, '..', 'sgg.geojson'), encoding='utf-8'))['features']:
         g = f['geometry']; P = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
         for pg in P:
             r = pg[0]; X = [q[0] for q in r]; Y = [q[1] for q in r]; F.append((min(X), max(X), min(Y), max(Y), r, f['properties']['c']))
@@ -214,4 +214,4 @@ if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'probe': probe()
     else:
         try: snow()
-        except Exception as e: print('이번에는 못 받음 (앞 자료 그대로 둠 · 30분 뒤 다시) :', hide(str(e)))
+        except Exception as e: print('이번에는 못 받음 (앞 자료 그대로 둠 · 다음 차례에 다시) :', hide(str(e)))

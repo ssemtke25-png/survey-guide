@@ -62,6 +62,7 @@ tr.pick{cursor:pointer}tr.pick:hover td,tr.pick.on td{background:#eef3fc}
     <div id="leg"></div></div>
   <aside id="side"><div id="msg">불러오는 중…</div></aside>
 </main>
+<script src="snow.js"></script>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},SN='http://www.w3.org/2000/svg';
@@ -106,7 +107,7 @@ function side(){var S=$('side'),L=D.list,v=function(s){return s[mode]},lab=mode=
   // 시군 직제순 표
   var rows=L.slice().sort(function(a,b){var i=ORD.indexOf(sgOf(a)),j=ORD.indexOf(sgOf(b));return (i<0?99:i)-(j<0?99:j)||(v(b)||0)-(v(a)||0)});
   h+='<h2>지점별 (시군 직제순)</h2><table><tr><th>시군</th><th>지점</th><th class="r">지금</th><th class="r">24시간</th></tr>'+rows.map(function(s){return '<tr class="pick'+(s.stn===sel?' on':'')+'" data-s="'+s.stn+'"><td>'+sgOf(s)+'</td><td>'+s.name+'</td><td class="r">'+f1(s.sd)+'</td><td class="r">'+f1(s.sd24)+'</td></tr>'}).join('')+'</table>';
-  h+='<p class="note">자료 : 기상청 API허브 적설관측 (레이저·초음파 적설계 등) · 30분마다 새로 받음 · 관측 지점이 없는 곳은 표시되지 않음 · 적설계 위치의 값이라 주변과 다를 수 있음 · 개인이 만든 비공식 화면</p>';
+  h+='<p class="note">자료 : 기상청 API허브 적설관측 (레이저·초음파 적설계 등) · 10분마다 새로 받음 · 관측 지점이 없는 곳은 표시되지 않음 · 적설계 위치의 값이라 주변과 다를 수 있음 · 개인이 만든 비공식 화면</p>';
   S.innerHTML=h;[].forEach.call(S.querySelectorAll('tr.pick'),function(tr){tr.onclick=function(){sel=sel===tr.dataset.s?null:tr.dataset.s;draw()}});
   if(sel&&$('hist'))hist(sel)}
 function hist(stn){var e=$('hist');if(!H||!H.v[stn]){e.innerHTML='<div class="sub">하루 흐름은 자료가 쌓이면 보여요</div>';return}
@@ -117,7 +118,7 @@ function hist(stn){var e=$('hist');if(!H||!H.v[stn]){e.innerHTML='<div class="su
     '<path d="'+d+'" fill="none" stroke="#1f4fbf" stroke-width="2.5"/><text x="'+l+'" y="'+(Hh-4)+'">'+ymd(tm[0]).slice(6)+'</text><text x="'+(W-8)+'" y="'+(Hh-4)+'" text-anchor="end">'+ymd(tm[n-1]).slice(6)+'</text></svg>';
   e.innerHTML=s}
 function j(u){return fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
-function load(){return Promise.all([j('data/wx/snow.json'),j('data/wx/snow_hist.json').catch(function(){return null})]).then(function(r){D=r[0];H=r[1];
+function load(){return Promise.all([SNOWMAP.get('snow').then(function(d){if(!d)throw 404;return d}),SNOWMAP.get('snow_hist')]).then(function(r){D=r[0];H=r[1];
   $('tm').innerHTML='관측 <b>'+ymd(D.tm)+'</b> 기준';draw()}).catch(function(){$('side').innerHTML='<div id="msg">아직 받은 자료가 없어요. 조금 뒤에 다시 열어 주세요.</div>';$('tm').textContent=''})}
 [].forEach.call($('mode').children,function(b){b.onclick=function(){mode=b.dataset.m;[].forEach.call($('mode').children,function(x){x.setAttribute('aria-pressed',x===b)});if(D)draw()}});
 j('data/sgg.geojson').then(function(g){G=g;drawBase();return load()}).catch(function(){$('side').innerHTML='<div id="msg">지도를 불러오지 못했어요.</div>'});

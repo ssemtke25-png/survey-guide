@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>눈·비 관측 보고서 · 내땅 보이소</title><link rel="icon" href="icon-192.png">
-<!-- 눈·비 보고서 (A4 세로) : 주소 끝 #지점번호 면 그 지점, 없으면 경북 전체 · ?r=all 이면 전국 · 인쇄 단추에서 PDF 저장도 됨 · 자료는 data/wx/*.json 만 읽음 -->
+<!-- 눈·비 보고서 (A4 세로) : 주소 끝 #지점번호 면 그 지점, 없으면 경북 전체 · ?r=all 이면 전국 · 인쇄 단추에서 PDF 저장도 됨 · 자료는 snow.js 의 SNOWMAP.get 으로 읽음 -->
 <style>
 *{box-sizing:border-box}body{margin:0;background:#e6e9f0;color:#17203a;font:14px/1.55 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 .bar{position:sticky;top:0;z-index:5;background:#17203a;color:#fff;display:flex;gap:8px;align-items:center;padding:10px 14px;flex-wrap:wrap}
@@ -27,8 +27,8 @@ svg{width:100%;display:block}svg text{font-size:11px;fill:#47506b}.nt{font-size:
 <div class="pg" id="pg">불러오는 중…</div>
 <script src="snow.js"></script>
 <script>
-(async()=>{const ALL=new URLSearchParams(location.search).get('r')==='all',NM=ALL?'전국':'경북',{names,hx,info,sgOf,f1,ymd,dir,dl}=SNOWMAP,$=i=>document.getElementById(i),g=u=>fetch('data/wx/'+u+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-const [D,RN,H,AH]=await Promise.all(['snow','rain','snow_hist','aws_hist'].map(n=>g(n+(ALL?'_all':'')+'.json')));hx(H);
+(async()=>{const ALL=new URLSearchParams(location.search).get('r')==='all',NM=ALL?'전국':'경북',{names,hx,info,sgOf,f1,ymd,dir,dl}=SNOWMAP,$=i=>document.getElementById(i),g=u=>SNOWMAP.get(u);
+const [D,RN,H,AH]=await Promise.all(['snow','rain','snow_hist','aws_hist'].map(n=>g(n+(ALL?'_all':''))));hx(H);
 if(ALL)try{names(await (await fetch('data/sgg.geojson')).json())}catch(e){}
 $('reg').value=ALL?'all':'';$('reg').onchange=()=>{location.href='wx_report.html'+($('reg').value?'?r=all':'')};
 $('pr').onclick=()=>window.print();
