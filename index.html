@@ -1555,7 +1555,7 @@ window.__pickPnu=p=>{if(KEY&&/^\d{19}$/.test(p))pick(0,0,p)};
 <script>
 // 창 탭 : 아파트 거래·가볼 만한 곳은 처음 누를 때 한 번만 불러오고, 그 뒤로는 숨겼다 보였다만 함
 // 탭 안 페이지는 브라우저가 예전 파일을 들고 있지 않게 버전 꼬리표를 붙여 부름 (sw.js 버전과 같이 올림)
-const PAGEV='271';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
+const PAGEV='272';   // 탭 페이지(apt·tour·life) 주소 꼬리표 : sw.js 버전 올릴 때 같이 올려야 탭 안 페이지도 새것으로 받음
 (()=>{const bar=document.querySelector('.wtabs');if(!bar)return;const F={apt:document.getElementById('vApt'),tour:document.getElementById('vTour'),life:document.getElementById('vLife')};
   let last='land';
   // 탭끼리 자리 이어 주기 : 떠나는 탭의 지도 가운데를 들고 감 (내 땅에서 떠날 때는 고른 땅이 먼저)
@@ -1681,8 +1681,12 @@ setTimeout(()=>{const t=document.createElement('div');t.className='smtip';t.setA
     '@media(min-width:861px) and (min-height:521px){body.sideoff .leaflet-top.leaflet-right{top:42px}}'   // 칸을 접으면 + 단추가 탭 밑에 가려지던 것
    +'.mb{position:absolute;z-index:500;display:grid;gap:6px;justify-items:start}.mb.rt{justify-items:end}'
    +'.mb .top,.mb .tray{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mb .fab{margin:0!important;vertical-align:top}.mb.rt .tray{justify-content:flex-end}.mb .tray[hidden]{display:none}'
-   +'.mb .top .fab,.mb .top .fab.ov{height:40px;font-size:14px;padding:0 13px;border-radius:10px}.mb .tray .fab,.mb .tray .fab.ov{height:36px;font-size:13px;padding:0 11px;border-radius:10px}'
-   +'.mb .gb{background:#fff;color:var(--ink);border:1px solid var(--line)}.mb .gb.open{background:var(--ink);color:#fff}'
+   +'.mb{gap:8px}.mb .fab,.mb .fab.ov{box-sizing:border-box;border:1.5px solid var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.18)}.mb .fab.gpfab{border:2px solid #d7262b}.mb .top .fab,.mb .top .fab.ov{height:50px;font-size:15px;padding:0 15px;border-radius:12px}.mb .tray .fab,.mb .tray .fab.ov,.mb.r2 .top .fab,.mb.r2 .top .fab.ov{height:34px;font-size:13px;padding:0 11px;border-radius:10px}'
+   // 위쪽 줄 맞춤 : 첫 줄(검색·날씨·단추) 높이 50 · 둘째 줄(참고도면·그림 끄기·펼친 단추) 높이 34 · 줄 사이 8
+   +'@media(min-width:861px) and (min-height:521px){.search{height:50px}.search>*{height:50px!important;box-sizing:border-box}.refmark{top:calc(70px + env(safe-area-inset-top));height:34px;display:flex;align-items:center;box-sizing:border-box;border-radius:10px;padding:0 11px}'
+   +'.wxwrap{gap:8px!important}.wxwrap,.wxmini{top:calc(112px + env(safe-area-inset-top))!important}.wxchip,.wxfxb{box-sizing:border-box;border-radius:10px!important}.wxchip:not([hidden]):not(.open){height:34px;display:flex;align-items:center;gap:5px;white-space:nowrap}.wxfxb:not([hidden]){height:34px;padding:0 11px!important;font-size:13px!important}}'
+   +'@media(min-width:1280px) and (min-height:521px){.wxwrap,.wxmini{top:calc(12px + env(safe-area-inset-top))!important;left:540px!important}.wxchip{border-radius:12px!important}.wxchip:not([hidden]):not(.open){height:50px;padding:0 13px}.wxmini{width:50px!important;height:50px!important}}'
+   +'.mb .gb{background:#fff;color:var(--ink)}.mb .gb.open{background:var(--ink);color:#fff}'
    +'.mbp .fab{height:34px;font-size:13px;padding:0 11px;border-radius:10px}'
    +'.mgn{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;margin-left:5px;text-align:center;padding:0 4px}.mgn:empty{display:none}'
    +'.mbp{position:fixed;z-index:950;background:#fff;border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.25);padding:10px 12px;width:min(300px,calc(100vw - 20px))}'
@@ -1698,11 +1702,11 @@ setTimeout(()=>{const t=document.createElement('div');t.className='smtip';t.setA
   function clear(){ALL.forEach(id=>{const b=$b(id);if(b)home.appendChild(b)});[bar,pan,pbtn].forEach(e=>e&&e.remove());bar=pan=pbtn=null;cnt=[]}
   // 자리 : 찾기 → 날씨 칩 → [땅][생활][눈·비][재기] 순서 · 오른쪽에 자리가 없으면 검색창 바로 아래 줄로
   function place(){if(!bar)return;const s=document.querySelector('.search');if(!s)return;
-    const m=W.getBoundingClientRect(),r=s.getBoundingClientRect(),w=bar.querySelector('.top').offsetWidth;let x=r.right-m.left+10;
-    document.querySelectorAll('.wxchip,.wxfxb,.wxmini').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.top<r.bottom&&q.left>=r.right)x=Math.max(x,q.right-m.left+10)});   // 같은 줄에 있는 날씨만
+    const m=W.getBoundingClientRect(),r=s.getBoundingClientRect(),tp=bar.querySelector('.top');let w=0,x=r.right-m.left+8;
+    document.querySelectorAll('.wxchip,.wxfxb,.wxmini').forEach(e=>{const q=e.getBoundingClientRect();if(q.width&&q.top<r.bottom&&q.left>=r.right)x=Math.max(x,q.right-m.left+8)});   // 같은 줄에 있는 날씨만
     const tb=document.querySelector('.wtabs'),tq=tb&&tb.getBoundingClientRect(),end=Math.min(m.width,tq&&tq.width?tq.left-m.left:m.width)-(document.body.classList.contains('sideoff')?10:56);   // 오른쪽 탭·확대 단추 앞까지
-    let top=r.top-m.top+(r.height-40)/2;
-    if(x+w>end){const k=document.querySelector('.refmark'),kq=k&&k.getBoundingClientRect();x=(kq&&kq.width?kq.right-m.left:12)+10;top=r.bottom-m.top+8}
+    let top=r.top-m.top;bar.classList.remove('r2');w=tp.offsetWidth;
+    if(x+w>end){const k=document.querySelector('.refmark'),kq=k&&k.getBoundingClientRect();x=(kq&&kq.width?kq.right-m.left:12)+8;top=r.bottom-m.top+8;bar.classList.add('r2')}
     Object.assign(bar.style,{left:x+'px',right:'auto',top:top+'px',maxWidth:Math.max(200,end-x)+'px'})}
   let pq=0;const later=()=>{cancelAnimationFrame(pq);pq=requestAnimationFrame(place)};
   if(window.ResizeObserver){const ro=new ResizeObserver(later);ro.observe(W);document.querySelectorAll('.wxwrap,.wxchip,.wxfxb,.wxmini').forEach(e=>ro.observe(e))}
