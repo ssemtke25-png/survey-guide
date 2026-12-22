@@ -2,8 +2,10 @@ name: 부동산 동향 재료 모으기
 # 「경북 부동산 동향」(월간) : 부동산원 R-ONE(토지·주택 거래량, 가격지수)  → data/brief/
 on:
   schedule:
-    # 부동산원 공표 : 가격지수 다음 달 15일경 · 토지 거래 25일경 · 주택 거래 말일경 / 국가데이터처 인구이동 24~26일쯤 → 다 나온 뒤인 2일에 받고, 늦게 나온 달을 위해 6일에 한 번 더
-    - cron: '23 3 2,6 * *'   # 매달 2일·6일 낮 12시 23분 (한국시간)
+    # 발행일 매월 10일 (수록 통계 = 전전월) · 가장 늦은 주택 거래가 말일경 나오므로 2일부터 받음
+    #   2~9일 날마다 아침 6시 37분(한국시간)에 깨어나 할 일이 있을 때만 돎 (scripts/brief_when.py) : 처음 한 번 + 6일 이후 확정본 한 번
+    #   예약 실행은 몇 시간 늦거나 하루 빠지기도 해서 날마다 확인함 · 할 일이 없으면 몇 초 만에 끝남
+    - cron: '37 21 1-8 * *'
   workflow_dispatch:
     inputs:
       only:
@@ -36,35 +38,46 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: 오늘 할 일 확인
+        id: when
+        env:
+          BRIEF_YM: ${{ github.event.inputs.ym }}
+        run: python scripts/brief_when.py plan
       - name: 재료 받기
-        if: github.event.inputs.only != 'build'
+        if: steps.when.outputs.go == 'yes' && github.event.inputs.only != 'build'
         run: python scripts/brief_fetch.py
       - name: 저장
-        if: always() && github.event.inputs.only != 'build'
+        if: always() && steps.when.outputs.go == 'yes' && github.event.inputs.only != 'build'
         run: python scripts/git_save.py brief
+      - name: 통계가 다 나왔는지 확인
+        id: ok
+        if: always() && steps.when.outputs.go == 'yes'
+        env:
+          BRIEF_YM: ${{ steps.when.outputs.ym }}
+        run: python scripts/brief_when.py check
       # ↓ 보고서(PDF·엑셀·본문 txt·그림) 만들기 → 실행 화면 아래 「Artifacts」에서 zip으로 받기 (사이트에는 비밀번호로 잠근 파일만 올라감)
       - name: 보고서 도구 설치
-        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        if: always() && steps.ok.outputs.ready == 'yes' && (github.event_name == 'schedule' || github.event.inputs.only == '' || github.event.inputs.only == 'build')
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
           pip install -q matplotlib openpyxl playwright pypdf
           python -m playwright install --with-deps chromium
       - name: 보고서 만들기
-        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        if: always() && steps.ok.outputs.ready == 'yes' && (github.event_name == 'schedule' || github.event.inputs.only == '' || github.event.inputs.only == 'build')
         run: |
           git pull -q || true
-          python scripts/brief_build.py ${{ github.event.inputs.ym }}
+          python scripts/brief_build.py ${{ steps.when.outputs.ym }}
       # ↓ 사이트에 비밀번호로 잠가 올리기 : 「made by 지적이」 다섯 번 → 비밀번호 → 달 고르기 → 받기 (BRIEF_PW 는 Secrets 에만)
       - name: 사이트에 잠가 올리기
-        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        if: always() && steps.ok.outputs.ready == 'yes' && (github.event_name == 'schedule' || github.event.inputs.only == '' || github.event.inputs.only == 'build')
         env:
           BRIEF_PW: ${{ secrets.BRIEF_PW }}
         run: |
           pip install -q cryptography
-          python scripts/brief_pub.py ${{ github.event.inputs.ym }}
+          python scripts/brief_pub.py ${{ steps.when.outputs.ym }}
           python scripts/git_save.py briefpub
       - name: 보고서 내려받기 준비
-        if: always() && (github.event.inputs.only == '' || github.event.inputs.only == 'build' || github.event_name == 'schedule')
+        if: always() && steps.ok.outputs.ready == 'yes' && (github.event_name == 'schedule' || github.event.inputs.only == '' || github.event.inputs.only == 'build')
         uses: actions/upload-artifact@v4
         with:
           name: 이달의경북부동산
