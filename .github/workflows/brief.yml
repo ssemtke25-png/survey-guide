@@ -62,6 +62,13 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
           pip install -q matplotlib openpyxl playwright pypdf
           python -m playwright install --with-deps chromium
+      - name: 실거래 자료 가져오기 (저장소 apt)
+        if: always() && steps.ok.outputs.ready == 'yes' && (github.event_name == 'schedule' || github.event.inputs.only == '' || github.event.inputs.only == 'build')
+        run: |
+          D="$RUNNER_TEMP/apt"
+          git clone -q --depth 1 -b gh-pages https://github.com/ssemtke25-png/apt.git "$D" || echo "저장소 apt 를 못 받았어요"
+          if [ -d "$D/47170" ]; then echo "BRIEF_APT_DIR=$D" >> "$GITHUB_ENV"
+          elif [ ! -d data/apt/47170 ]; then echo "::error::실거래 자료를 찾지 못해서 보고서를 만들지 않았어요"; exit 1; fi
       - name: 보고서 만들기
         if: always() && steps.ok.outputs.ready == 'yes' && (github.event_name == 'schedule' || github.event.inputs.only == '' || github.event.inputs.only == 'build')
         run: |
