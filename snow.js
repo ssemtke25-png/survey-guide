@@ -46,7 +46,7 @@
           : { radius: 4, color: '#fff', weight: 1, fillColor: '#9aa3b5', fillOpacity: .9 });
         m.bindTooltip(`${s.name} ${f1(x)}${u}`, x > 0 ? { permanent: true, direction: 'top', className: 'snowl', offset: [0, -6] } : { direction: 'top' });
         m.on('click', () => opt.tip && opt.tip(MODE[mode][2] === 'S' ? `${s.name}${sgOf(s) ? ' (' + sgOf(s) + ')' : ''} · 지금 ${f1(s.sd)}cm · 24시간 새로 온 눈 ${f1(s.sd24)}cm`
-          : `${s.name}${sgOf(s) ? ' (' + sgOf(s) + ')' : ''} · 1시간 ${f1(s.r60)}mm · 12시간 ${f1(s.r12)}mm · 오늘 ${f1(s.rday)}mm${s.ta != null ? ' · 기온 ' + f1(s.ta) + '℃' : ''}${s.re === 1 ? ' · 지금 강수 감지' : ''}`));
+          : `${s.name}${sgOf(s) ? ' (' + sgOf(s) + ')' : ''} · 1시간 ${f1(s.r60)}mm · 12시간 ${f1(s.r12)}mm · 오늘 ${f1(s.rday)}mm${s.ta != null ? ' · 기온 ' + f1(s.ta) + '℃' : ''}${s.re === 1 ? ' · 지금 내리는 중' : ''}`));
         m.addTo(layer);
       });
       falling();
@@ -69,10 +69,12 @@
       let h = `<h3>실시간 눈·비 <small>${X ? ymd(X.tm) + ' 관측' : '불러오는 중…'}</small><button type="button" aria-label="끄기">✕</button></h3>`
         + `<div class="sg"><span>눈</span>${b('sd')}${b('sd24')}<span>비</span>${b('r60')}${b('rday')}</div>`;
       if (X) {
+        const old = (Date.now() - Date.UTC(+X.tm.slice(0, 4), X.tm.slice(4, 6) - 1, +X.tm.slice(6, 8), X.tm.slice(8, 10) - 9, +X.tm.slice(10, 12))) / 36e5;   // 몇 시간 전 값인지
+        if (old > 2.5) h += `<div class="mt" style="color:#d7262b;font-weight:700">약 ${Math.round(old)}시간 전 값이에요 · 새 자료를 아직 못 받았어요</div>`;
         h += have.length ? `<div class="bg">${f1(v(have[0]))}<small>${u}</small></div><div class="mt">${MODE[mode][0]} · 가장 많은 곳 ${have[0].name} · ${have.length}곳 / 경북 ${X.list.length}곳</div>`
           + '<ol>' + have.slice(0, 5).map(s => `<li data-s="${s.stn}">${s.name}<span>${sgOf(s)}</span><b>${f1(v(s))}${u}</b></li>`).join('') + '</ol>'
           : `<div class="bg">0<small>${u}</small></div><div class="mt">${MODE[mode][0]} · 경북 관측 ${X.list.length}곳 모두 0${u}</div>`;
-        if (RN) { const re = RN.list.filter(s => s.re === 1).length; h += `<div class="mt">지금 비·눈이 내리는 곳 ${re}곳${re ? ' (내리는 모양 · 눈인지 비인지는 기온으로 짐작)' : ''}</div>` }
+        if (RN) { const re = RN.list.filter(s => s.re === 1).length; h += `<div class="mt">지금 비·눈이 내리는 곳 ${re}곳 (최근 15분 강수 기준${re ? ' · 눈인지 비인지는 기온으로 짐작' : ''})</div>` }
       } else if (D || RN) h += `<div class="mt">${S ? '눈' : '비'} 자료를 아직 받지 못했어요</div>`;
       h += '<a href="wx.html">지점별 표 · 하루 흐름 보기 →</a><div class="nt">' + (S ? '기상청 적설관측 · 적설계 자리의 값' : '기상청 AWS 매분자료 · 관측소 자리의 값') + ' · 30분마다 받음</div>';
       panel.innerHTML = h;

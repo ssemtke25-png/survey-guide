@@ -25,16 +25,18 @@ if KEY: print(f'::add-mask::{KEY}')   # 혹시 찍혀도 *** 로
 
 def hide(s): return s.replace(KEY, '(키)') if KEY else s
 
+T0 = time.time(); LIMIT = 240   # 기상청이 응답하지 않으면 4분 안에 그만두고 다음 차례(30분 뒤)에 다시
 def get(path, help='0', tries=3):
     url = f"{B}{path}{'&' if '?' in path else '?'}help={help}&authKey={urllib.parse.quote(KEY)}"
     last = None
     for t in range(tries):
+        if time.time() - T0 > LIMIT: raise RuntimeError(f'시간 초과로 그만둠 {path.split("?")[0]} : {hide(str(last))[:80]}')
         for via in ('direct', 'relay'):
             if via == 'relay' and not (RELAY and SECRET): continue
             try:
                 req = urllib.request.Request(url if via == 'direct' else RELAY + '?u=' + urllib.parse.quote(url, safe=''),
                                              headers={'User-Agent': 'Mozilla/5.0 (naeddang-boiso wx bot)', **({'x-relay-secret': SECRET} if via == 'relay' else {})})
-                with urllib.request.urlopen(req, timeout=40) as r: b = r.read()
+                with urllib.request.urlopen(req, timeout=20) as r: b = r.read()
                 for enc in ('utf-8', 'euc-kr', 'cp949'):
                     try: return hide(b.decode(enc))
                     except UnicodeDecodeError: pass
@@ -62,19 +64,6 @@ def num(v):
         n = float(v); return None if n <= -9 else n
     except (TypeError, ValueError): return None
 
-def jrows(t):   # disp=1 (JSON) 이면 [{열이름: 값}] 으로 · 아니면 None
-    try: d = json.loads(t)
-    except Exception: return None
-    def find(x):
-        if isinstance(x, list) and x and isinstance(x[0], dict): return x
-        if isinstance(x, dict):
-            for v in x.values():
-                r = find(v)
-                if r: return r
-        return None
-    r = find(d)
-    return [{str(k).upper().replace(' ', '_'): v for k, v in o.items()} for o in r] if r else None
-
 def probe():
     parts = []
     for k, p in URLS.items():
@@ -84,31 +73,37 @@ def probe():
         print(k, '받음' if not t.startswith('(못') else t[:80])
     open(os.path.join(OUT, 'probe.txt'), 'w', encoding='utf-8').write('\n\n'.join(parts) + '\n')
 
-def snow():
-    st, a, b = get(URLS['snowstn']), get(URLS['snow']), get(URLS['snow24'])
-    ja, jb = jrows(get(URLS['snow'] + '&disp=1')), jrows(get(URLS['snow24'] + '&disp=1'))   # JSON 으로 되면 열 이름으로 읽음
+def stations():   # 경북 적설 지점 (거의 안 바뀌어서 하루 한 번만 새로 받음 · 못 받으면 저장해 둔 것)
+    p = os.path.join(OUT, 'stn.json'); day = datetime.datetime.now(KST).strftime('%Y%m%d')
+    try: old = json.load(open(p, encoding='utf-8'))
+    except Exception:   # 처음 : 앞서 받아 둔 snow.json 의 지점을 씀
+        try: old = {'day': '', 'S': {x['stn']: {k: x.get(k) for k in ('stn', 'lon', 'lat', 'name', 'addr', 'law')} for x in json.load(open(os.path.join(OUT, 'snow.json'), encoding='utf-8'))['list']}}
+        except Exception: old = None
+    if old and old.get('day') == day: return old['S']
+    try: st = get(URLS['snowstn'], tries=1 if old else 3)
+    except Exception as e:
+        if old: print('지점 목록은 저장해 둔 것을 씀'); return old['S']
+        raise
     S = {}
     for r in rows(st):   # STN_ID, LON, LAT, STN_SP, HT, STN_KO, STN_AD..., FCT_ID, LAW_ID
         law = next((x for x in r if re.fullmatch(r'\d{10}', x)), '')
         if not law.startswith('47'): continue   # 경상북도
         han = [x for x in r if re.search(r'[가-힣]', x)]
         S[r[0]] = {'stn': r[0], 'lon': num(r[1]), 'lat': num(r[2]), 'name': han[0] if han else r[0], 'addr': ' '.join(han[1:]), 'law': law}
+    if not S: return old['S'] if old else S
+    json.dump({'day': day, 'S': S}, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    return S
+
+def snow():
+    S = stations(); a, b = get(URLS['snow']), get(URLS['snow24'])
     def take(t):
-        c, o, tm = cols(t), {}, ''
-        i_id = c.index('STN_ID') if 'STN_ID' in c else 1
-        i_sd = c.index('SD') if 'SD' in c else (c.index('SD_TOT') if 'SD_TOT' in c else 6)
+        o, tm, i_id, i_sd = {}, '', 1, 6   # TM, STN_ID, STN_KO, LON, LAT, STN_SP, SD (2026-12-22 실제 응답으로 확인)
         for r in rows(t):
             if len(r) <= max(i_id, i_sd): continue
             o[r[i_id]] = num(r[i_sd]); tm = max(tm, r[0])
         return o, tm
-    def jtake(J):
-        o, tm = {}, ''
-        for r in J:
-            k = str(r.get('STN_ID') or r.get('STN') or '').strip()
-            v = r.get('SD') if r.get('SD') not in (None, '') else r.get('SD_TOT')
-            if k: o[k] = num(v); tm = max(tm, str(r.get('TM') or ''))
-        return o, tm
-    A, ta = jtake(ja) if ja else take(a); C, tc = jtake(jb) if jb else take(b)
+    A, ta = take(a); C, tc = take(b)
+    if not A or not S: raise RuntimeError('적설 값이 비어 있어서 저장하지 않음 (앞 자료 그대로 둠)')
     lst = [dict(s, sd=A.get(k), sd24=C.get(k)) for k, s in S.items()]
     tm = ta or tc
     d = {'tm': tm, 'src': '기상청 API허브 적설관측(kma_snow1 · stn_snow)', 'list': sorted(lst, key=lambda x: -(x['sd'] or 0))}
@@ -128,18 +123,19 @@ def snow():
     have = [s for s in lst if s['sd']]
     print(f"적설 {tm} · 경북 지점 {len(lst)}곳 · 눈 쌓인 곳 {len(have)}곳" + (f" · 최고 {have[0]['name']} {have[0]['sd']}cm" if have else ''))
 
+# 강수감지(RE)는 비어 오는 지점이 많아서(-99.9) 최근 15분 강수량이 있으면 '지금 내림'으로 봄
 def rain(S):   # AWS 매분자료 : YYMMDDHHMI STN WD1 WS1 WDS WSS WD10 WS10 TA RE RN-15m RN-60m RN-12H RN-DAY HM PA PS TD
     try: t = get(URLS['aws'])
     except Exception as e: print('비 못 받음 :', hide(str(e))); return
     c = cols(t); ix = lambda n, d: c.index(n) if n in c else d
-    iTA, iRE, i60, i12, iD = ix('TA', 8), ix('RE', 9), ix('RN-60M', 11), ix('RN-12H', 12), ix('RN-DAY', 13)
+    iTA, iRE, i15, i60, i12, iD = ix('TA', 8), ix('RE', 9), ix('RN-15M', 10), ix('RN-60M', 11), ix('RN-12H', 12), ix('RN-DAY', 13)
     out, tm = [], ''
     for r in rows(t):
         if len(r) <= iD or r[1] not in S: continue
         g = lambda i: (lambda v: None if v is None or v < -50 else v)(num(r[i]))
         s = S[r[1]]; tm = max(tm, r[0])
         out.append({'stn': s['stn'], 'name': s['name'], 'lon': s['lon'], 'lat': s['lat'], 'law': s['law'],
-                    're': g(iRE), 'r60': g(i60), 'r12': g(i12), 'rday': g(iD), 'ta': g(iTA)})
+                    're': 1 if g(iRE) == 1 or (g(i15) or 0) > 0 else 0, 'r15': g(i15), 'r60': g(i60), 'r12': g(i12), 'rday': g(iD), 'ta': g(iTA)})
     if not out: print('비 : 경북 지점과 맞는 AWS 번호가 없어요'); return
     json.dump({'tm': tm, 'src': '기상청 API허브 AWS 매분자료(nph-aws2_min)', 'list': out}, open(os.path.join(OUT, 'rain.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     wet = [x for x in out if (x['r60'] or 0) > 0]
@@ -150,4 +146,4 @@ if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'probe': probe()
     else:
         try: snow()
-        except Exception as e: print('적설 못 받음 :', hide(str(e))); probe()
+        except Exception as e: print('이번에는 못 받음 (앞 자료 그대로 둠 · 30분 뒤 다시) :', hide(str(e)))
