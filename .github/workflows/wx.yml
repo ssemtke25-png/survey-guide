@@ -1,13 +1,11 @@
 name: 실시간 눈·비
-# 기상청 API허브 적설 관측을 30분마다 받아 data/wx 에 저장 (화면은 github.io 의 json 만 읽어서 행정망에서도 보임)
+# 평소에는 저장소 「wx」가 10분마다 받음. 이것은 그쪽이 안 될 때 손으로 돌리는 예비 : 기상청 API허브 적설 관측을 받아 data/wx 에 저장 (화면은 github.io 의 json 만 읽어서 행정망에서도 보임)
 #   비밀값 : KMA_HUB_KEY (기상청 API허브 인증키) · 해외에서 막히면 RELAY_URL/RELAY_SECRET(서울 중계소)로
 #   손으로 돌릴 때 mode=probe 면 응답 앞부분을 data/wx/probe.txt 로 저장 (열 순서 확인용, 키는 지움)
 on:
   push:   # 받는 코드나 이 파일을 새로 올리면 저절로 한 번 돎 (Run workflow 를 안 눌러도 됨)
     branches: [main]
     paths: ['scripts/wx_fetch.py', '.github/workflows/wx.yml']
-  schedule:
-    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       mode:
