@@ -167,7 +167,7 @@ function drawMap(){var V=VIEWS[tab];cur=V[sub]||V[0];var vs=D.sg.map(function(n)
   $('leg').innerHTML='경북 중간보다 낮음 <i style="width:90px;background:linear-gradient(90deg,#1f5fbf,#f6f6f8,#d6202b)"></i> 경북 중간보다 높음 <span style="margin-left:10px">색은 22개 시군 안에서의 위치 · 값은 지도 위 숫자</span>'}
 // ── 화면 ──
 function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체';drawMap();var K=$('kpi'),S=$('side');S.innerHTML='';var h='';
-  var tx=X('tx',N),pu=X('pure',N),ho=X('house',N),ap=N?D.apt.sg[N]:{n:D.apt.now.n,p:D.apt.prev.n,med:D.apt.now.med},rt=N?D.rent.sg[N]:{n:D.rent.now.n,p:D.rent.prev.n,jr:D.rent.now.jr};
+  var tx=X('tx',N),pu=X('pure',N),ho=X('house',N),ap=N?D.apt.sg[N]:{n:D.apt.now.n,p:D.apt.prev.n,med:D.apt.now.med},rt=N?D.rent.sg[N]:{n:D.rent.now.n,p:D.rent.prev.n,y:D.rent.y,jr:D.rent.now.jr};
   function mm(a,b){return b?((a-b)/b*100):null}
   if(tab==='all'){
     h+=k('토지 거래',f0(tx.v),'필지','전월 대비 '+chg(tx.m));
@@ -201,7 +201,7 @@ function draw(){var N=sel,nm=N||'경북';$('selN').textContent=N||'경북 전체
     S.appendChild(blk('순유입이 많은 시군',ymk(D.ym)+' · 명',top5(function(n){var x=D.move.sg[n];return x&&x.net>0?x.net:null},function(v){return '+'+f0(v)+'명'},'순이동')));
     S.appendChild(blk('순유출이 많은 시군',ymk(D.ym)+' · 명',top5(function(n){var x=D.move.sg[n];return x&&x.net<0?-x.net:null},function(v){return '-'+f0(v)+'명'},'순이동')))}
   else{
-    h+=k('아파트 전월세 계약',f0(rt.n),'건','전월 대비 '+chg(mm(rt.n,rt.p)));
+    h+=k('아파트 전월세 계약',f0(rt.n),'건','전월 대비 '+chg(mm(rt.n,rt.p))+(D.rent.hy?' · 전년 동월 대비 '+chg(rt.y):''));
     if(!N){h+=k('전세',f0(D.rent.now.j),'건','');h+=k('월세',f0(D.rent.now.w),'건','')}
     h+=k('전세 비중',rt.jr==null?'-':rt.jr.toFixed(1),'%','계약 중 전세');
     var R=N&&D.rent.sg[N].s&&D.rent.sg[N].s.length?D.rent.sg[N].s:D.rent.s;S.appendChild(blk(nm+' 아파트 전월세 계약','월별 · 건',chart(D.rent.yms,[{n:'전세',v:R.map(function(x){return x.j}),c:'#1a2b4c',bar:1,flat:1},{n:'월세',v:R.map(function(x){return x.w}),c:'#b7c3da',bar:1,flat:1,base:R.map(function(x){return x.j})}],{bar:1,zero:1,fmt:f0})));

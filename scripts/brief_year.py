@@ -392,7 +392,7 @@ def pdf(X, G, path, tag):
     body += pb + blk(f'<h3>인구 이동{sm("전입·전출 · " + P)}</h3>', ps('move')) + '<div class="two mv"><div>' + H(T['move'], True, 'sgl tight') + '</div><div>' + img('지도_순이동.png') + '<p class="mc">시군별 순이동(명) · 빨강 순유입 · 파랑 순유출</p>' + img('그림_7_순이동.png') + '</div></div>'
     if os.environ.get('YEAR_PILOT') == '1':
         G['그림_8_기본소득.png'] = pilot_chart(X, os.path.dirname(path)); S['pilot'] = pilot_lines(X)
-        body += pb + blk(f'<h3>농어촌 기본소득 시범지역 인구 이동{sm("·".join(n for n, _ in PILOT))}</h3>', ps('pilot'), img('그림_8_기본소득.png')) + pilot_table(X) + '<p class="mc2" style="text-align:left">자료 : 국가데이터처 국내인구이동통계, 선정일은 농림축산식품부 발표 · 주민등록 전입신고 기준이며 다른 요인의 영향은 따로 나누지 않음</p>'
+        body += pb + blk(f'<h3>농어촌 기본소득 시범지역 인구 이동{sm("·".join(n for n, _ in PILOT))}</h3>', ps('pilot'), img('그림_8_기본소득.png')) + pilot_table(X) + '<p class="mc2" style="text-align:left">자료 : 국가데이터처 국내인구이동통계, 선정일은 농림축산식품부 발표 · 주민등록 전입신고 기준이며 이동 사유를 나누지 않은 전체 인원임</p>'
     body += pb + p(5) + '<div class="memo">토지정보과 자료를 담당자가 붙이는 칸입니다.</div>' + ''.join(f'<p class="note" style="{"border-top:0;padding-top:0;margin-top:2px" if i else ""}">{t}</p>' for i, t in enumerate(notes(X)))
     pages = {i: 2 for i in range(1, 6)}; foot = f'{Y} 경북 부동산 통합본 · {P}{" (" + tag + ")" if tag else ""}'
     from pypdf import PdfReader

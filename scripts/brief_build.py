@@ -120,7 +120,7 @@ def rent_rows(ms):   # {시군: [(단지, 줄), …]} : 쌓아 둔 달 파일을
             for k, rs in json.load(open(f, encoding='utf-8')).get('cx', {}).items(): out[nm] += [(k.split('|', 1)[-1], r) for r in rs if r[0][:6] in need and (c, r[0][:6]) not in have]
     return out, {m for m in ms if all((c, m) in have for c in code)}
 def rent(ym):
-    rows = {nm: [r for _, r in v] for nm, v in rent_rows([prev(ym, k) for k in range(12, -1, -1)])[0].items()}
+    got, full = rent_rows([prev(ym, k) for k in range(12, -1, -1)]); rows = {nm: [r for _, r in v] for nm, v in got.items()}; ya = prev(ym, 12)
     if not any(rows.values()): return None
     def st(rs, m):
         x = [r for r in rs if r[0][:6] == m]
@@ -135,8 +135,8 @@ def rent(ym):
     allr = [r for v in rows.values() for r in v]
     have = sorted({r[0][:6] for r in allr})
     yms = [m for m in [prev(ym, k) for k in range(11, -1, -1)] if m in have]
-    return {'yms': yms, 'all': {'now': st(allr, ym), 'prev': st(allr, prev(ym)), 'series': [st(allr, m) for m in yms]},
-            'sg': {nm: {'now': st(rows[nm], ym), 'prev': st(rows[nm], prev(ym)), 'series': [st(rows[nm], m) for m in yms]} for nm in rows}}
+    one = lambda rs: {'now': st(rs, ym), 'prev': st(rs, prev(ym)), 'yago': st(rs, ya) if ya in full else None, 'series': [st(rs, m) for m in yms]}   # yago 가 없으면 전년 동월 비교는 싣지 않음
+    return {'yms': yms, 'all': one(allr), 'sg': {nm: one(rows[nm]) for nm in rows}}
 
 # ───────── 부동산원 R-ONE 재료 (data/brief/*.json · scripts/brief_fetch.py) ─────────
 def rone(ym):
@@ -377,8 +377,8 @@ def sentences(ym, L, R, A, W, short=False):
         a = A['all']
         if a['now']['med']: t.append(('price', f"{ymk(ym)} 거래된 경북 아파트의 3.3㎡당 중위 가격은 {rnd(a['now']['med'], 0):,.0f}만 원이다" + (f" (전월 {a['prev']['med']:,.0f}만 원)." if a['prev']['med'] else '.'), 1))
     if W:
-        a, b = W['all']['now'], W['all']['prev']
-        t.append(('rent', f"{ymk(ym)} 경북 아파트 전월세 계약은 {a['n']:,}건(전세 {a['j']:,}건, 월세 {a['w']:,}건)으로 전월({b['n']:,}건) 대비 {chg(pct(a['n'], b['n']))}하였다. 전세 비중은 {a['jr']:.1f}%이다." if a['n'] else f"{ymk(ym)} 경북 아파트 전월세 계약 자료가 없다.", 0))
+        a, b, y = W['all']['now'], W['all']['prev'], W['all']['yago']
+        t.append(('rent', f"{ymk(ym)} 경북 아파트 전월세 계약은 {a['n']:,}건(전세 {a['j']:,}건, 월세 {a['w']:,}건)으로 전월({b['n']:,}건) 대비 {chg(pct(a['n'], b['n']))}{f", 전년 동월({y['n']:,}건) 대비 {chg(pct(a['n'], y['n']))}" if y else ''}하였다. 전세 비중은 {a['jr']:.1f}%이다." if a['n'] else f"{ymk(ym)} 경북 아파트 전월세 계약 자료가 없다.", 0))
         if a['jp']: t.append(('rent', f"전세 계약의 3.3㎡당 보증금 중위값은 {rnd(a['jp'], 0):,.0f}만 원이다" + (f" (전월 {rnd(b['jp'], 0):,.0f}만 원)." if b['jp'] else '.'), 1))
         if a['rn'] is not None: t.append(('rent', f"갱신 계약은 전체의 {rnd(a['rn'], 1):.1f}%이며" + (f", 전세 갱신 때 보증금 변동률 중위값은 {ts(a['up'])}이다." if a['up'] is not None else '이다.'), 1))
     if MV.get('경북'):
@@ -458,8 +458,8 @@ def tables(ym, L, R, A, W):
         def mr(n, o): return [n, n0(o['in']), n0(o['out']), sgn(o['net'], 0, ''), sgn(o['ext'], 0, '')]
         T['move'] = ('시군별 인구 이동 (명)', ['구분', '총전입', '총전출', '순이동', '도 밖과 순이동'],
                      [mr('경북', MV['경북'])] + [mr(n, MV['sg'][n]) for n, _, _ in SG if n in MV['sg']])
-    def wr(n, s): return [n, n0(s['now']['n']), n0(s['now']['j']), n0(s['now']['w']), f"{rnd(s['now']['jr'], 1):.1f}" if s['now']['jr'] is not None else '-', n0(s['now']['jp']), sgn(pct(s['now']['n'], s['prev']['n']))]
-    T['rent'] = ('시군별 아파트 전월세 계약', ['구분', '계약(건)', '전세', '월세', '전세 비중(%)', '3.3㎡당 전세(만원)', '전월比'],
+    def wr(n, s): return [n, n0(s['now']['n']), n0(s['now']['j']), n0(s['now']['w']), f"{rnd(s['now']['jr'], 1):.1f}" if s['now']['jr'] is not None else '-', n0(s['now']['jp']), sgn(pct(s['now']['n'], s['prev']['n']))] + ([sgn(pct(s['now']['n'], s['yago']['n']))] if s['yago'] else [])
+    T['rent'] = ('시군별 아파트 전월세 계약', ['구분', '계약(건)', '전세', '월세', '전세 비중(%)', '3.3㎡당 전세(만원)', '전월比'] + (['전년동월比'] if W and W['all']['yago'] else []),
                  ([wr('경북', W['all'])] + [wr(n, W['sg'][n]) for n, _, _ in SG]) if W else [['경북'] + ['수집 중'] + ['-'] * 5] + [[n] + ['-'] * 6 for n, _, _ in SG])
     return T
 
@@ -878,29 +878,33 @@ def verify(ym, L, R, A, W, path):
 
     # 5. 아파트 전월세 실거래
     if W:
-        ws = sheet('9 전월세_원자료', '아파트 전월세 실거래 원자료', f'자료 : 국토교통부 아파트 전월세 실거래 공개 자료 · {ymk(ym)}·전월 계약분 · 월세 0 = 전세 · {TXD} 신고분까지',
+        ws = sheet('9 전월세_원자료', '아파트 전월세 실거래 원자료', f'자료 : 국토교통부 아파트 전월세 실거래 공개 자료 · {ymk(ym)}·전월{'·전년 동월' if W['all']['yago'] else ''} 계약분 · 월세 0 = 전세 · {TXD} 신고분까지',
                    ['시군', '단지', '계약일', '계약월', '전용㎡', '층', '보증금(만원)', '월세(만원)', '구분', '종전 보증금', '종전 월세', '3.3㎡당 보증금(만원)'])
-        for nm, v in rent_rows([ym, pm])[0].items():   # 보고서와 같은 자료에서 (쌓아 둔 달 파일 먼저)
+        for nm, v in rent_rows([ym, pm] + ([ya] if W['all']['yago'] else []))[0].items():   # 보고서와 같은 자료에서 (쌓아 둔 달 파일 먼저)
             for k, x in v:
                 r = ws.max_row + 1
                 ws.append([nm, k, x[0], x[0][:6], float(x[1]), x[2], x[3], x[4], {1: '신규', 2: '갱신'}.get(x[5], '') if len(x) > 5 else '',
                            x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None, f'=IF(AND(H{r}=0,E{r}>0),G{r}/E{r}*3.3058,"")'])
         N = ws.max_row; ws.column_dimensions['B'].width = 26; ws.auto_filter.ref = f'A4:L{N}'
-        ws2 = sheet('10 전월세_집계', '아파트 전월세 집계 (엑셀 수식으로 다시 셈)', '「9 전월세_원자료」 시트를 COUNTIFS·MEDIAN 으로 계산 · 전세 = 월세 0 · 3.3㎡당 전세 중위는 전세 5건 이상일 때만',
-                    ['시군', '계약', '전세', '월세', '전세 비중 %', '전월 계약', '전월비 %', '3.3㎡당 전세(만원)', '보고서 계약', '보고서 전세', '보고서 월세', '보고서 전월비', '보고서 3.3㎡당', '계약', '전세', '월세', '전월비', '3.3㎡당'])
-        rng = lambda col: f"'9 전월세_원자료'!${col}$5:${col}${N}"
+        hy = bool(W['all']['yago']); cs = ['계약', '전세', '월세', '전세 비중 %', '전월 계약', '전월비 %'] + (['전년 동월 계약', '전년동월비 %'] if hy else []) + ['3.3㎡당 전세(만원)']
+        rp = ['계약', '전세', '월세', '전월비'] + (['전년동월비'] if hy else []) + ['3.3㎡당']
+        ws2 = sheet('10 전월세_집계', '아파트 전월세 집계 (엑셀 수식으로 다시 셈)', '「9 전월세_원자료」 시트를 COUNTIFS·MEDIAN 으로 계산 · 전세 = 월세 0 · 3.3㎡당 전세 중위는 전세 5건 이상일 때만', ['시군'] + cs + ['보고서 ' + x for x in rp] + rp)
+        from openpyxl.utils import get_column_letter as CL_
+        rng = lambda col: f"'9 전월세_원자료'!${col}$5:${col}${N}"; at = {x: CL_(2 + i) for i, x in enumerate(cs)}; k0 = 2 + len(cs); k1 = k0 + len(rp)
+        pair = {'전월비': '전월비 %', '전년동월비': '전년동월비 %', '3.3㎡당': '3.3㎡당 전세(만원)'}
         for nm, s in [('경북', W['all'])] + [(k, W['sg'][k]) for k, _, _ in SG if k in W['sg']]:
-            r = ws2.max_row + 1; cond = '' if nm == '경북' else f'{rng("A")},A{r},'
-            nw, pv = s['now'], s['prev']
-            ws2.append([nm, f'=COUNTIFS({cond}{rng("D")},"{ym}")', f'=COUNTIFS({cond}{rng("D")},"{ym}",{rng("H")},0)', f'=B{r}-C{r}', f'=IF(B{r}=0,"-",ROUND(C{r}/B{r}*100,1))',
-                        f'=COUNTIFS({cond}{rng("D")},"{pm}")', f'=IF(F{r}=0,"-",ROUND((B{r}-F{r})/F{r}*100,1))', None,
-                        nw['n'], nw['j'], nw['w'], r3(pct(nw['n'], pv['n']), 1) if pv['n'] else '-', rnd(nw['jp'], 0) if nw['jp'] is not None else '-',
-                        same(f'B{r}', f'I{r}', 0), same(f'C{r}', f'J{r}', 0), same(f'D{r}', f'K{r}', 0), same(f'G{r}', f'L{r}', 1), same(f'H{r}', f'M{r}', 0)])
-            m = f'({rng("D")}="{ym}")*({rng("H")}=0)' + ('' if nm == '경북' else f'*({rng("A")}=A{r})')
-            ws2[f'H{r}'] = ArrayFormula(f'H{r}', f'=IF(C{r}>=5,ROUND(MEDIAN(IF({m},{rng("L")})),0),"-")')
+            r = ws2.max_row + 1; cond = '' if nm == '경북' else f'{rng("A")},A{r},'; nw, pv, yg = s['now'], s['prev'], s['yago']; c_ = lambda x: f'{at[x]}{r}'
+            rt_ = lambda old: r3(pct(nw['n'], old['n']), 1) if old and old['n'] else '-'
+            f = [f'=COUNTIFS({cond}{rng("D")},"{ym}")', f'=COUNTIFS({cond}{rng("D")},"{ym}",{rng("H")},0)', f'={c_("계약")}-{c_("전세")}', f'=IF({c_("계약")}=0,"-",ROUND({c_("전세")}/{c_("계약")}*100,1))',
+                 f'=COUNTIFS({cond}{rng("D")},"{pm}")', f'=IF({c_("전월 계약")}=0,"-",ROUND(({c_("계약")}-{c_("전월 계약")})/{c_("전월 계약")}*100,1))']
+            if hy: f += [f'=COUNTIFS({cond}{rng("D")},"{ya}")', f'=IF({c_("전년 동월 계약")}=0,"-",ROUND(({c_("계약")}-{c_("전년 동월 계약")})/{c_("전년 동월 계약")}*100,1))']
+            v = [nw['n'], nw['j'], nw['w'], rt_(pv)] + ([rt_(yg)] if hy else []) + [rnd(nw['jp'], 0) if nw['jp'] is not None else '-']
+            ws2.append([nm] + f + [None] + v + [same(f'{at[pair.get(x, x)]}{r}', f'{CL_(k0 + i)}{r}', 1 if '비' in x else 0) for i, x in enumerate(rp)])
+            m = f'({rng("D")}="{ym}")*({rng("H")}=0)' + ('' if nm == '경북' else f'*({rng("A")}=A{r})'); e_ = c_('3.3㎡당 전세(만원)')
+            ws2[e_] = ArrayFormula(e_, f'=IF({c_("전세")}>=5,ROUND(MEDIAN(IF({m},{rng("L")})),0),"-")')
             if nm == '경북':
                 for c in ws2[r]: c.font = B
-        for c in 'NOPQR': ok(ws2, c)
+        for i in range(len(rp)): ok(ws2, CL_(k1 + i))
 
     # 6. 토지 거래 나눠 보기 (매입자 거주지 · 지목 · 매입자 연령대)
     if SPD:
@@ -1012,9 +1016,10 @@ def dash(ym, L, A, R, W, path):
     if A: X['apt'] = {'yms': A['yms'], 'n': A['all']['series'], 'med': [r_(v, 0) for v in A['all']['medser']], 'now': A['all']['now'], 'prev': A['all']['prev'],
                       'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'med': r_(v['now']['med'], 0), 's': v['series']} for n, v in A['sg'].items()},
                       'high': [[h[0], h[1], h[2], round(h[3]), h[4], h[5]] for h in A['high'][:5]]}
-    if W: X['rent'] = {'yms': W['yms'], 's': [{k: r_(v, 1) for k, v in x.items() if k in ('n', 'j', 'w', 'jr')} for x in W['all']['series']],
+    yy = lambda v: r_(pct(v['now']['n'], v['yago']['n'])) if v.get('yago') else None   # 전년 동월 대비 (작년 자료가 없으면 현황판에도 안 나옴)
+    if W: X['rent'] = {'yms': W['yms'], 'hy': bool(W['all']['yago']), 'y': yy(W['all']), 's': [{k: r_(v, 1) for k, v in x.items() if k in ('n', 'j', 'w', 'jr')} for x in W['all']['series']],
                        'now': {k: r_(v, 1) for k, v in W['all']['now'].items()}, 'prev': {k: r_(v, 1) for k, v in W['all']['prev'].items()},
-                       'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'jr': r_(v['now']['jr']), 's': [{k: r_(q, 1) for k, q in x.items() if k in ('j', 'w', 'jr')} for x in v.get('series', [])]} for n, v in W['sg'].items()}}
+                       'sg': {n: {'n': v['now']['n'], 'p': v['prev']['n'], 'y': yy(v), 'jr': r_(v['now']['jr']), 's': [{k: r_(q, 1) for k, q in x.items() if k in ('j', 'w', 'jr')} for x in v.get('series', [])]} for n, v in W['sg'].items()}}
     if MV.get('경북'):   # 인구 이동 (국가데이터처)
         mv = lambda o: {'in': o['in'], 'out': o['out'], 'net': o['net'], 'ext': o['ext'], 'pnet': o['pnet'], 's': o['s']}
         X['move'] = {'yms': MV['yms'], '경북': mv(MV['경북']), 'sg': {n: mv(o) for n, o in MV['sg'].items()}}
