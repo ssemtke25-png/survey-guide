@@ -128,8 +128,8 @@ function chart(lab,ser,opt){opt=opt||{};var W=502,H=190,l=48,r=14,t=26,b=26,s=do
   var all=[].concat.apply([],ser.map(function(x){return x.base?x.v.map(function(v,i){return v+x.base[i]}):x.v})).filter(function(v){return v!=null}),mn=opt.zero?0:Math.min.apply(null,all),mx=Math.max.apply(null,all);if(mn===mx){mn-=1;mx+=1}
   if(opt.sign){mn=Math.min(mn,0);mx=Math.max(mx,0)}var pad=(mx-mn)*.12;if(!opt.zero)mn-=pad;mx+=pad;var n=lab.length,X=function(i){return l+(W-l-r)*(opt.bar?(i+.5)/n:i/(n-1))},Y=function(v){return t+(H-t-b)*(1-(v-mn)/(mx-mn))};
   var h='';for(var g=0;g<=3;g++){var v=mn+(mx-mn)*g/3;h+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e3e7ef"/><text x="'+(l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(opt.fmt?opt.fmt(v):v.toFixed(opt.d||0))+'</text>'}
-  for(var i=0;i<n;i+=Math.ceil(n/8))h+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+sl(lab[i])+'</text>';
-  h+='<text x="'+X(n-1)+'" y="'+(H-6)+'" text-anchor="middle" font-weight="700" fill="#141c2e">'+sl(lab[n-1])+'</text>';
+  for(var i=0;i<n;i+=Math.ceil(n/8))if(X(n-1)-X(i)>=44)h+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+sl(lab[i])+'</text>';
+  h+='<text x="'+Math.min(X(n-1),W-18)+'" y="'+(H-6)+'" text-anchor="middle" font-weight="700" fill="#141c2e">'+sl(lab[n-1])+'</text>';
   ser.forEach(function(x,k){if(x.bar){var bw=(W-l-r)/n*.62,acc=x.base||null;x.v.forEach(function(v,i){if(v==null)return;var y0=acc?Y(acc[i]):Y(0),y1=acc?Y(acc[i]+v):Y(v),fc=x.cf?x.cf(v,i===n-1):(i===n-1&&!x.flat?x.hot||x.c:x.c);h+='<rect x="'+(X(i)-bw/2)+'" y="'+Math.min(y0,y1)+'" width="'+bw+'" height="'+Math.abs(y0-y1)+'" fill="'+fc+'"><title>'+sl(lab[i])+' '+(opt.fmt?opt.fmt(v):v)+'</title></rect>'})}
     else{var d=x.v.map(function(v,i){return v==null?'':(i&&x.v[i-1]!=null?'L':'M')+X(i)+','+Y(v)}).join('');h+='<path d="'+d+'" fill="none" stroke="'+x.c+'" stroke-width="'+(x.w||2.5)+'"/>';
       var li=x.v.length-1;h+='<circle cx="'+X(li)+'" cy="'+Y(x.v[li])+'" r="4" fill="'+x.c+'"/>'}});

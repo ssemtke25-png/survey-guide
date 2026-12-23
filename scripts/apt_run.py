@@ -11,8 +11,8 @@ SRC = os.environ.get('APT_SRC') or 'https://github.com/ssemtke25-png/survey-guid
 KST = datetime.timezone(datetime.timedelta(hours=9))
 # 이름 : (프로그램, 환경, 내가 맡은 파일)
 JOBS = {
-    '매매':     ('apt_fetch.py',  {'APT_BUDGET': '6500'}, ['.', ':!kapt', ':!atch', ':!rent']),
-    '전월세':   ('rent_fetch.py', {'RENT_BUDGET': '6500'}, ['rent']),
+    '매매':     ('apt_fetch.py',  {'APT_BUDGET': '6500'}, ['.', ':!kapt', ':!atch', ':!rent', ':!rentgb']),
+    '전월세':   ('rent_fetch.py', {'RENT_BUDGET': '6500'}, ['rent', 'rentgb']),
     '단지 정보': ('kapt_fetch.py', {'KAPT_BUDGET': '4800', 'KAPT_MINUTES': '150'}, ['kapt']),
     '단지 필지': ('atch_fetch.py', {}, ['atch']),
 }

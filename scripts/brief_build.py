@@ -106,14 +106,21 @@ def eok(v):
 # ───────── 아파트 전월세 (국토부 전월세 실거래, data/apt/rent/{시군구}/ · scripts/rent_fetch.py) ─────────
 #   줄 : [계약일, 전용㎡, 층, 보증금(만원), 월세(만원), 구분 1신규·2갱신·0, 종전 보증금, 종전 월세]
 RENT_DIR = os.environ.get('BRIEF_RENT_DIR') or os.path.join(APT_DIR, 'rent')
+RENT_GB = os.environ.get('BRIEF_RENTGB_DIR') or os.path.join(APT_DIR, 'rentgb')   # 경북만 달마다 쌓아 둔 파일 (2025년 1월부터 · scripts/rent_fetch.py)
+def rent_rows(ms):   # {시군: [(단지, 줄), …]} : 쌓아 둔 달 파일을 먼저 읽고, 없는 달은 사이트용 최근 12개월 자료에서 · 둘째 값 = 쌓아 둔 파일이 온전한 달
+    code = {c: nm for nm, _, cs in SG for c in cs}; out = {nm: [] for nm, _, _ in SG}; need, have = set(ms), set()
+    for m in ms:
+        f = os.path.join(RENT_GB, f'{m}.json')
+        o = json.load(open(f, encoding='utf-8'))['sgg'] if os.path.exists(f) else {}
+        for c, nm in code.items():
+            if c in o: have.add((c, m)); out[nm] += [(k.split('|', 1)[-1], r) for k, rs in o[c].items() for r in rs]
+    for c, nm in code.items():
+        if all((c, m) in have for m in ms): continue
+        for f in sorted(glob.glob(os.path.join(RENT_DIR, c, '*.json'))):
+            for k, rs in json.load(open(f, encoding='utf-8')).get('cx', {}).items(): out[nm] += [(k.split('|', 1)[-1], r) for r in rs if r[0][:6] in need and (c, r[0][:6]) not in have]
+    return out, {m for m in ms if all((c, m) in have for c in code)}
 def rent(ym):
-    rows = {}
-    for nm, _, codes in SG:
-        rs = []
-        for c in codes:
-            for f in glob.glob(os.path.join(RENT_DIR, c, '*.json')):
-                for k, v in json.load(open(f, encoding='utf-8')).get('cx', {}).items(): rs += v
-        rows[nm] = rs
+    rows = {nm: [r for _, r in v] for nm, v in rent_rows([prev(ym, k) for k in range(12, -1, -1)])[0].items()}
     if not any(rows.values()): return None
     def st(rs, m):
         x = [r for r in rs if r[0][:6] == m]
@@ -305,7 +312,7 @@ def rent_chart(W, od, imgs):
     fig, ax = plt.subplots(figsize=(7.2 * GK, 2.7 * GK)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10)
     x = range(len(W['yms'])); j = [s['j'] for s in W['all']['series']]; w = [s['w'] for s in W['all']['series']]
     ax.bar(x, j, color='#1b64be', label='전세'); ax.bar(x, w, bottom=j, color='#b7c7e3', label='월세')
-    ax.set_xticks(list(x)); ax.set_xticklabels([f'{m[2:4]}.{m[4:]}' for m in W['yms']], fontsize=10); unit(ax, '건')
+    ax.set_xticks(list(x)); ax.set_xticklabels([f'{m[2:4]}.{m[4:]}' if len(x) <= 10 or (len(x) - 1 - i) % 2 == 0 else '' for i, m in enumerate(W['yms'])], fontsize=10); unit(ax, '건')   # 열두 달이 차면 글씨가 겹쳐서 한 달 걸러
     ax.legend(frameon=False, fontsize=9.5, loc='lower right', bbox_to_anchor=(1, 1.0), ncol=2, borderaxespad=0); p = os.path.join(od, '그림_6_아파트_전월세.png'); fig.savefig(p, dpi=200, bbox_inches='tight'); plt.close(fig); imgs['그림_6_아파트_전월세.png'] = p
 
 # ───────── 인구 이동 (국가데이터처 국내인구이동통계, data/brief/move.json · KOSIS DT_1B26001) ─────────
@@ -385,7 +392,7 @@ def sentences(ym, L, R, A, W, short=False):
 
 SRC = '자료 : 한국부동산원(부동산거래현황(행정구역·매입자 거주지·지목·매입자 연령대별), 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료), 국가데이터처(국내인구이동통계)'
 NOTE = ['가격지수 변동률은 지수에서 계산하며 부동산원 공표 지역(경북 11개 시군)만 있음',
-        '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준', '인구 이동은 주민등록 전입신고 기준으로 실제 이동과 다를 수 있음', '+는 상승·증가, -는 하락·감소']
+        '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄', '전월세는 아파트만이며 갱신 계약을 포함함(갱신이 몰린 달은 전세 비중이 높게 나타날 수 있음)', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준', '인구 이동은 주민등록 전입신고 기준으로 실제 이동과 다를 수 있음', '+는 상승·증가, -는 하락·감소']
 # 실거래(매매·전월세)는 계약 후 30일 안에 신고 → 만든 날까지 신고된 자료임을 적음
 TXD = ''
 HOL = {'20271011'}   # 10일 무렵의 공휴일 (주말 말고) : 2027.10.11. 한글날 대체공휴일 · 해가 바뀌면 여기에 더함
@@ -873,15 +880,11 @@ def verify(ym, L, R, A, W, path):
     if W:
         ws = sheet('9 전월세_원자료', '아파트 전월세 실거래 원자료', f'자료 : 국토교통부 아파트 전월세 실거래 공개 자료 · {ymk(ym)}·전월 계약분 · 월세 0 = 전세 · {TXD} 신고분까지',
                    ['시군', '단지', '계약일', '계약월', '전용㎡', '층', '보증금(만원)', '월세(만원)', '구분', '종전 보증금', '종전 월세', '3.3㎡당 보증금(만원)'])
-        for nm, _, codes in SG:
-            for c in codes:
-                for fn in sorted(glob.glob(os.path.join(RENT_DIR, c, '*.json'))):
-                    for k, v in json.load(open(fn, encoding='utf-8')).get('cx', {}).items():
-                        for x in v:
-                            if x[0][:6] not in (ym, pm): continue
-                            r = ws.max_row + 1
-                            ws.append([nm, k.split('|', 1)[-1], x[0], x[0][:6], float(x[1]), x[2], x[3], x[4], {1: '신규', 2: '갱신'}.get(x[5], '') if len(x) > 5 else '',
-                                       x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None, f'=IF(AND(H{r}=0,E{r}>0),G{r}/E{r}*3.3058,"")'])
+        for nm, v in rent_rows([ym, pm])[0].items():   # 보고서와 같은 자료에서 (쌓아 둔 달 파일 먼저)
+            for k, x in v:
+                r = ws.max_row + 1
+                ws.append([nm, k, x[0], x[0][:6], float(x[1]), x[2], x[3], x[4], {1: '신규', 2: '갱신'}.get(x[5], '') if len(x) > 5 else '',
+                           x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None, f'=IF(AND(H{r}=0,E{r}>0),G{r}/E{r}*3.3058,"")'])
         N = ws.max_row; ws.column_dimensions['B'].width = 26; ws.auto_filter.ref = f'A4:L{N}'
         ws2 = sheet('10 전월세_집계', '아파트 전월세 집계 (엑셀 수식으로 다시 셈)', '「9 전월세_원자료」 시트를 COUNTIFS·MEDIAN 으로 계산 · 전세 = 월세 0 · 3.3㎡당 전세 중위는 전세 5건 이상일 때만',
                     ['시군', '계약', '전세', '월세', '전세 비중 %', '전월 계약', '전월비 %', '3.3㎡당 전세(만원)', '보고서 계약', '보고서 전세', '보고서 월세', '보고서 전월비', '보고서 3.3㎡당', '계약', '전세', '월세', '전월비', '3.3㎡당'])

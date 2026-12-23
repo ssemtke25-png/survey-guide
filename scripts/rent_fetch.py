@@ -8,6 +8,8 @@
 #          · 구분 : 1 신규 · 2 갱신 · 0 적혀 있지 않음 · 종전 보증금·월세는 갱신 계약에만 (신고된 값 그대로)
 #          · 단지별로 묶어서 이름·지번을 줄마다 되풀이하지 않음 (사이트 전체 크기가 GitHub Pages 한도 1GB 안에 들게)
 #        data/apt/rent/_progress.json  ← 이어 받기 목록 (다 끝나면 지워짐)
+#        data/apt/rentgb/{계약월}.json  ← 경북만 달마다 한 파일로 계속 쌓음 (2025년 1월부터 · 소식지와 통합본의 전년 비교용 · 사이트 화면은 안 읽음)
+#          {ym, updated, sgg: {시군구5: {"지번|단지명": [줄, …]}}}  · 줄 모양은 위와 같음 · 계약이 없던 시군구도 빈칸으로 적어 두어 다시 받지 않음
 # 보관 : RENT_KEEP 개월 (기본 12) · 매매(5년)보다 거래가 훨씬 많아서 짧게 둠
 import os, sys, json, time, datetime, glob, re, urllib.request, urllib.parse, xml.etree.ElementTree as ET
 import apt_home  # noqa: F401  (실거래 자료는 저장소 「apt」에서 모음 · 옛 자리에서는 바로 끝냄)
@@ -24,6 +26,7 @@ URL = URLS[0]
 APT = os.path.join(os.path.dirname(__file__), '..', 'data', 'apt')
 OUT = os.path.join(APT, 'rent')
 PROG = os.path.join(OUT, '_progress.json')
+GBD = os.path.join(APT, 'rentgb'); GBFROM = os.environ.get('RENT_GB_FROM', '202501')   # 경북 전월세를 쌓기 시작하는 달
 calls = 0; first = True
 
 def sgg_list():
@@ -133,13 +136,46 @@ def save_sgg(sgg, got, yms):
         json.dump({'sgg': sgg, 'umd': ucd, 'updated': today, 'cx': cx}, open(os.path.join(d, f'{ucd}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     return n
 
+def gb_load(ym):
+    f = os.path.join(GBD, f'{ym}.json')
+    return json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {'ym': ym, 'updated': '', 'sgg': {}}
+
+def gb_put(sgg, ym, got):   # 경북 한 시군구·한 달을 통째로 갈아 끼움 (그대로면 파일도 그대로)
+    cx = {}
+    for _, k, r in got:
+        if r[0][:6] == ym: cx.setdefault(k, []).append(r)
+    cx = {k: sorted(cx[k], key=json.dumps, reverse=True) for k in sorted(cx)}
+    o = gb_load(ym)
+    if o['sgg'].get(sgg) == cx: return
+    o['sgg'][sgg] = cx; o['updated'] = datetime.date.today().isoformat(); os.makedirs(GBD, exist_ok=True)
+    json.dump(o, open(os.path.join(GBD, f'{ym}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+def gb_fill():   # 경북에서 아직 못 받은 지난달들 채우기 (처음 한 번 550번쯤 부르고, 그다음부터는 할 일이 없음)
+    ms = [m for m in reversed(months(240)) if m >= GBFROM]; codes = [c for c in sgg_list() if c.startswith('47')]
+    miss = [(m, c) for m in ms for c in codes if c not in gb_load(m)['sgg']]
+    if not miss: return
+    print(f'경북 지난 전월세 채우기 : {miss[0][0]}부터 {len(miss)}번 받을 것 남음', flush=True); row = n = 0; bad = []
+    for i, (m, c) in enumerate(miss):
+        try: got = [rec(it, {}) for it in fetch(c, m)]; row = 0
+        except Skip as e:
+            row += 1; bad.append(f'{c} {m}')
+            if row >= 6: print('국토부 서버가 계속 끊겨서 지난 자료는 여기까지. 다음 실행에서 이어서 받아요', flush=True); return
+            continue
+        gb_put(c, m, got); n += len(got)
+        if i + 1 == len(miss) or miss[i + 1][0] != m: print(f'  {m} 받음 · 지금까지 계약 {n:,}건 · 누적 호출 {calls}', flush=True)
+        time.sleep(0.15)
+    print(f'경북 지난 전월세 다 받았어요 : {n:,}건' if not bad else f'경북 지난 전월세 {n:,}건 받음 · 못 받은 {len(bad)}번은 다음 실행에서 다시', flush=True)
+
 def one(sgg, yms):
     um = umd_map(sgg); got = []
     for ym in yms:
         got += [rec(it, um) for it in fetch(sgg, ym)]; time.sleep(0.15)
+    if sgg.startswith('47'):
+        for ym in yms:
+            if ym >= GBFROM: gb_put(sgg, ym, got)
     return save_sgg(sgg, got, set(yms)), len(got)
 
-def main():
+def daily():
     if not KEY: raise SystemExit('DATA_GO_KR_KEY 가 없어요')
     os.makedirs(OUT, exist_ok=True)
     prog = json.load(open(PROG, encoding='utf-8')) if os.path.exists(PROG) else None
@@ -172,5 +208,10 @@ def main():
         print(f'거의 다 받았어요. 못 받은 곳 {len(left)}곳({", ".join(left[:10])})은 다음 실행에서 이어서 받아요. 호출 {calls}번'); return
     os.remove(PROG) if os.path.exists(PROG) else None
     print(f'다 받았어요. 이번에 받은 계약 {total:,}건 · 호출 {calls}번')
+
+def main():
+    daily()   # 전국 최근 자료 먼저 (사이트가 읽는 것)
+    try: gb_fill()
+    except OutOfBudget: print('오늘 호출 한도까지 받았어요. 경북 지난 전월세는 다음 실행에서 이어서 받아요')
 
 if __name__ == '__main__': main()
