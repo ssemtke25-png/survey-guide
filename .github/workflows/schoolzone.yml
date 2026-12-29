@@ -1,0 +1,27 @@
+name: 어린이보호구역 모으기
+on:
+  schedule:
+    # 매달 6일 낮 1시 17분(한국시간) : 전국을 통째로 다시 받음 (몇십 번 호출이면 끝)
+    - cron: '17 4 6 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: schoolzone-fetch
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 어린이보호구역 받기
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          PYTHONUNBUFFERED: '1'
+        run: python scripts/schoolzone_fetch.py
+      - name: 저장
+        run: python scripts/git_save.py schoolzone
