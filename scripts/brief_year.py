@@ -93,7 +93,14 @@ def data(a, b):
     X['best'] = {n: max((r for r in cur if r['sg'] == n), key=lambda r: r['p'], default=None) for n in NM}
     X['raw_apt'] = T
     # 아파트 전월세 (작년 치는 경북만 쌓아 둔 rentgb 에 다 있을 때만 견줌)
-    rr, full = B.rent_rows(ms + py); hp = all(m in full for m in py); X['rent_prev'] = hp
+    rr, full = B.rent_rows(ms + py); hp = all(m in full for m in py); X['rent_gap'] = ''
+    if not hp and os.environ.get('YEAR_PARTIAL') == '1':   # 샘플용 : 작년 치가 몇 곳만 빠졌으면 빠진 곳을 밝히고 견줌 (정식본에는 쓰지 않음)
+        cd = {c: n for n, _, cs in SG for c in cs}; cd.update({'47111': '포항시 남구', '47113': '포항시 북구'}); gap = []
+        for m in py:
+            f = os.path.join(B.RENT_GB, f'{m}.json'); o = json.load(open(f, encoding='utf-8'))['sgg'] if os.path.exists(f) else {}
+            gap += [(m, c) for c in cd if c not in o]
+        if 0 < len(gap) <= 5: hp = True; X['rent_gap'] = ', '.join(f'{m[:4]}년 {int(m[4:])}월 {cd[c]}' for m, c in gap)
+    X['rent_prev'] = hp
     X['raw_rent'] = {n: [(q, r) for q, r in rr[n] if r[0][:6] in sm or (hp and r[0][:6] in sp)] for n in NM}
     def rt(rs):
         cur, old = [r for r in rs if r[0][:6] in sm], [r for r in rs if r[0][:6] in sp]
@@ -177,7 +184,8 @@ def draw(X, od):
     # 전월세
     j, w = X['rent']['경북']['sj'], X['rent']['경북']['sw']; fig, ax = plt.subplots(figsize=(7.2 * G, 2.0 * G)); ax.spines[['top', 'right']].set_visible(False); ax.tick_params(labelsize=10); x = range(len(j))
     ax.bar(x, j, color=BLUE, width=.8, label='전세'); ax.bar(x, w, bottom=j, color=LB, width=.8, label='월세')
-    for i in x: ax.text(i, j[i] / 2, f'{j[i]:,}', ha='center', va='center', color='white', fontsize=8.2, fontweight='bold'); ax.text(i, j[i] + w[i] / 2, f'{w[i]:,}', ha='center', va='center', color=INK, fontsize=8.2, fontweight='bold')
+    import matplotlib.patheffects as pe; edge = lambda c: [pe.withStroke(linewidth=2.6, foreground=c)]
+    for i in x: ax.text(i, j[i] / 2, f'{j[i]:,}', ha='center', va='center', color='white', fontsize=8.2, fontweight='bold', zorder=6, path_effects=edge(BLUE)); ax.text(i, j[i] + w[i] / 2, f'{w[i]:,}', ha='center', va='center', color=INK, fontsize=8.2, fontweight='bold', zorder=6, path_effects=edge(LB))
     if X['rent_prev']: ax.plot(x, X['rent']['경북']['ps'], color='#5d6a66', lw=1.8, marker='o', ms=4, label=f"{YR(X['py'])} 합계")
     ax.get_yaxis().set_major_formatter(plt.FuncFormatter(lambda v, _: f'{v:,.0f}')); ax.set_xticks(list(x)); ax.set_xticklabels(MO(X['ms']), fontsize=10); B.unit(ax, '건'); ax.legend(ncol=3, **leg); save(fig, '그림_6_전월세.png')
     # 순이동
@@ -355,7 +363,7 @@ def notes(X):
     P0, P1 = span(X['py']), span(X['ms'])
     return ['자료 : 한국부동산원(부동산거래현황(행정구역·매입자 거주지·지목·매입자 연령대별), 전국주택가격동향조사), 국토교통부(아파트 매매·전월세 실거래가 공개 자료), 국가데이터처(국내인구이동통계)',
             '유의 : ' + ' · '.join([f'전년 동기는 {P0}이며, 증감은 {P1} 누계와 비교한 값임', '가격지수 누계는 작년 12월 대비이며 부동산원 공표 지역(경북 11개 시군)만 있음', '실거래 가격은 해제 거래를 빼고, 3.3㎡당 중위값은 5건 이상일 때만 냄',
-                                '전월세는 아파트만이며 갱신 계약을 포함함(갱신이 몰린 달은 전세 비중이 높게 나타날 수 있음)' + ('' if X['rent_prev'] else ', 전년 동기 자료는 모으지 않아 비교하지 않음'), '전월세는 임대차 신고와 확정일자 자료로, 신고 의무 지역이 아닌 군 지역은 적게 잡힐 수 있음', '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준',
+                                '전월세는 아파트만이며 갱신 계약을 포함함(갱신이 몰린 달은 전세 비중이 높게 나타날 수 있음)' + ('' if X['rent_prev'] else ', 전년 동기 자료는 모으지 않아 비교하지 않음'), '토지 거래 나눠 보기의 매입자 거주지·지목은 토지 거래(전체), 매입자 연령대는 토지 매매 기준',
                                 '인구 이동은 주민등록 전입신고 기준으로 실제 이동과 다를 수 있음', '+는 상승·증가, -는 하락·감소', f'실거래(아파트 매매·전월세)는 {X["txd"]}까지 신고된 자료'])]
 
 def pdf(X, G, path, tag):
@@ -385,7 +393,7 @@ def pdf(X, G, path, tag):
     body += pb + p(3) + blk(f'<h3>주택 매매{sm(P)}</h3>', ps('house'), img('그림_4_주택매매.png')) + H(T['house'], True, 'tx1')
     body += pb + '<div class="un">' + key + matrix(X, 'house_tx', '시군별 월별 주택 매매', '호') + '</div>' + H(T['apt'], True, 'tx1')
     body += pb + blk(f'<h3>아파트 가격{sm("그래프는 작년 12월을 0으로 놓은 누적 변동률")}</h3>', ps('price'), img('그림_5_아파트가격_누적.png')) + H(T['idx'], True, 'big')
-    body += pb + blk(f'<h3>아파트 전월세{sm(X["txd"] + " 신고분까지")}</h3>', ps('rent'), img('그림_6_전월세.png')) + H(T['rent'], True, 'tx1')
+    body += pb + blk(f'<h3>아파트 전월세{sm(X["txd"] + " 신고분까지")}</h3>', ps('rent'), img('그림_6_전월세.png')) + H(T['rent'], True, 'tx1') + (f'<p class="mc2" style="text-align:left">샘플 : {X["rent_gap"]} 자료는 아직 받는 중이라 작년 값에서 빠져 있음</p>' if X['rent_gap'] else '')
     body += pb + H(T['busy']) + H(T['high'])
     body += pb + H(T['bz'], True, 'tx1') + H(T['best'], True, 'tx1')
     body += pb + p(4) + f'<div class="two mp"><div><p class="mt">토지 거래량 전년 동기 대비 (%)</p>{img("지도_토지.png")}</div><div><p class="mt">주택 매매 거래량 전년 동기 대비 (%)</p>{img("지도_주택.png")}</div></div><p class="mc2">{P} 누계 · 빨강 증가 · 파랑 감소</p>' + onelines(X)
@@ -566,6 +574,48 @@ def asof():   # 실거래 기준일 : 매매·전월세 중 먼저 받은 날
     if r: ds.append(max(r))
     return '. '.join(str(int(x)) if i else x for i, x in enumerate(min(ds).split('-'))) + '.' if ds else ''
 
+# ───────── 온라인 통계 현황판 (누계판) : 월간호 화면(brief_dash.html)을 그대로 쓰고 전월 → 전년 동기, 한 달 → 누계로 ─────────
+def ydash(X, path, tag):
+    ms, py = X['ms'], X['py']; al = rng(py[0], ms[-1]); r_ = lambda v, d=1: None if v is None else rnd(v, d); NN = ['경북'] + NM
+    def tx(key, item):
+        V = load(key, item); f = lambda n: {'v': X[key][n]['t'], 'm': r_(X[key][n]['y']), 'y': None, 's': [V.get(n, {}).get(m) for m in al]}
+        return {'경북': f('경북'), 'sg': {n: f(n) for n in NM}}
+    raw = X['raw_apt']; allr = [r for v in raw.values() for r in v]; ap = X['apt']
+    cnt = lambda rs: [sum(1 for r in rs if r['d'][:6] == m) for m in al]
+    def med(m): x = [r['p'] / float(r['a']) * PY for r in allr if r['d'][:6] == m and float(r.get('a') or 0) > 0]; return r_(statistics.median(x), 0) if len(x) >= 5 else None
+    rr, full = B.rent_rows(al); hy = X['rent_prev']; use = al if all(m in full for m in al) else ms; rent = X['rent']
+    def rs(rows):
+        o = []
+        for m in use: q = [r for r in rows if r[0][:6] == m]; j = sum(1 for r in q if not r[4]); o.append({'n': len(q), 'j': j, 'w': len(q) - j, 'jr': r_(j / len(q) * 100) if q else None})
+        return o
+    rows = {n: [r for _, r in rr[n]] for n in NM}; ix = X['apt_idx']['경북']; mv = X['move']
+    M = lambda n: {'in': mv[n]['in'], 'out': mv[n]['out'], 'net': mv[n]['net'], 'ext': mv[n]['ext'], 'pnet': mv[n]['pnet'], 's': [X['mv'][n]['순이동'].get(m) for m in al]}
+    O = {'ym': ms[-1], 'lab': span(ms) + ' 누계', 'nc': len(ms), 'yms': al, 'sg': NM, 'tx': tx('land_tx', '필지수'), 'pure': tx('pure_tx', '필지수'), 'house': tx('house_tx', '동(호)수'),
+         'idx': {'경북': {'c': r_(ix['c'], 2), 'pc': r_(ix['pc'], 2)}},
+         'apt': {'yms': al, 'n': cnt(allr), 'med': [med(m) for m in al], 'now': {'n': ap['경북']['n'], 'med': r_(ap['경북']['med'], 0)}, 'prev': {'n': ap['경북']['pn']},
+                 'sg': {n: {'n': ap[n]['n'], 'p': ap[n]['pn'], 'med': r_(ap[n]['med'], 0), 's': cnt(raw[n])} for n in NM},
+                 'high': [[r['sg'], r.get('umd', ''), r['n'], round(float(r['a'])), r.get('f'), r['p']] for r in X['high'][:60]]},
+         'rent': {'yms': use, 'hy': False, 's': rs([r for n in NM for r in rows[n]]), 'now': {k: r_(rent['경북'][k]) for k in ('n', 'j', 'w', 'jr')}, 'prev': {'n': rent['경북']['pn']},
+                  'sg': {n: {'n': rent[n]['n'], 'p': rent[n]['pn'], 'jr': r_(rent[n]['jr']), 's': rs(rows[n])} for n in NM}},
+         'move': {'yms': al, '경북': M('경북'), 'sg': {n: M(n) for n in NM}}}
+    h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'brief_dash.html'), encoding='utf-8').read()
+    def S(a, b, n=1):   # 월간 화면이 바뀌어 못 찾으면 틀린 채로 나가지 않게 멈춤
+        nonlocal h
+        assert h.count(a) == n, (h.count(a), a[:70]); h = h.replace(a, b)
+    yr = YR(ms)[:-1]; two = f"{YR(al)} 연한색 · {YR(ms)} 진한색"
+    S("function ymk(m){return ", "function ymk(m){if(m===D.ym)return D.lab;return ")
+    for k in ('tx', 'pu', 'ho'): S("chg(%s.m)+' · 전년 동월 대비 '+chg(%s.y)" % (k, k), "chg(%s.m)" % k)
+    h = h.replace('전월 대비', '전년 동기 대비'); S("'전월 '+(mv.pnet", "'전년 동기 '+(mv.pnet")
+    S("""h+=k('아파트 매매가격지수 (경북)',ix.v.toFixed(2),'','전년 동기 대비 '+chg(ix.m,'%',2)+' · 올해 '+chg(ix.c,'%',2));""", """h+=k('아파트 매매가격지수 누계 (경북)',chg(ix.c,' ',2),'%','작년 12월 대비 · 전년 동기 '+chg(ix.pc,'%',2));""")
+    S("i===n-1&&!x.flat?", "(i>=n-D.nc)&&!x.flat?"); S("x.cf(v,i===n-1)", "x.cf(v,i>=n-D.nc)")
+    for u in ('필지', '호', '명'): h = h.replace(f"'24개월 · {u}'", f"'{u} · {two}'")
+    S("'24개월 · 건':'24개월 · 만 원'", f"'건 · {two}':'월별 · 만 원'"); assert '24개월' not in h
+    S("'이달의 경북 부동산'", f"'{yr} 경북 부동산'"); S("$('iho').textContent=ho(D.ym)", "$('iho').textContent=%s" % json.dumps('통합본' + (f' {tag}' if tag else ''), ensure_ascii=False))
+    S("이 시군은 상위 5건에 없어요", "이 시군은 상위 60건에 없어요"); S("<title>경북 부동산 통계</title>", f"<title>{yr} 경북 부동산 통합본</title>")
+    S("실거래는 신고 기한(30일) 때문에 최근 달이 늘어날 수 있음", f"실거래는 {X['txd']}까지 신고된 자료"); assert '전년 동월 대비' not in h.replace("(D.rent.hy?' · 전년 동월 대비 '", '')
+    mp = open(D('brief', 'sgg_map.json'), encoding='utf-8').read()
+    open(path, 'w', encoding='utf-8').write(h.replace('%DATA%', json.dumps(O, ensure_ascii=False, separators=(',', ':'))).replace('%MAP%', mp))
+
 def main():
     a, b = sys.argv[1], sys.argv[2]; tag = sys.argv[3] if len(sys.argv) > 3 else ''
     X = data(a, b); X['txd'] = asof(); d = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))); X['made'] = f'{d.year}. {d.month}. {d.day}.'
@@ -573,6 +623,7 @@ def main():
     od = D('brief', 'out', f'통합_{a}_{b}'); os.makedirs(od, exist_ok=True)
     G = draw(X, od); fl = pdf(X, G, os.path.join(od, f'경북부동산_통합본_{a}_{b}.pdf'), tag); print(fl) if os.environ.get('KEEP_HTML') else None
     verify(X, os.path.join(od, f'경북부동산_통합본_숫자확인_{a}_{b}.xlsx'))
+    ydash(X, os.path.join(od, f'경북부동산_통합본_통계현황판_{a}_{b}.html'), tag)
     print('만들었어요 :', od)
 
 def show():

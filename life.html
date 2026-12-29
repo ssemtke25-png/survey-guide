@@ -103,7 +103,7 @@ td{border-bottom:1px solid var(--line);padding:6px 4px}td.r{text-align:right;whi
     <div class="lfm" id="lfm"></div>
     <p class="where" id="where">지도를 눌러 주세요<small>누른 자리 반경 안의 생활 시설과 동네 인구를 보여 드려요</small></p>
     <div id="out"></div>
-    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 공영주차장 : 전국주차장정보표준데이터(요금·운영시간은 현장 확인) · 어린이집 : 보육통합정보시스템(정원·현원은 자료 기준일 값) · 전철역(지하철·광역철도) : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
+    <div class="foot">개인이 공개 자료로 만든 비공식 안내 사이트예요 · 약국·병의원 : 건강보험심사평가원 · 생활 시설 : 소상공인시장진흥공단 상가(상권)정보 · 버스정류장·노선 : 국토교통부 · 공영주차장 : 전국주차장정보표준데이터(요금·운영시간은 현장 확인) · 어린이집 : 보육통합정보시스템(정원·현원은 자료 기준일 값) · 전철역(지하철·광역철도) : 국가철도공단 역사정보 · 관공서·경찰·소방 : 행정안전부 공통POI · 학교 : 교육부 학교기본정보(2026.10.) · 통학구역 : 한국교육시설안전원 학구도(2026.9.) · 어린이보호구역 : 전국어린이보호구역표준데이터(지자체) · 인구 : 행정안전부 주민등록 인구(행정동)<br>거리는 직선거리예요 · 가게 영업 여부·진료시간은 바뀔 수 있어요 · 응급할 땐 <a href="https://www.e-gen.or.kr" target="_blank" rel="noopener">응급의료포털 ↗</a></div>
   </aside>
 </main>
 <script src="config.js"></script>
@@ -117,8 +117,8 @@ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c
 const KEY=(window.VWORLD_KEY||'').trim();
 // 종류 : 순서대로 보여 줌
 const KD=[['pharm','💊','약국','#ec4647'],['clinic','🩺','의원','#f47230'],['hosp','🏥','병원','#d7262b'],['conv','🏪','편의점','#00b894'],['mart','🛒','마트·슈퍼','#257de0'],['food','🥩','정육·반찬·과일','#6a4ce2'],
-  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','전철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유소·가스충전','#333'],['ev','⚡','전기차 충전','#0a8f6a'],['wc','🚻','화장실','#7a4fd0']];
-const KM=Object.fromEntries(KD.map(k=>[k[0],k]));
+  ['bus','🚌','버스정류장','#008a17'],['park','🅿️','공영주차장','#2f6fde'],['kid','👶','어린이집','#e8590c'],['subway','🚇','전철역','#0e3d7e'],['school','🏫','학교','#1e8a5a'],['cz','🚸','어린이보호구역','#e0a100'],['gov','🏛️','관공서','#5b4bd6'],['police','👮','경찰','#1d4ed8'],['fire','🚒','소방','#dc2626'],['academy','📚','학원','#f2a600'],['fitness','🏋️','헬스·필라테스','#ee7fac'],['laundry','👕','세탁·빨래방','#5b6580'],['vet','🐾','동물병원','#8b5a2b'],['fuel','⛽','주유소·가스충전','#333'],['ev','⚡','전기차 충전','#0a8f6a'],['wc','🚻','화장실','#7a4fd0']];
+const KM=Object.fromEntries(KD.map(k=>[k[0],k]));let CZI=null;   // 어린이보호구역 자료가 올라와 있을 때만 줄을 보여 줌 (못 받은 것을 '없음'으로 보이지 않게)
 const map=L.map('map',{zoomControl:true,minZoom:7,maxZoom:19}).setView([36.5759,128.5056],15);window.__lmap=map;
 if(window.ResizeObserver){let rq=0;new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>map.invalidateSize({pan:false}))}).observe(document.getElementById('map'))}
 const TO={maxZoom:19,attribution:'브이월드',referrerPolicy:'no-referrer',updateWhenIdle:true,keepBuffer:1};
@@ -144,10 +144,11 @@ async function run(la,lo){S.at=[la,lo];LNK.clearLayers();if(window.MASCOT&&MASCO
   $('out').innerHTML='<p class="empty">세는 중…</p>';
   const dLat=S.r/111000,dLon=S.r/(111000*Math.cos(la*rad)),ks=[];
   for(let i=Math.floor((la-dLat)*G);i<=Math.floor((la+dLat)*G);i++)for(let j=Math.floor((lo-dLon)*G);j<=Math.floor((lo+dLon)*G);j++)ks.push(i+'_'+j);
-  const [st0,bu,pk,kd,ev,wc]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('p',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('k',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('e',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('w',k))).then(a=>a.flat())]);
-  const st=st0.concat(pk,kd,ev,wc);   // 공중화장실(w 칸) [이름, 'wc', 경도, 위도, 전화, '공중화장실 · 개방 24시간 · 남 대2·소3 / 여 대3 · 장애인용 …']
+  const [st0,bu,pk,kd,ev,wc,cz]=await Promise.all([Promise.all(ks.map(k=>cell('s',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('b',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('p',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('k',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('e',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('w',k))).then(a=>a.flat()),Promise.all(ks.map(k=>cell('z',k))).then(a=>a.flat())]);
+  const st=st0.concat(pk,kd,ev,wc,cz);   // 어린이보호구역(z 칸) [시설 이름, 'cz', 경도, 위도, '', '초등학교 · CCTV 2대 · 안동경찰서 · 2026. 9. 기준']
+     // 공중화장실(w 칸) [이름, 'wc', 경도, 위도, 전화, '공중화장실 · 개방 24시간 · 남 대2·소3 / 여 대3 · 장애인용 …']
     // 전기차 충전소(e 칸)도 같은 모양 [이름, 'ev', 경도, 위도, 전화, '급속 2 · 완속 4 · 24시간 · 주차 무료']   // 어린이집(k 칸)도 같은 모양 [이름, 'kid', 경도, 위도, 전화, 설명]   // 공영주차장(p 칸)은 생활 시설과 같은 모양 [이름, 'park', 경도, 위도, 전화, 설명]
-  SUB=SUB||await get('data/life/subway.json')||[];POST=[];   /* 우체국 : 좌표 자료를 공식 도로명주소 위치정보로 다시 만들 때까지 쉬어요 */SCH=(window.NEAR&&await NEAR.around('s',la,lo,16))||((await get('data/life/school.json'))||{}).rows||[];POI=POI||((await get('data/life/poi.json'))||{}).rows||[];S.zone=await zoneAt(la,lo);POP=POP||await get('data/life/pop.json');
+  SUB=SUB||await get('data/life/subway.json')||[];POST=[];   /* 우체국 : 좌표 자료를 공식 도로명주소 위치정보로 다시 만들 때까지 쉬어요 */SCH=(window.NEAR&&await NEAR.around('s',la,lo,16))||((await get('data/life/school.json'))||{}).rows||[];POI=POI||((await get('data/life/poi.json'))||{}).rows||[];S.zone=await zoneAt(la,lo);POP=POP||await get('data/life/pop.json');CZI=CZI||await get('data/life/z_index.json');
   const res={};KD.forEach(k=>res[k[0]]=[]);
   // 같은 이름이 30m 안에 겹치면 하나로 (자료에 중복 등록된 가게)
   const sd=new Set();for(const r of st){const d=dist(la,lo,r[3],r[2]);if(d>S.r||!res[r[1]])continue;const k=r[1]+r[0]+Math.round(r[2]*3000)+'_'+Math.round(r[3]*3000);if(sd.has(k))continue;sd.add(k);res[r[1]].push({n:r[0],x:r[2],y:r[3],d,t:r[4]||'',s:r[5]||''})}
@@ -291,10 +292,10 @@ function popHTML(){if(!POP||!S.at)return '';const [la,lo]=S.at;let best=null,bd=
 function draw(){const res=S.res;if(!res)return;
   {const t=$('lfm');if(t)t.innerHTML=''}
   $('where').innerHTML=`반경 ${dk(S.r)} 안<small>누른 자리에서 직선거리 · 다른 곳을 누르면 다시 세요</small>`;
-  const kinds=KD.filter(([k])=>!(['gov','police','fire'].includes(k)&&!(POI&&POI.length))).map(([k,e,lab])=>{const L2=res[k].filter(x=>!x.far),n=L2.length,near=res[k][0];
+  const kinds=KD.filter(([k])=>!(k==='cz'&&!CZI)&&!(['gov','police','fire'].includes(k)&&!(POI&&POI.length))).map(([k,e,lab])=>{const L2=res[k].filter(x=>!x.far),n=L2.length,near=res[k][0];
     return `<button type="button" class="kd${n?'':' zero'}" data-k="${k}" aria-pressed="${S.kind===k}"><span class="e">${e}</span><span><b>${lab}</b><small>${k==='school'&&n?['초','중','고'].map(g=>g+' '+L2.filter(x=>x.g===g).length).join(' · '):near?'가장 가까운 곳 '+dk(near.d):'없음'}</small></span><span class="n">${n}</span></button>`}).join('');
   let list='';if(S.kind){const [k,e,lab]=KM[S.kind],L2=res[S.kind].slice(0,40);
-    list=`<h3>${e} ${lab} <button type="button" class="lx" aria-label="목록 닫기">닫기 ✕</button><small>가까운 순 ${L2.length}곳${res[S.kind].length>40?' / '+res[S.kind].length:''}${['subway','post','school','gov','police','fire'].includes(S.kind)?' · 3km까지':''}</small></h3><table class="lst"><tbody>${L2.map((r,i)=>`<tr data-i="${i}"><td>${esc(r.n)}${r.s?` <small style="color:var(--mut)">${esc(r.s.length>46?r.s.slice(0,46)+'…':r.s)}</small>`:''}${r.t?`<br><a class="tel" href="tel:${esc(r.t)}">${esc(r.t)}</a>`:''}</td><td class="r">${dk(r.d)}</td></tr>`).join('')||'<tr><td>반경 안에 없어요</td></tr>'}</tbody></table>`}
+    list=`<h3>${e} ${lab} <button type="button" class="lx" aria-label="목록 닫기">닫기 ✕</button><small>가까운 순 ${L2.length}곳${res[S.kind].length>40?' / '+res[S.kind].length:''}${['subway','post','school','gov','police','fire'].includes(S.kind)?' · 3km까지':''}</small></h3><table class="lst"><tbody>${L2.map((r,i)=>`<tr data-i="${i}"><td>${esc(r.n)}${r.s?` <small style="color:var(--mut)">${esc(r.s.length>46?r.s.slice(0,46)+'…':r.s)}</small>`:''}${r.t?`<br><a class="tel" href="tel:${esc(r.t)}">${esc(r.t)}</a>`:''}</td><td class="r">${dk(r.d)}</td></tr>`).join('')||'<tr><td>반경 안에 없어요</td></tr>'}</tbody></table>${S.kind==='cz'?'<p class="hint" style="margin:8px 0 0">지도 표시는 보호구역이 지정된 시설의 위치예요. 실제 구간과 제한속도는 도로 표지와 노면 표시를 확인해 주세요 · 위험한 곳은 <a href="https://www.safetyreport.go.kr" target="_blank" rel="noopener">안전신문고 ↗</a>에 신고할 수 있어요</p>':''}`}
   $('out').innerHTML=`${nearHTML()}<h3>생활 시설 <small>누르면 지도에 표시</small></h3><div class="kinds">${kinds}</div>${list}${zoneHTML()}${popHTML()}`;
   ML.clearLayers();if(S.kind){const col=KM[S.kind][3];const em=KM[S.kind][1],L3=res[S.kind].slice(0,200);L3.forEach((r,i)=>L.marker([r.y,r.x],{icon:L.divIcon({className:'pm',iconSize:[30,30],iconAnchor:[15,15],html:`<span style="border-color:${col}">${em}</span>`})}).bindTooltip(`${esc(r.n)} · ${dk(r.d)}`).on('mouseover',()=>busPre(r.id,r.c,[r.x,r.y])).on('click',()=>popR({...r,i})).addTo(ML));
     if(S.fit&&L3.length){S.fit=false;const vb=map.getBounds(),near=L3.filter(r=>!r.far).slice(0,6);if(near.length&&!near.some(r=>vb.contains([r.y,r.x]))){map.fitBounds(L.latLngBounds([S.at,...near.map(r=>[r.y,r.x])]).pad(.25),{maxZoom:17})}}}}
